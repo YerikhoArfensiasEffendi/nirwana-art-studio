@@ -1,0 +1,36 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Registration {
+  id              String             @id @default(uuid())
+  registrationNo  String             @unique
+  fullName        String
+  email           String
+  phone           String
+  age             Int?
+  guardianName    String?
+  guardianConsent Boolean            @default(false)
+  programSlug     String
+  message         String?
+  status          RegistrationStatus @default(PENDING)
+  consentVersion  String
+  consentAt       DateTime
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@index([createdAt])
+  @@index([status, createdAt])
+}
+
+enum RegistrationStatus {
+  PENDING
+  CONTACTED
+  ACCEPTED
+  REJECTED
+}

@@ -1,0 +1,422 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans[wght].woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-style: italic;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("/fonts/PlusJakartaSans-Italic[wght].woff2") format("woff2");
+}
+
+@layer base {
+  html,
+  body {
+    width: 100%;
+    max-width: 100vw;
+    overflow-x: hidden;
+    margin: 0;
+    padding: 0;
+    font-family: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+    color: #0f172a;
+    background-color: #ffffff;
+    scroll-behavior: smooth;
+  }
+
+  *:focus-visible {
+    outline: 2px solid #d4af37;
+    outline-offset: 2px;
+  }
+}
+
+/* Mobile accessible navigation dialog */
+dialog.mobile-nav-dialog {
+  position: fixed;
+  inset: 0;
+  width: 100dvw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  overflow: hidden;
+  z-index: 9999;
+}
+
+dialog.mobile-nav-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+}
+
+dialog.mobile-nav-dialog:not([open]) {
+  display: none;
+}
+
+/* Hero Progress & Subtle Cinematic Ken Burns Drift */
+@keyframes heroProgress {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+.hero-progress-active {
+  animation: heroProgress 7000ms linear forwards;
+}
+
+@keyframes heroKenBurns {
+  0% {
+    transform: scale(1.07);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.hero-ken-burns {
+  animation: heroKenBurns 7600ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
+}
+
+/* Footer Multi-Layer Wavy Motion (exact integer-pixel 1200px period, zero sub-pixel jump or seam) */
+@keyframes footerWaveForward {
+  0% {
+    transform: translate3d(0px, 0, 0);
+  }
+  100% {
+    transform: translate3d(-1200px, 0, 0);
+  }
+}
+
+@keyframes footerWaveReverse {
+  0% {
+    transform: translate3d(-1200px, 0, 0);
+  }
+  100% {
+    transform: translate3d(0px, 0, 0);
+  }
+}
+
+.footer-wave-stage {
+  contain: layout paint;
+  isolation: isolate;
+}
+
+.footer-wave-slow,
+.footer-wave-mid,
+.footer-wave-front {
+  width: 3600px;
+  min-width: 3600px;
+  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translate3d(0, 0, 0);
+}
+
+.footer-wave-slow {
+  animation: footerWaveForward 28s linear infinite;
+}
+
+.footer-wave-mid {
+  animation: footerWaveReverse 22s linear infinite;
+}
+
+.footer-wave-front {
+  animation: footerWaveForward 16s linear infinite;
+}
+
+/* Splash Loading Screen Choreography (Smooth Gradual Rise & Fade -> Soft Elastic Bounce -> Smooth Fade Out) */
+@keyframes splashLogoRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 76px, 0) scale(0.88);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  42% {
+    opacity: 0.65;
+    transform: translate3d(0, 16px, 0) scale(0.97);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  64% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
+  }
+  78% {
+    opacity: 1;
+    transform: translate3d(0, -11px, 0) scale(1.05);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  90% {
+    opacity: 1;
+    transform: translate3d(0, 3px, 0) scale(0.985);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes splashLogoBounceOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    animation-timing-function: cubic-bezier(0.34, 1.35, 0.64, 1);
+  }
+  28% {
+    opacity: 1;
+    transform: translate3d(0, -9px, 0) scale(1.055);
+    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
+  }
+  48% {
+    opacity: 0.92;
+    transform: translate3d(0, 2px, 0) scale(0.99);
+    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -18px, 0) scale(0.92);
+  }
+}
+
+.splash-logo-enter {
+  animation: splashLogoRise 1450ms linear 320ms both;
+}
+
+.splash-logo-enter-fast {
+  animation: splashLogoRise 850ms linear 60ms both;
+}
+
+.splash-logo-exit {
+  animation: splashLogoBounceOut 820ms linear forwards;
+}
+
+/* Editorial Smooth Slow Scroll Reveal (2300ms gradual glide — transitions release cleanly on "settled" so button hovers stay instant) */
+[data-scroll-reveal="hidden"],
+[data-scroll-reveal="visible"] {
+  transition:
+    opacity 2300ms cubic-bezier(0.22, 0.85, 0.32, 1),
+    transform 2300ms cubic-bezier(0.22, 0.85, 0.32, 1),
+    filter 2000ms cubic-bezier(0.22, 0.85, 0.32, 1);
+}
+
+[data-scroll-reveal="hidden"] {
+  opacity: 0;
+  transform: translate3d(0, 34px, 0);
+  filter: blur(4px);
+  will-change: opacity, transform, filter;
+}
+
+[data-reveal="left"][data-scroll-reveal="hidden"] {
+  transform: translate3d(-48px, 0, 0);
+}
+
+[data-reveal="right"][data-scroll-reveal="hidden"] {
+  transform: translate3d(48px, 0, 0);
+}
+
+[data-scroll-reveal="visible"],
+[data-scroll-reveal="settled"] {
+  opacity: 1;
+  filter: blur(0px);
+  will-change: auto;
+}
+
+[data-scroll-reveal="visible"] {
+  transform: translate3d(0, 0, 0);
+}
+
+/* Silky Tab Panel Switch Entrance */
+@keyframes tabPanelEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 22px, 0);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+    filter: blur(0px);
+  }
+}
+
+.tab-panel-enter {
+  animation: tabPanelEnter 950ms cubic-bezier(0.22, 0.85, 0.32, 1) both;
+}
+
+/* Premium Header Nav Animated Underline */
+.nav-link-underline {
+  position: relative;
+}
+
+.nav-link-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -4px;
+  width: 100%;
+  height: 2px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #d4af37, #a81822);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-link-underline:hover::after,
+.nav-link-underline[aria-current="page"]::after {
+  transform: scaleX(1);
+}
+
+/* Premium Tactile Button & Interactive Micro-Animation System */
+:is(header, main, footer) a,
+:is(header, main, footer) button {
+  transition-property: color, background-color, border-color, transform, box-shadow, opacity, gap;
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Luxury Pill CTA Buttons: Diagonal Light-Sheen Sweep + Elastic Lift + Tactile Press */
+:is(header, main, footer)
+  :is(a.rounded-full, button.rounded-full, button[type="submit"]):not([role="tab"]):not(.w-10):not(.w-11):not(.sr-only) {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+:is(header, main, footer)
+  :is(a.rounded-full, button.rounded-full, button[type="submit"]):not([role="tab"]):not(.w-10):not(.w-11):not(.sr-only)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.3) 48%,
+    rgba(245, 197, 66, 0.24) 56%,
+    transparent 80%
+  );
+  transform: translate3d(-135%, 0, 0) skewX(-20deg);
+  transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:is(header, main, footer)
+  :is(a.rounded-full, button.rounded-full, button[type="submit"]):not([role="tab"]):not(.w-10):not(.w-11):not(.sr-only):not(:disabled):hover {
+  transform: translate3d(0, -2.5px, 0);
+  box-shadow: 0 12px 26px -10px rgba(14, 58, 93, 0.38);
+}
+
+:is(header, main, footer)
+  :is(a.rounded-full, button.rounded-full, button[type="submit"]):not([role="tab"]):not(.w-10):not(.w-11):not(.sr-only):not(:disabled):hover::before {
+  transform: translate3d(135%, 0, 0) skewX(-20deg);
+}
+
+:is(header, main, footer)
+  :is(a.rounded-full, button.rounded-full, button[type="submit"]):not([role="tab"]):not(.w-10):not(.w-11):not(.sr-only):not(:disabled):active {
+  transform: translate3d(0, 0, 0) scale(0.965);
+  box-shadow: 0 4px 10px -4px rgba(14, 58, 93, 0.28);
+  transition-duration: 110ms;
+}
+
+/* Smooth Arrow Glide Inside Pill CTA Buttons */
+:is(header, main, footer)
+  :is(a.rounded-full, button.rounded-full, button[type="submit"])
+  span[aria-hidden="true"] {
+  display: inline-block;
+  transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:is(header, main, footer)
+  :is(a.rounded-full, button.rounded-full, button[type="submit"]):hover
+  span[aria-hidden="true"] {
+  transform: translate3d(4px, 0, 0);
+}
+
+/* Tactile Spring Micro-Scale on Square & Circular Icon Controls */
+:is(header, main)
+  button:is(.rounded-lg, .w-10, .w-11):not([role="tab"]):not(:disabled):hover {
+  transform: translate3d(0, -1.5px, 0) scale(1.06);
+  box-shadow: 0 10px 20px -8px rgba(14, 58, 93, 0.25);
+}
+
+:is(header, main)
+  button:is(.rounded-lg, .w-10, .w-11):not([role="tab"]):not(:disabled):active {
+  transform: scale(0.93);
+  transition-duration: 100ms;
+}
+
+/* Vertical Icon Dock Buttons Tactile Press */
+main button[role="tab"]:active {
+  transform: scale(0.96);
+}
+
+/* Editorial Inline Link Subtle Forward Glide */
+:is(main, footer) a[class*="hover:underline"]:hover {
+  transform: translate3d(2px, 0, 0);
+}
+
+:is(header, main, footer) a:not(.inset-0):active,
+:is(header, main, footer) button:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+main article {
+  transition:
+    transform 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 420ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 320ms ease;
+}
+
+main article:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 18px 38px -14px rgba(14, 58, 93, 0.18);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-progress-active {
+    animation: none;
+    width: 100%;
+  }
+  .hero-ken-burns,
+  .footer-wave-slow,
+  .footer-wave-mid,
+  .footer-wave-front,
+  .tab-panel-enter,
+  .splash-logo-enter,
+  .splash-logo-enter-fast,
+  .splash-logo-exit {
+    animation: none;
+  }
+  [data-scroll-reveal],
+  [data-scroll-reveal="hidden"] {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    transition: none;
+  }
+  :is(header, main, footer) :is(a, button)::before {
+    display: none;
+  }
+  main article:hover,
+  :is(header, main, footer) a:hover,
+  :is(header, main, footer) button:hover,
+  :is(header, main, footer) a:active,
+  :is(header, main, footer) button:active {
+    transform: none;
+  }
+}

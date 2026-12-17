@@ -1,0 +1,98 @@
+{
+  "regularSchedule": {
+    "day": "Setiap Hari Sabtu",
+    "time": "13.30 WIB – Selesai",
+    "mode": "Latihan Rutin Mingguan (Indoor & Sesi Outdoor)",
+    "venueName": "SLB/B Karya Bakti \"Don Bosco\" Wonosobo",
+    "venueLabel": "Training Center Nirwana Art Studio Wonosobo",
+    "address": "Jl. Sambek No. 33, Senden Kulon, Wonosobo Barat, Kec. Wonosobo, Kab. Wonosobo, Jawa Tengah 56311",
+    "mapsUrl": "https://www.google.com/maps/place/?q=place_id:ChIJe9FL6v2gei4RGost5Vo0Two",
+    "coordinates": {
+      "lat": -7.3637183,
+      "lng": 109.8972919
+    }
+  },
+  "classSessions": [
+    {
+      "className": "Kelas Ngrayung",
+      "programSlug": "kelas-ngrayung",
+      "level": "KB, TK A, dan TK B",
+      "day": "Sabtu",
+      "time": "13.30 WIB",
+      "location": "Training Center Don Bosco Wonosobo",
+      "availability": "Pendaftaran Terbuka"
+    },
+    {
+      "className": "Kelas Tawing",
+      "programSlug": "kelas-tawing",
+      "level": "SD Kelas 1 dan 2",
+      "day": "Sabtu",
+      "time": "13.30 WIB",
+      "location": "Training Center Don Bosco Wonosobo",
+      "availability": "Pendaftaran Terbuka"
+    },
+    {
+      "className": "Kelas Sindhet",
+      "programSlug": "kelas-sindhet",
+      "level": "SD Kelas 3 dan 4",
+      "day": "Sabtu",
+      "time": "13.30 WIB",
+      "location": "Training Center Don Bosco Wonosobo",
+      "availability": "Pendaftaran Terbuka"
+    },
+    {
+      "className": "Kelas Lumaksono",
+      "programSlug": "kelas-lumaksono",
+      "level": "SD Kelas 5 dan 6",
+      "day": "Sabtu",
+      "time": "13.30 WIB",
+      "location": "Training Center Don Bosco Wonosobo",
+      "availability": "Pendaftaran Terbuka"
+    },
+    {
+      "className": "Kelas Nikelwarti",
+      "programSlug": "kelas-nikelwarti",
+      "level": "SMP/MTs, SMA/SMK, Mahasiswa & Umum",
+      "day": "Sabtu",
+      "time": "13.30 WIB",
+      "location": "Training Center Don Bosco Wonosobo",
+      "availability": "Pendaftaran Terbuka"
+    },
+    {
+      "className": "Kelas Privat Tari",
+      "programSlug": "kelas-privat-tari",
+      "level": "Individu / Kelompok Kecil",
+      "day": "Fleksibel",
+      "time": "Sesuai Kesepakatan",
+      "location": "Training Center / Lokasi Kesepakatan",
+      "availability": "Konsultasi Admin"
+    }
+  ],
+  "pricing": [
+    {
+      "item": "Biaya Pendaftaran",
+      "amountIDR": 50000,
+      "formatted": "Rp 50.000",
+      "note": "Dibayarkan satu kali saat registrasi siswa baru"
+    },
+    {
+      "item": "SPP Bulanan",
+      "amountIDR": 75000,
+      "formatted": "Rp 75.000 / bulan",
+      "note": "Iuran pelatihan rutin mingguan setiap Sabtu"
+    },
+    {
+      "item": "Kaos Seragam Anak",
+      "amountIDR": 80000,
+      "formatted": "Rp 80.000",
+      "note": "Seragam latihan resmi Nirwana Art Studio untuk peserta anak"
+    },
+    {
+      "item": "Kaos Seragam Dewasa",
+      "amountIDR": 100000,
+      "formatted": "Rp 100.000",
+      "note": "Seragam latihan resmi Nirwana Art Studio untuk peserta remaja & dewasa"
+    }
+  ],
+  "availabilityNote": "Informasi kuota detail per ruang latihan dikonfirmasi langsung oleh Admin 1 (Waket) atau Admin 2 (Dinta) setelah formulir pendaftaran diterima."
+}

@@ -1,0 +1,182 @@
+{
+  "heroSlides": [
+    {
+      "id": "slide-launching",
+      "tabLabel": "Nirwana Art Studio",
+      "badge": "SANGGAR SENI & BUDAYA WONOSOBO",
+      "title": "Meraih Prestasi, Budaya Lestari",
+      "subtitle": "Wadah memfasilitasi bakat minat siswa dalam bidang seni tari, karawitan, serta drama & teater di Kabupaten Wonosobo.",
+      "ctaLabel": "Daftar Siswa Baru",
+      "ctaHref": "/registration",
+      "secondaryLabel": "Lihat Program Kelas",
+      "secondaryHref": "/programs",
+      "image": "/images/gallery/peresmian-allure.jpg",
+      "imageAlt": "Peresmian Nirwana Art Studio Wonosobo di Allure Square Wonosobo"
+    },
+    {
+      "id": "slide-pendaftaran",
+      "tabLabel": "Pendaftaran Siswa Baru",
+      "badge": "ANGKATAN 2026 • DON BOSCO WONOSOBO",
+      "title": "Belajar Tari dengan Profesional, Seru dan Penuh Inspirasi!",
+      "subtitle": "Terbuka untuk 5 tingkatan kelas reguler mulai jenjang KB/TK hingga SMP, SMA, mahasiswa, dan umum setiap Sabtu pukul 13.30 WIB.",
+      "ctaLabel": "Daftar Sekarang",
+      "ctaHref": "/registration",
+      "secondaryLabel": "Jadwal & Biaya",
+      "secondaryHref": "/schedule",
+      "image": "/images/gallery/siswa-latihan.jpg",
+      "imageAlt": "Aktivitas latihan siswa Nirwana Art Studio Wonosobo"
+    },
+    {
+      "id": "slide-exhibition",
+      "tabLabel": "Road to Exhibition 2026",
+      "badge": "PROGRAM PEMENTASAN TERBUKA",
+      "title": "Menari, Berkarya, Melestarikan Budaya",
+      "subtitle": "Latihan intensif dan penciptaan karya baru untuk membentuk mental panggung dan karakter penari muda Wonosobo.",
+      "ctaLabel": "Info Road to Exhibition",
+      "ctaHref": "/events/road-to-exhibition-2026",
+      "secondaryLabel": "Galeri Video",
+      "secondaryHref": "/gallery",
+      "image": "/images/gallery/jingle-resmi.jpg",
+      "imageAlt": "Jingle Resmi dan Program Pementasan Nirwana Art Studio Wonosobo"
+    },
+    {
+      "id": "slide-instruktur",
+      "tabLabel": "Koreografer & Instruktur",
+      "badge": "DIPIMPIN WAKET PRASUDI PUGER, S.PD.",
+      "title": "Dibimbing Seniman Berpengalaman Nasional & Internasional",
+      "subtitle": "Instruktur nasional BBPPMPV Seni dan Budaya Yogyakarta dengan pengalaman misi budaya Indonesia ke Singapura dan Korea Selatan.",
+      "ctaLabel": "Profil Pendiri",
+      "ctaHref": "/about#pendiri",
+      "secondaryLabel": "Layanan Studio",
+      "secondaryHref": "/programs#layanan",
+      "image": "/images/gallery/instruktur-1.jpg",
+      "imageAlt": "Tim instruktur dan penari Nirwana Art Studio Wonosobo"
+    },
+    {
+      "id": "slide-kolaborasi",
+      "tabLabel": "Sinergi Budaya",
+      "badge": "KOLABORASI SEKOLAH & SANGGAR MITRA",
+      "title": "Melangkah Bersama, Menjaga Budaya Bangsa",
+      "subtitle": "Resmi disahkan Disparbud Kabupaten Wonosobo Tahun 2026, bersinergi bersama sekolah mitra dan jejaring sanggar lintas daerah.",
+      "ctaLabel": "Tentang Kami",
+      "ctaHref": "/about",
+      "secondaryLabel": "Agenda & Prestasi",
+      "secondaryHref": "/events",
+      "image": "/images/gallery/kolaborasi.jpg",
+      "imageAlt": "Kolaborasi kesenian Nirwana Art Studio Wonosobo lintas daerah"
+    }
+  ],
+  "philosophy": {
+    "meaning": "Kata Nirwana berarti surga. Melalui nama ini, sanggar diharapkan menjadi ruang mengolah seni dengan suasana yang nyaman, hangat, dan menyenangkan bagaikan berada di surga, serta terus berkiprah aktif dalam setiap kegiatan berkesenian.",
+    "foundedDate": "24 Agustus 2026",
+    "legalStatus": "Resmi disahkan oleh Dinas Pariwisata dan Kebudayaan (Disparbud) Kabupaten Wonosobo Tahun 2026.",
+    "grandLaunching": "Jumat, 13 November 2026 di Allure Square Wonosobo, ditandai dengan peluncuran Jingle Resmi studio sebagai penanda dimulainya pelatihan reguler serta penyerahan penghargaan kepada 6 sekolah mitra.",
+    "firstBatchHighlight": "Pendaftaran perdana pada September 2026 langsung menjaring 31 peserta didik dalam satu bulan pertama.",
+    "goals": [
+      "Membina, memelihara, dan membentuk anak didik agar menjadi manusia yang berbudaya dan berbudi pekerti luhur.",
+      "Mengasah bakat generasi muda (anak-anak, remaja, hingga dewasa) untuk meraih prestasi non-akademik melalui seni.",
+      "Membangun kolaborasi dan sinergi antarpelaku seni dan sekolah mitra (bukan bersaing dengan sanggar lain) demi pemajuan kebudayaan Kabupaten Wonosobo."
+    ]
+  },
+  "metrics": [
+    {
+      "value": "31+",
+      "label": "Peserta Didik Angkatan Perdana",
+      "detail": "Tercatat pada bulan pertama pendaftaran September 2026"
+    },
+    {
+      "value": "5",
+      "label": "Tingkatan Kelas Reguler",
+      "detail": "Dari jenjang KB/TK hingga SMA, Mahasiswa, dan Umum"
+    },
+    {
+      "value": "6+",
+      "label": "Sekolah Mitra Penerima Penghargaan",
+      "detail": "Bersinergi pada Grand Launching 13 November 2026"
+    },
+    {
+      "value": "3",
+      "label": "Bidang Seni Utama",
+      "detail": "Seni Tari, Karawitan, serta Drama & Teater"
+    }
+  ],
+  "founder": {
+    "name": "Waket Prasudi Puger, S.Pd.",
+    "role": "Pendiri, Ketua, Koreografer, Sutradara, & Instruktur Utama",
+    "instagram": "@waket_prasudi_puger",
+    "instagramUrl": "https://www.instagram.com/waket_prasudi_puger",
+    "image": "/images/gallery/instruktur-2.jpg",
+    "summary": "Seniman, koreografer, guru tari, dan sutradara sendratari/opera asal Kabupaten Wonosobo dengan pengalaman pembinaan nasional dan misi budaya internasional.",
+    "credentials": [
+      "Instruktur dan narasumber Program Peningkatan Kompetensi Instruktur Kursus Seni dan Budaya oleh BBPPMPV Seni dan Budaya Yogyakarta (Kemendikbudristek).",
+      "Membawa dan mementaskan kesenian tradisional Indonesia dalam misi budaya internasional ke Singapura dan Korea Selatan.",
+      "Aktif sebagai juri lomba tari tradisional tingkat kabupaten/regional (termasuk di Usman Janatin City Park Purbalingga) dan kurator kesenian rakyat (Seleksi Tim Kesenian Rakyat Kuda Kepang Kab. Banjarnegara)."
+    ],
+    "majorWorks": [
+      {
+        "year": "2025",
+        "title": "Sendratari \"Napak Tilas Karya Bakti\"",
+        "detail": "Sutradara pementasan kolosal HUT ke-70 SLB/B Karya Bakti Wonosobo yang melibatkan siswa disabilitas rungu."
+      },
+      {
+        "year": "2024",
+        "title": "Sendratari \"Legenda Kiai Surung dan Bundengan\"",
+        "detail": "Sutradara & koordinator kontingen Duta Seni Wonosobo di Anjungan Jawa Tengah, TMII, mengangkat alat musik khas Wonosobo Bundengan."
+      },
+      {
+        "year": "2022",
+        "title": "Tari Nyawiji (300 Penari Pelajar)",
+        "detail": "Tari kreasi massal melibatkan 300 penari pelajar untuk Hari Jadi Kabupaten Wonosobo ke-197."
+      },
+      {
+        "year": "2022",
+        "title": "Sendratari \"Ruwat Gimbal\"",
+        "detail": "Sutradara pementasan tradisi rambut gimbal Dieng yang mengantarkan Wonosobo meraih Penyaji Terbaik tingkat Kedu Raya."
+      },
+      {
+        "year": "2015",
+        "title": "Opera Mahakarya \"Babad Wonosobo\"",
+        "detail": "Sutradara pementasan Hari Jadi ke-190 Kabupaten Wonosobo."
+      },
+      {
+        "year": "Repertoar",
+        "title": "Karya Repertoar Tari Khas Wonosobo",
+        "detail": "Tari Batik Khas Wonosobo, Tari \"Badutan\" (prestasi FLS2N), Tari Topeng Soiling, dan Koreografi Puspita Sakanti."
+      }
+    ],
+    "activeInstructorsNote": "Tim instruktur muda aktif NASW (antara lain @khairina.hy, @kynananaa, @ennaa_az, @sekarrrr_ayuuw, @pus_pitaadewii). Struktur pengurus lengkap di luar Waket, Dinta, dan Damar menunggu konfirmasi resmi dari pihak sanggar."
+  },
+  "partnerSchools": [
+    { "name": "SMPN 2 Mojotengah", "category": "Penerima Penghargaan Peresmian (13 Nov 2026)" },
+    { "name": "SMPN 3 Kertek", "category": "Penerima Penghargaan Peresmian (13 Nov 2026)" },
+    { "name": "SDN 2 Mudal", "category": "Penerima Penghargaan Peresmian (13 Nov 2026)" },
+    { "name": "MI Kejiwan", "category": "Penerima Penghargaan Peresmian (13 Nov 2026)" },
+    { "name": "MI Hamka Kalibeber", "category": "Penerima Penghargaan Peresmian (13 Nov 2026)" },
+    { "name": "SLB/B Karya Bakti \"Don Bosco\" Wonosobo", "category": "Sekolah Mitra & Training Center Resmi" },
+    { "name": "SMA N 1 Kertek (SMAKER)", "category": "Kolaborasi Pembinaan Gebyar Budaya 2026" },
+    { "name": "MI Ma'arif Pajerukan", "category": "Kolaborasi Pembinaan Perbasama III 2026" }
+  ],
+  "endorsements": {
+    "government": [
+      "Bupati Wonosobo",
+      "Dr. Drs. Mustofa, M.Pd. — Kepala Dinas Pendidikan, Pemuda, dan Olahraga (Disdikpora) Kab. Wonosobo",
+      "Fahmi Hidayat, S.I.P., M.P.P. — Kepala Dinas Pariwisata dan Kebudayaan (Disparbud) Kab. Wonosobo",
+      "Agus Wibowo, S.Sos. — Sekretaris DPRD Kab. Wonosobo",
+      "Khairul Umam — Tokoh / Insan Pendidikan Wonosobo"
+    ],
+    "nationalArtists": [
+      "Wayang Orang Sriwedari Surakarta (Guntur Kusuma Widagdo, S.Sn. & Triageng)",
+      "Wayang Orang Ngesti Pandowo Semarang (Paminto)"
+    ],
+    "partnerStudios": [
+      "Sanggar Satria Wonosobo",
+      "Sanggar Srikandi Entertain (Mbak Lyra)",
+      "Sanggar Seni Panginyongan",
+      "Sanggar Raras Irama Banjarnegara",
+      "Sanggar Puribeksa Purbalingga",
+      "Moko Dance Studio (Nurdiatmoko)",
+      "LKP Merpati Blora (Umi Artiah)",
+      "Prameshwari Make Up Artist Semarang (Sigit Hermawan, S.Pd.)"
+    ]
+  }
+}

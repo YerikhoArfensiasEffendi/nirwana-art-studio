@@ -1,0 +1,144 @@
+{
+  "videos": [
+    {
+      "id": "yt-teaser-1",
+      "youtubeId": "BkWLsAJaDQU",
+      "title": "Teaser Utama Nirwana Art Studio Wonosobo (4m 25s)",
+      "category": "Profil & Teaser",
+      "thumbnail": "/images/gallery/teaser-utama.jpg",
+      "url": "https://www.youtube.com/watch?v=BkWLsAJaDQU",
+      "caption": "Profil visual dan cuplikan pementasan resmi Nirwana Art Studio Wonosobo."
+    },
+    {
+      "id": "yt-peresmian",
+      "youtubeId": "t2CYsC1y2PI",
+      "title": "Dokumentasi Peresmian (Grand Launching) Allure Square Wonosobo",
+      "category": "Peresmian",
+      "thumbnail": "/images/gallery/peresmian-allure.jpg",
+      "url": "https://www.youtube.com/watch?v=t2CYsC1y2PI",
+      "caption": "Momen peresmian resmi Nirwana Art Studio Wonosobo pada 13 November 2026."
+    },
+    {
+      "id": "yt-jingle",
+      "youtubeId": "j7teXEIANbI",
+      "title": "Jingle Resmi Nirwana Art Studio Wonosobo",
+      "category": "Karya Resmi",
+      "thumbnail": "/images/gallery/jingle-resmi.jpg",
+      "url": "https://www.youtube.com/watch?v=j7teXEIANbI",
+      "caption": "Peluncuran Jingle Resmi NASW yang juga digunakan pada Lomba Reels Road to Exhibition."
+    },
+    {
+      "id": "yt-teaser-2",
+      "youtubeId": "oEyJiXoOoE4",
+      "title": "Teaser 2 Nirwana Art Studio (3m 00s)",
+      "category": "Profil & Teaser",
+      "thumbnail": "/images/gallery/teaser-dua.jpg",
+      "url": "https://www.youtube.com/watch?v=oEyJiXoOoE4",
+      "caption": "Cuplikan semangat berkesenian murid dan instruktur NASW."
+    },
+    {
+      "id": "yt-siswa",
+      "youtubeId": "buZeql41lO8",
+      "title": "Aktivitas Latihan Siswa NASW",
+      "category": "Kegiatan Murid",
+      "thumbnail": "/images/gallery/siswa-latihan.jpg",
+      "url": "https://www.youtube.com/watch?v=buZeql41lO8",
+      "caption": "Suasana latihan rutin mingguan siswa Nirwana Art Studio Wonosobo."
+    },
+    {
+      "id": "yt-instruktur-1",
+      "youtubeId": "NO-SfXUEysk",
+      "title": "NASW Instruktur — Eksplorasi Gerak & Repertoar",
+      "category": "Instruktur",
+      "thumbnail": "/images/gallery/instruktur-1.jpg",
+      "url": "https://www.youtube.com/watch?v=NO-SfXUEysk",
+      "caption": "Penampilan dan gerak repertoar dari tim instruktur muda NASW."
+    },
+    {
+      "id": "yt-instruktur-2",
+      "youtubeId": "49LsYPhXZcA",
+      "title": "Instruktur NIRWANA — Penampilan & Tata Rias Tari",
+      "category": "Instruktur",
+      "thumbnail": "/images/gallery/instruktur-2.jpg",
+      "url": "https://www.youtube.com/watch?v=49LsYPhXZcA",
+      "caption": "Dokumentasi koreografi dan tata busana tim instruktur Nirwana Art Studio."
+    },
+    {
+      "id": "yt-kolaborasi",
+      "youtubeId": "JDmb55zaFUA",
+      "title": "Kolaborasi Seni & Jejaring Sanggar",
+      "category": "Kolaborasi",
+      "thumbnail": "/images/gallery/kolaborasi.jpg",
+      "url": "https://www.youtube.com/watch?v=JDmb55zaFUA",
+      "caption": "Sinergi berkesenian bersama komunitas dan sanggar mitra."
+    },
+    {
+      "id": "yt-testimoni-1",
+      "youtubeId": "6BPkm7fNk4A",
+      "title": "Kesan & Pesan Belajar di Nirwana Art Studio (Bagian 1)",
+      "category": "Testimoni",
+      "thumbnail": "/images/gallery/testimoni-1.jpg",
+      "url": "https://www.youtube.com/watch?v=6BPkm7fNk4A",
+      "caption": "Cerita dan pengalaman langsung dari murid serta wali murid NASW."
+    },
+    {
+      "id": "yt-testimoni-2",
+      "youtubeId": "oWdYogy9yGc",
+      "title": "Kesan & Pesan Belajar di Nirwana Art Studio (Bagian 2)",
+      "category": "Testimoni",
+      "thumbnail": "/images/gallery/testimoni-2.jpg",
+      "url": "https://www.youtube.com/watch?v=oWdYogy9yGc",
+      "caption": "Respon positif orang tua dan antusiasme siswa mengikuti kelas tari reguler."
+    }
+  ],
+  "photos": [
+    {
+      "id": "photo-poster",
+      "title": "Poster Resmi Pendaftaran Siswa Baru 2026",
+      "category": "Pendaftaran",
+      "src": "/images/sanggar/poster-pendaftaran.jpeg",
+      "alt": "Poster Pendaftaran Siswa Baru Nirwana Art Studio Wonosobo",
+      "source": "Linktree Resmi NASW"
+    },
+    {
+      "id": "photo-launching",
+      "title": "Momen Peresmian Allure Square Wonosobo",
+      "category": "Peresmian",
+      "src": "/images/gallery/peresmian-allure.jpg",
+      "alt": "Peresmian Nirwana Art Studio Wonosobo di Allure Square",
+      "source": "YouTube Resmi @NirwanaStudio-u5y"
+    },
+    {
+      "id": "photo-latihan",
+      "title": "Latihan Rutin Siswa di Training Center Don Bosco",
+      "category": "Kegiatan Murid",
+      "src": "/images/gallery/siswa-latihan.jpg",
+      "alt": "Latihan rutin siswa Nirwana Art Studio Wonosobo",
+      "source": "YouTube Resmi @NirwanaStudio-u5y"
+    },
+    {
+      "id": "photo-instruktur",
+      "title": "Tim Instruktur Muda Nirwana Art Studio",
+      "category": "Instruktur",
+      "src": "/images/gallery/instruktur-1.jpg",
+      "alt": "Tim instruktur muda Nirwana Art Studio Wonosobo",
+      "source": "YouTube Resmi @NirwanaStudio-u5y"
+    },
+    {
+      "id": "photo-kolaborasi",
+      "title": "Kolaborasi Seni Budaya Lintas Daerah",
+      "category": "Kolaborasi",
+      "src": "/images/gallery/kolaborasi.jpg",
+      "alt": "Kolaborasi kesenian Nirwana Art Studio Wonosobo",
+      "source": "YouTube Resmi @NirwanaStudio-u5y"
+    },
+    {
+      "id": "photo-jingle",
+      "title": "Peluncuran Jingle Resmi Nirwana Art Studio",
+      "category": "Karya Resmi",
+      "src": "/images/gallery/jingle-resmi.jpg",
+      "alt": "Jingle Resmi Nirwana Art Studio Wonosobo",
+      "source": "YouTube Resmi @NirwanaStudio-u5y"
+    }
+  ]
+}

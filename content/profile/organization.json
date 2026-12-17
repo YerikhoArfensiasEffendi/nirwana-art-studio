@@ -1,0 +1,135 @@
+{
+  "structureLevels": [
+    {
+      "level": 1,
+      "title": "Pimpinan & Pendiri",
+      "nodes": [
+        {
+          "role": "Pendiri, Ketua, Koreografer & Sutradara",
+          "name": "Waket Prasudi Puger, S.Pd.",
+          "detail": "Instruktur Utama • Penanggung Jawab Artistik & Pembinaan",
+          "verified": true
+        }
+      ]
+    },
+    {
+      "level": 2,
+      "title": "Pengurus Harian & Administrasi",
+      "nodes": [
+        {
+          "role": "Admin 2 & Pendaftaran Siswa",
+          "name": "Dinta",
+          "detail": "Kontak Resmi: 0895-6196-26333",
+          "verified": true
+        },
+        {
+          "role": "Sekretaris",
+          "name": "[Menunggu Konfirmasi Pihak Sanggar]",
+          "detail": "Administrasi surat, jadwal & kemitraan sekolah",
+          "verified": false
+        },
+        {
+          "role": "Bendahara",
+          "name": "[Menunggu Konfirmasi Pihak Sanggar]",
+          "detail": "Pengelolaan pendaftaran, SPP & perlengkapan",
+          "verified": false
+        }
+      ]
+    },
+    {
+      "level": 3,
+      "title": "Divisi Operasional & Pelatihan",
+      "nodes": [
+        {
+          "role": "Divisi Pelatihan & Instruktur Tari",
+          "name": "Tim Instruktur Muda NASW",
+          "detail": "@khairina.hy, @kynananaa, @ennaa_az, @sekarrrr_ayuuw, @pus_pitaadewii",
+          "verified": true
+        },
+        {
+          "role": "Koordinator Event & Publikasi",
+          "name": "Damar",
+          "detail": "Narahubung Road to Exhibition & Lomba Reels (0882-0088-60707)",
+          "verified": true
+        },
+        {
+          "role": "Divisi Kostum, Wardrobe & MUA",
+          "name": "Tim @nirwana_art_costum",
+          "detail": "[Nama koordinator menunggu konfirmasi pihak sanggar]",
+          "verified": false
+        }
+      ]
+    }
+  ],
+  "members": [
+    {
+      "id": "member-waket",
+      "name": "Waket Prasudi Puger, S.Pd.",
+      "role": "Pendiri, Ketua, Koreografer & Sutradara",
+      "division": "Pimpinan & Instruktur Utama",
+      "photo": "/images/gallery/instruktur-2.jpg",
+      "hasRealPhoto": true,
+      "contact": "WA: 0813-1817-8580",
+      "socialLabel": "@waket_prasudi_puger",
+      "socialUrl": "https://www.instagram.com/waket_prasudi_puger",
+      "bio": "Seniman, koreografer, dan sutradara sendratari asal Wonosobo; instruktur nasional BBPPMPV Seni & Budaya Yogyakarta dengan pengalaman misi budaya ke Singapura dan Korea Selatan."
+    },
+    {
+      "id": "member-dinta",
+      "name": "Dinta",
+      "role": "Admin 2 & Layanan Pendaftaran",
+      "division": "Pengurus Harian",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "WA: 0895-6196-26333",
+      "socialLabel": "WhatsApp Admin 2",
+      "socialUrl": "https://wa.me/62895619626333",
+      "bio": "Menangani informasi pendaftaran siswa baru, penempatan jenjang kelas reguler, serta koordinasi komunikasi dengan orang tua/wali murid."
+    },
+    {
+      "id": "member-damar",
+      "name": "Damar",
+      "role": "Narahubung Event & Lomba Konten",
+      "division": "Divisi Event & Publikasi",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "WA: 0882-0088-60707",
+      "socialLabel": "WhatsApp Narahubung Event",
+      "socialUrl": "https://wa.me/62882008860707",
+      "bio": "Koordinator dan narahubung kegiatan pementasan Road to Exhibition 2026 serta Lomba Konten Video Reels Nirwana Art Studio Wonosobo."
+    },
+    {
+      "id": "member-instructors",
+      "name": "Tim Instruktur Muda NASW",
+      "role": "Pengajar Kelas Reguler & Repertoar",
+      "division": "Divisi Pelatihan",
+      "photo": "/images/gallery/instruktur-1.jpg",
+      "hasRealPhoto": true,
+      "contact": "Latihan Rutin Sabtu, 13.30 WIB",
+      "socialLabel": "@nirwana_art_studio_wonosobo",
+      "socialUrl": "https://www.instagram.com/nirwana_art_studio_wonosobo",
+      "bio": "Mendampingi latihan 5 jenjang kelas reguler (Ngrayung hingga Nikelwarti) dan pementasan murid. Instruktur aktif di kanal resmi antara lain @khairina.hy, @kynananaa, @ennaa_az, @sekarrrr_ayuuw, dan @pus_pitaadewii."
+    },
+    {
+      "id": "member-sekretaris",
+      "name": "[Nama Sekretaris — Menyusul]",
+      "role": "Sekretaris Sanggar",
+      "division": "Pengurus Harian",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "[Data kontak resmi menyusul]",
+      "bio": "Slot profil dan foto Sekretaris resmi Nirwana Art Studio Wonosobo. Data dapat diperbarui langsung melalui content/profile/organization.json."
+    },
+    {
+      "id": "member-bendahara",
+      "name": "[Nama Bendahara — Menyusul]",
+      "role": "Bendahara Sanggar",
+      "division": "Pengurus Harian",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "[Data kontak resmi menyusul]",
+      "bio": "Slot profil dan foto Bendahara resmi Nirwana Art Studio Wonosobo. Data dapat diperbarui langsung melalui content/profile/organization.json."
+    }
+  ],
+  "updateNote": "Sebagian nama jabatan dan foto potret pengurus harian (di luar Waket Prasudi Puger, S.Pd., Dinta, Damar, dan Tim Instruktur Muda) masih berupa placeholder terverifikasi hingga foto & SK pengurus resmi diserahkan oleh pihak sanggar."
+}
