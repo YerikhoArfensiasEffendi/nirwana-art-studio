@@ -255,8 +255,10 @@ npx prisma migrate deploy
 
 ---
 
-## Lisensi
+## Pengembang dan Lisensi
 
-Proyek ini didistribusikan di bawah ketentuan **MIT License**. Informasi lengkap hak penggunaan, penyalinan, dan modifikasi tersedia pada berkas [LICENSE](./LICENSE).
+Dirancang dan dikembangkan oleh **[Yerikho Arfensias Effendi](https://github.com/YerikhoArfensiasEffendi)** untuk **Nirwana Art Studio Wonosobo**.
 
-Hak cipta &copy; 2026 **Nirwana Art Studio Wonosobo**.
+Proyek ini didistribusikan di bawah ketentuan **MIT License**. Informasi lengkap mengenai hak penggunaan, penyalinan, dan modifikasi tersedia pada berkas [LICENSE](./LICENSE).
+
+Hak cipta &copy; 2026 **Yerikho Arfensias Effendi**.

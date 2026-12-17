@@ -2,6 +2,8 @@
   "name": "nirwana-art-studio-wonosobo",
   "version": "1.0.0",
   "private": true,
+  "author": "Yerikho Arfensias Effendi",
+  "license": "MIT",
   "description": "Website Profil & Informasi Sanggar Tari Tradisional — Nirwana Art Studio Wonosobo (NASW)",
   "scripts": {
     "dev": "next dev -H 127.0.0.1 -p 3470",
