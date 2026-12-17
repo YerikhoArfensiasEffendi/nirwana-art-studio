@@ -26,12 +26,25 @@ export const metadata: Metadata = {
     "Sewa Kostum Tari Wonosobo"
   ],
   openGraph: {
-    title: `${SITE_CONFIG.name} — ${SITE_CONFIG.tagline}`,
+    title: `${SITE_CONFIG.name} | ${SITE_CONFIG.tagline}`,
     description: SITE_CONFIG.description,
     type: "website",
     locale: "id_ID",
     siteName: SITE_CONFIG.name,
-    images: [{ url: SITE_CONFIG.posterPath, alt: SITE_CONFIG.name }]
+    images: [
+      {
+        url: "/images/cover.jpg",
+        width: 1600,
+        height: 900,
+        alt: `${SITE_CONFIG.name} (${SITE_CONFIG.tagline})`
+      }
+    ]
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: `${SITE_CONFIG.name} | ${SITE_CONFIG.tagline}`,
+    description: SITE_CONFIG.description,
+    images: ["/images/cover.jpg"]
   },
   icons: {
     icon: SITE_CONFIG.logoPath
