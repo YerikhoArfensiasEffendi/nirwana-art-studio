@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import fs from "node:fs/promises";
+import os from "node:os";
 import path from "node:path";
 import type { RegistrationRepository } from "@/modules/registration/domain/contracts/registration-repository";
 import type {
@@ -34,12 +35,18 @@ function deserialize(row: StoredRegistration): RegistrationRecord {
   };
 }
 
+export function resolveDefaultRegistrationFilePath(
+  env: Readonly<Record<string, string | undefined>> = process.env
+): string {
+  const baseDir = env.VERCEL ? os.tmpdir() : process.cwd();
+  return path.join(baseDir, "data", "registrations.json");
+}
+
 export class FileRegistrationRepository implements RegistrationRepository {
   private readonly filePath: string;
 
   constructor(filePath?: string) {
-    this.filePath =
-      filePath ?? path.join(process.cwd(), "data", "registrations.json");
+    this.filePath = filePath ?? resolveDefaultRegistrationFilePath();
   }
 
   private async readAll(): Promise<StoredRegistration[]> {
