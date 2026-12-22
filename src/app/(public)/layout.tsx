@@ -3,6 +3,7 @@ import { SiteHeader } from "@/shared/components/SiteHeader";
 import { SiteFooter } from "@/shared/components/SiteFooter";
 import { ScrollMotionController } from "@/shared/components/ScrollMotionController";
 import { SplashScreen } from "@/shared/components/SplashScreen";
+import { BackgroundAudioPlayer } from "@/shared/components/BackgroundAudioPlayer";
 
 export default function PublicSiteLayout({ children }: { children: ReactNode }) {
   return (
@@ -19,6 +20,7 @@ export default function PublicSiteLayout({ children }: { children: ReactNode }) 
         {children}
       </main>
       <SiteFooter />
+      <BackgroundAudioPlayer />
       <ScrollMotionController />
     </>
   );

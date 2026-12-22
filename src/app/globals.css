@@ -137,6 +137,28 @@ dialog.mobile-nav-dialog:not([open]) {
   animation: footerWaveForward 16s linear infinite;
 }
 
+/* Ambient Background Audio Equalizer Bars */
+@keyframes audioEqBounce {
+  0%, 100% {
+    height: 4px;
+  }
+  50% {
+    height: 14px;
+  }
+}
+
+.audio-eq-bar-1 {
+  animation: audioEqBounce 900ms ease-in-out infinite;
+}
+
+.audio-eq-bar-2 {
+  animation: audioEqBounce 720ms ease-in-out 180ms infinite;
+}
+
+.audio-eq-bar-3 {
+  animation: audioEqBounce 1020ms ease-in-out 340ms infinite;
+}
+
 /* Splash Loading Screen Choreography (Smooth Gradual Rise & Fade -> Soft Elastic Bounce -> Smooth Fade Out) */
 @keyframes splashLogoRise {
   0% {
@@ -399,7 +421,10 @@ main article:hover {
   .tab-panel-enter,
   .splash-logo-enter,
   .splash-logo-enter-fast,
-  .splash-logo-exit {
+  .splash-logo-exit,
+  .audio-eq-bar-1,
+  .audio-eq-bar-2,
+  .audio-eq-bar-3 {
     animation: none;
   }
   [data-scroll-reveal],
