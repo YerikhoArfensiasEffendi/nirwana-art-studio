@@ -119,7 +119,7 @@ export default function ProgramsPage() {
                   </Link>
                   <Link
                     href={`/registration?program=${program.slug}`}
-                    className="rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white px-5 py-2 text-xs font-semibold transition-colors"
+                    className="rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white px-5 py-2 text-xs font-semibold transition-colors"
                   >
                     Daftar
                   </Link>
@@ -145,7 +145,7 @@ export default function ProgramsPage() {
           {services.map((service) => (
             <div
               key={service.id}
-              className="group relative aspect-[5/4] overflow-hidden bg-slate-900"
+              className="group relative aspect-[5/4] overflow-hidden bg-[#960E23]"
             >
               <img
                 src={service.image}
@@ -157,7 +157,7 @@ export default function ProgramsPage() {
                 className="absolute inset-0"
                 style={{
                   background:
-                    "linear-gradient(to top, rgba(26, 11, 14, 0.94) 0%, rgba(139, 0, 0, 0.4) 55%, rgba(0, 0, 0, 0.1) 100%)"
+                    "linear-gradient(to top, rgba(150, 14, 35, 0.93) 0%, rgba(150, 14, 35, 0.42) 55%, rgba(11, 59, 102, 0.12) 100%)"
                 }}
               />
               <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">

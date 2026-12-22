@@ -30,16 +30,16 @@ export function MetricsCounterStrip({ metrics }: MetricsCounterStripProps) {
                 data-reveal="true"
                 className="group flex flex-col pr-4 lg:px-8 first:lg:pl-0 last:lg:pr-0 transition-transform duration-300 ease-out hover:-translate-y-1"
               >
-                <p className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-none text-[#0E3A5D] transition-colors duration-300 group-hover:text-[#092740]">
+                <p className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-none text-[#0B3B66] transition-colors duration-300 group-hover:text-[#960E23]">
                   <CountUpNumber
                     target={target}
                     suffix={suffix}
-                    suffixClassName="text-[#8B0000]"
+                    suffixClassName="text-[#960E23] group-hover:text-[#0B3B66] transition-colors duration-300"
                     durationMs={2300}
                     delayMs={idx * 140}
                   />
                 </p>
-                <p className="mt-3 text-sm sm:text-base font-bold text-slate-900 leading-snug transition-colors duration-300 group-hover:text-[#0E3A5D]">
+                <p className="mt-3 text-sm sm:text-base font-bold text-slate-900 leading-snug transition-colors duration-300 group-hover:text-[#0B3B66]">
                   {metric.label}
                 </p>
                 <p className="mt-1.5 text-xs sm:text-sm text-slate-500 leading-relaxed">

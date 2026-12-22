@@ -6,7 +6,11 @@ export default function Loading() {
       role="status"
       aria-live="polite"
       aria-label="Memuat halaman"
-      className="fixed inset-0 z-[9999] flex items-center justify-center bg-[#0B2D4A]/35 backdrop-blur-xl"
+      className="fixed inset-0 z-[9999] flex items-center justify-center backdrop-blur-xl"
+      style={{
+        background:
+          "linear-gradient(135deg, rgba(11, 59, 102, 0.40) 0%, rgba(150, 14, 35, 0.38) 100%)"
+      }}
     >
       <img
         src={SITE_CONFIG.logoPath}

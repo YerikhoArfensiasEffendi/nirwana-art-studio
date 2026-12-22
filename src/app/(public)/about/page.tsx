@@ -306,8 +306,14 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Full-Width Seamless CTA Band (Bukan Card Mengambang) */}
-      <section className="w-full bg-[#0E3A5D] text-white py-14">
+      {/* Full-Width Seamless CTA Band (Logo Blue -> Crimson Red) */}
+      <section
+        className="w-full text-white py-14"
+        style={{
+          background:
+            "linear-gradient(120deg, #0B3B66 0%, #5F1435 58%, #960E23 100%)"
+        }}
+      >
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold">
@@ -320,7 +326,7 @@ export default function AboutPage() {
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link
               href="/programs"
-              className="rounded-full border border-white/50 text-white hover:bg-white hover:text-[#0E3A5D] font-semibold px-6 py-3 text-sm transition-colors"
+              className="rounded-full border border-white/50 text-white hover:bg-white hover:text-[#0B3B66] font-semibold px-6 py-3 text-sm transition-colors"
             >
               Lihat Kelas
             </Link>

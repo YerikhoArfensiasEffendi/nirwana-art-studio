@@ -36,7 +36,7 @@ export function NewsRoomTabs({
       id: "agenda",
       label: "Agenda & Kegiatan",
       count: events.length,
-      activeAccent: "bg-[#0E3A5D] text-white border-[#0E3A5D]",
+      activeAccent: "bg-[#0B3B66] text-white border-[#0B3B66]",
       icon: (
         <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
@@ -47,7 +47,7 @@ export function NewsRoomTabs({
       id: "prestasi",
       label: "Prestasi Murid & Binaan",
       count: achievements.length,
-      activeAccent: "bg-[#8B0000] text-white border-[#8B0000]",
+      activeAccent: "bg-[#960E23] text-white border-[#960E23]",
       icon: (
         <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M8 21h8m-4-4v4m-5-9a5 5 0 0010 0V5H7v7zm10-5h2a2 2 0 010 4h-2M7 7H5a2 2 0 000 4h2" />
@@ -58,7 +58,7 @@ export function NewsRoomTabs({
       id: "videos",
       label: "Video YouTube Resmi",
       count: videos.length,
-      activeAccent: "bg-[#0E3A5D] text-white border-[#0E3A5D]",
+      activeAccent: "bg-[#0B3B66] text-white border-[#0B3B66]",
       icon: (
         <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true">
           <path strokeLinecap="round" strokeLinejoin="round" d="M14.752 11.168l-4.586-2.65A1 1 0 008.667 9.38v5.24a1 1 0 001.499.862l4.586-2.65a1 1 0 000-1.664z" />
@@ -76,10 +76,10 @@ export function NewsRoomTabs({
         {/* Top Header Row */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#0E3A5D] mb-2">
+            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2">
               MEDIA &amp; DOKUMENTASI
             </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66]">
               Ruang Kabar &amp; Prestasi Nirwana
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -90,7 +90,7 @@ export function NewsRoomTabs({
           </div>
           <Link
             href={activeTab === "videos" ? "/gallery" : "/events"}
-            className="inline-flex items-center gap-2 hover:gap-3 self-start md:self-auto rounded-full border border-slate-500 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0E3A5D] hover:bg-[#0E3A5D] hover:text-white transition-all"
+            className="inline-flex items-center gap-2 hover:gap-3 self-start md:self-auto rounded-full border border-[#0B3B66]/45 px-5 py-2.5 text-sm font-semibold text-[#0B3B66] hover:border-[#960E23] hover:bg-[#960E23] hover:text-white transition-all"
           >
             <span>Selengkapnya</span>
             <span aria-hidden="true">→</span>
@@ -119,7 +119,7 @@ export function NewsRoomTabs({
                     className={`group/dock lg:absolute lg:left-0 lg:top-0 h-12 rounded-full border shadow-sm inline-flex items-center overflow-hidden transition-all duration-300 ease-out px-3.5 focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                       isActive
                         ? `${tab.activeAccent} shadow-md`
-                        : "bg-white text-slate-700 border-slate-200 hover:bg-[#0E3A5D] hover:text-white hover:border-[#0E3A5D] hover:shadow-lg"
+                        : "bg-white text-slate-700 border-slate-200 hover:bg-[#960E23] hover:text-white hover:border-[#960E23] hover:shadow-lg"
                     }`}
                   >
                     {tab.icon}
@@ -153,7 +153,7 @@ export function NewsRoomTabs({
             {activeTab === "agenda" && leadEvent && (
               <div key="panel-agenda" className="tab-panel-enter grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* Lead Feature Card */}
-                <article className="relative rounded-xl overflow-hidden min-h-[380px] lg:min-h-[460px] group bg-slate-900 shadow-md">
+                <article className="relative rounded-xl overflow-hidden min-h-[380px] lg:min-h-[460px] group bg-[#0B3B66] shadow-md">
                   <img
                     src={leadEvent.image}
                     alt={leadEvent.title}
@@ -164,7 +164,7 @@ export function NewsRoomTabs({
                     className="absolute inset-0"
                     style={{
                       background:
-                        "linear-gradient(to top, rgba(15, 23, 42, 0.92) 0%, rgba(15, 23, 42, 0.4) 55%, rgba(15, 23, 42, 0.1) 100%)"
+                        "linear-gradient(to top, rgba(11, 59, 102, 0.93) 0%, rgba(138, 14, 34, 0.45) 55%, rgba(11, 59, 102, 0.10) 100%)"
                     }}
                   />
                   <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white">
@@ -213,7 +213,7 @@ export function NewsRoomTabs({
                           <h3 className="text-sm font-bold text-slate-900 leading-snug line-clamp-2">
                             <Link
                               href={`/events/${event.slug}`}
-                              className="hover:text-[#0E3A5D]"
+                              className="hover:text-[#0B3B66]"
                             >
                               {event.title}
                             </Link>
@@ -221,7 +221,7 @@ export function NewsRoomTabs({
                         </div>
                         <Link
                           href={`/events/${event.slug}`}
-                          className="text-xs font-semibold text-[#8B0000] hover:underline pt-1"
+                          className="text-xs font-semibold text-[#960E23] hover:underline pt-1"
                         >
                           Baca selengkapnya →
                         </Link>
@@ -245,7 +245,7 @@ export function NewsRoomTabs({
                       />
                     </div>
                     <div className="pt-4 flex flex-col gap-1.5 flex-1 border-b border-slate-200 pb-4">
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#8B0000]">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#960E23]">
                         {item.award} • {item.year}
                       </p>
                       <h3 className="text-sm font-bold text-slate-900 leading-snug">
@@ -293,7 +293,7 @@ export function NewsRoomTabs({
                           href={video.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="hover:text-[#0E3A5D]"
+                          className="hover:text-[#0B3B66]"
                         >
                           {video.title}
                         </a>

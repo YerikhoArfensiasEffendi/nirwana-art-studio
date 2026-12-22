@@ -34,7 +34,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
   return (
     <section
       aria-label="Sorotan Utama Nirwana Art Studio Wonosobo"
-      className="relative w-full h-[100vh] min-h-[620px] max-h-[960px] overflow-hidden bg-[#120C10]"
+      className="relative w-full h-[100vh] min-h-[620px] max-h-[960px] overflow-hidden bg-[#0B3B66]"
     >
       <h1 className="sr-only">
         Nirwana Art Studio Wonosobo — Meraih Prestasi, Budaya Lestari
@@ -60,20 +60,26 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                 isActive ? "hero-ken-burns" : ""
               }`}
             />
-            {/* Subtle top/bottom vignette only so header & pagination stay legible while visual stays clean */}
+            {/* Subtle Logo Blue-Crimson top/bottom vignette so header & pagination stay legible while visual stays clean */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
                 background:
-                  "linear-gradient(to bottom, rgba(10, 18, 28, 0.45) 0%, rgba(10, 18, 28, 0.05) 28%, rgba(10, 18, 28, 0.05) 72%, rgba(10, 18, 28, 0.65) 100%)"
+                  "linear-gradient(to bottom, rgba(11, 59, 102, 0.44) 0%, rgba(11, 59, 102, 0.04) 28%, rgba(150, 14, 35, 0.04) 70%, rgba(110, 12, 32, 0.62) 100%)"
               }}
             />
           </div>
         );
       })}
 
-      {/* Bottom 5-tab Progress Pagination Bar */}
-      <div className="absolute bottom-0 left-0 right-0 z-20 bg-gradient-to-t from-slate-950/90 via-slate-950/50 to-transparent pt-8 pb-5">
+      {/* Bottom 5-tab Progress Pagination Bar (Logo Royal Blue -> Crimson tint) */}
+      <div
+        className="absolute bottom-0 left-0 right-0 z-20 pt-8 pb-5"
+        style={{
+          background:
+            "linear-gradient(to top, rgba(11, 59, 102, 0.90) 0%, rgba(118, 12, 32, 0.48) 58%, rgba(11, 59, 102, 0) 100%)"
+        }}
+      >
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
           <div
             role="tablist"
@@ -97,8 +103,8 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                     <span
                       className={`w-2 h-2 rounded-full shrink-0 transition-all ${
                         isActive
-                          ? "bg-[#A81822] ring-2 ring-[#F5C542]/60 opacity-100"
-                          : "bg-white/40 opacity-50 group-hover:opacity-100"
+                          ? "bg-[#C81D37] ring-2 ring-[#F5C542]/75 opacity-100"
+                          : "bg-white/45 opacity-60 group-hover:opacity-100"
                       }`}
                     />
                     <span className="truncate">{slide.tabLabel}</span>
@@ -106,7 +112,10 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                   {isActive && (
                     <span
                       key={`${slide.id}-${cycleKey}`}
-                      className="hero-progress-active absolute left-0 bottom-[-3px] h-[3px] bg-[#A81822]"
+                      className="hero-progress-active absolute left-0 bottom-[-3px] h-[3px]"
+                      style={{
+                        background: "linear-gradient(90deg, #C81D37 0%, #F5C542 100%)"
+                      }}
                     />
                   )}
                 </button>
