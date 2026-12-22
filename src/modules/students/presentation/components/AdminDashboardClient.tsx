@@ -468,21 +468,21 @@ export function AdminDashboardClient({
                   onClick={() => navigateSection(item.id)}
                   className={`relative w-full flex items-center justify-between px-6 py-2.5 text-[13.5px] transition-colors text-left ${
                     isActive
-                      ? "font-bold text-[#1E2638] bg-slate-50/70"
-                      : "font-medium text-slate-500 hover:text-[#1E2638] hover:bg-slate-50/50"
+                      ? "font-bold text-[#7F101D] bg-[#FDF2F3]"
+                      : "font-medium text-slate-500 hover:text-[#7F101D] hover:bg-[#FDF2F3]/60"
                   }`}
                 >
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#1E2638]"
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#7F101D]"
                     />
                   )}
                   <span>{item.label}</span>
                   {typeof item.count === "number" && (
                     <span
                       className={`text-[11px] tabular-nums ${
-                        isActive ? "font-bold text-[#1E2638]" : "text-slate-400"
+                        isActive ? "font-bold text-[#7F101D]" : "text-slate-400"
                       }`}
                     >
                       {item.count}
@@ -510,14 +510,14 @@ export function AdminDashboardClient({
                   onClick={() => jumpToClassCards(prog.slug)}
                   className={`relative w-full flex items-center justify-between px-6 py-2 text-[13px] transition-colors text-left ${
                     isSelected
-                      ? "font-bold text-[#1E2638] bg-slate-50"
-                      : "font-medium text-slate-500 hover:text-[#1E2638] hover:bg-slate-50/50"
+                      ? "font-bold text-[#7F101D] bg-[#FDF2F3]"
+                      : "font-medium text-slate-500 hover:text-[#7F101D] hover:bg-[#FDF2F3]/60"
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
                     <span
                       className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                        CLASS_DOT_COLORS[prog.slug] ?? "bg-[#1E2638]"
+                        CLASS_DOT_COLORS[prog.slug] ?? "bg-[#7F101D]"
                       }`}
                     />
                     <span className="truncate">{prog.shortLabel}</span>
@@ -535,7 +535,7 @@ export function AdminDashboardClient({
         <button
           type="button"
           onClick={() => openCreateModal()}
-          className="w-full rounded-xl bg-[#1E2638] hover:bg-[#0E3A5D] text-white text-xs font-bold py-2.5 px-4 transition-colors shadow-sm"
+          className="w-full rounded-xl bg-[#7F101D] hover:bg-[#5E0A14] text-white text-xs font-bold py-2.5 px-4 transition-colors shadow-sm"
         >
           + Input Siswa Baru
         </button>
@@ -558,7 +558,7 @@ export function AdminDashboardClient({
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-[950] rounded-xl bg-[#1E2638] text-white px-5 py-3 text-sm font-semibold shadow-xl border border-white/10"
+          className="fixed bottom-6 right-6 z-[950] rounded-xl bg-[#6E0B16] text-white px-5 py-3 text-sm font-semibold shadow-xl border border-white/10"
         >
           {toastMessage}
         </div>
@@ -590,16 +590,16 @@ export function AdminDashboardClient({
               height={32}
               className="w-8 h-8 object-contain"
             />
-            <span className="text-[15px] font-extrabold tracking-tight text-[#1E2638]">
+            <span className="text-[15px] font-extrabold tracking-tight text-[#5E0A14]">
               Nirwana
               <span className="font-semibold text-slate-400 ml-1 text-xs">Admin</span>
             </span>
           </button>
         </div>
 
-        {/* Center-Left Search Box + Solid Dark Magnifier Square Button */}
+        {/* Center-Left Search Box + Solid Maroon Magnifier Square Button */}
         <div className="hidden md:flex flex-1 max-w-md lg:ml-6">
-          <div className="flex w-full items-stretch rounded-lg overflow-hidden border border-slate-200/80 bg-[#F4F5F7] focus-within:border-[#1E2638]/40 focus-within:bg-white transition-colors">
+          <div className="flex w-full items-stretch rounded-lg overflow-hidden border border-slate-200/80 bg-[#F4F5F7] focus-within:border-[#7F101D]/45 focus-within:bg-white transition-colors">
             <input
               type="search"
               value={searchQuery}
@@ -619,7 +619,7 @@ export function AdminDashboardClient({
                 if (activeNav === "dashboard") setActiveNav("students");
               }}
               aria-label="Cari"
-              className="w-10 bg-[#1E2638] hover:bg-[#0E3A5D] text-white flex items-center justify-center transition-colors shrink-0"
+              className="w-10 bg-[#7F101D] hover:bg-[#5E0A14] text-white flex items-center justify-center transition-colors shrink-0"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.25 5.25a7.5 7.5 0 0011.4 11.4z" />
@@ -641,7 +641,7 @@ export function AdminDashboardClient({
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
             {unpaidAttentionCount > 0 && (
-              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#1E2638] text-white text-[10px] font-bold flex items-center justify-center">
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#7F101D] text-white text-[10px] font-bold flex items-center justify-center">
                 {unpaidAttentionCount}
               </span>
             )}
@@ -653,11 +653,11 @@ export function AdminDashboardClient({
               onClick={() => setProfileMenuOpen((v) => !v)}
               className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-slate-100 transition-colors"
             >
-              <div className="w-9 h-9 rounded-full bg-[#1E2638] text-white text-xs font-bold flex items-center justify-center">
+              <div className="w-9 h-9 rounded-full bg-[#7F101D] text-white text-xs font-bold flex items-center justify-center">
                 {getInitials(username)}
               </div>
               <div className="hidden sm:block text-left leading-tight">
-                <p className="text-xs font-bold text-[#1E2638] capitalize">{username}</p>
+                <p className="text-xs font-bold text-[#2D1216] capitalize">{username}</p>
                 <p className="text-[11px] text-slate-400">Pengurus NASW</p>
               </div>
               <svg className="w-3.5 h-3.5 text-slate-400 hidden sm:block" viewBox="0 0 20 20" fill="currentColor">
@@ -718,7 +718,7 @@ export function AdminDashboardClient({
         >
           <aside className="w-64 max-w-[82vw] h-full bg-white shadow-2xl overflow-y-auto">
             <div className="h-16 px-6 flex items-center justify-between border-b border-slate-100">
-              <span className="text-sm font-extrabold text-[#1E2638]">Menu Admin</span>
+              <span className="text-sm font-extrabold text-[#5E0A14]">Menu Admin</span>
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
@@ -755,13 +755,13 @@ export function AdminDashboardClient({
                 }
               }}
               placeholder="Cari nama siswa, kelas, sekolah..."
-              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-[#1E2638]"
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-[#7F101D]"
             />
           </div>
 
           {/* Section Title Row + Print & Input CTA */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h1 className="text-xl sm:text-2xl font-bold text-[#1E2638] tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#2D1216] tracking-tight">
               {pageTitleMap[activeNav]}
             </h1>
 
@@ -769,7 +769,7 @@ export function AdminDashboardClient({
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#1E2638] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#7F101D] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
@@ -780,7 +780,7 @@ export function AdminDashboardClient({
               <button
                 type="button"
                 onClick={() => openCreateModal(classFilter !== "ALL" ? classFilter : undefined)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E2638] hover:bg-[#0E3A5D] text-white text-xs font-bold px-4 py-2 transition-colors shadow-sm"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#7F101D] hover:bg-[#5E0A14] text-white text-xs font-bold px-4 py-2 transition-colors shadow-sm"
               >
                 <span aria-hidden="true">+</span>
                 <span>Input Siswa</span>
@@ -788,59 +788,90 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          {/* VIEW 1: DASHBOARD OVERVIEW (Clean 1:1 PayPen-inspired Minimalist Layout) */}
+          {/* VIEW 1: DASHBOARD OVERVIEW (Clean Minimalist Layout — Maroon Edition) */}
           {activeNav === "dashboard" && (
             <div className="space-y-6">
-              {/* Welcome Dark Navy Hero Banner */}
+              {/* Welcome Maroon Hero Banner with Half-Popout Cardless Logo */}
               {showWelcomeBanner && (
-                <div className="relative rounded-2xl bg-[#1E2638] text-white px-6 sm:px-8 py-6 sm:py-7 overflow-hidden shadow-[0_10px_30px_rgba(30,38,56,0.14)]">
-                  <button
-                    type="button"
-                    onClick={() => setShowWelcomeBanner(false)}
-                    aria-label="Tutup banner selamat datang"
-                    className="absolute top-3.5 right-4 text-white/50 hover:text-white text-sm transition-colors"
+                <div className="pt-16 sm:pt-24 lg:pt-28">
+                  <div
+                    className="relative rounded-2xl text-white px-6 sm:px-8 py-6 sm:py-8 overflow-visible shadow-[0_16px_38px_rgba(110,11,22,0.28)]"
+                    style={{
+                      background:
+                        "linear-gradient(125deg, #4D0610 0%, #7F101D 56%, #9E1A2A 100%)"
+                    }}
                   >
-                    ✕
-                  </button>
+                    {/* Subtle Inner Ambient Sheen (clipped cleanly to card radius) */}
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none"
+                    >
+                      <div
+                        className="absolute -right-12 -top-12 w-72 h-72 rounded-full opacity-25 blur-3xl"
+                        style={{
+                          background:
+                            "radial-gradient(circle, rgba(245,197,66,0.42) 0%, rgba(158,26,42,0) 70%)"
+                        }}
+                      />
+                    </div>
 
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
-                    <div className="max-w-lg space-y-2">
-                      <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
-                        Selamat Datang di Portal Admin Nirwana
-                      </h2>
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                        Pantau seluruh data siswa, tanggal masuk, status payment, penerima beasiswa,
-                        dan kartu identitas per kelas secara terpisah dari website publik.
-                      </p>
-                      <div className="pt-2 flex flex-wrap items-center gap-2.5">
-                        <button
-                          type="button"
-                          onClick={() => openCreateModal()}
-                          className="rounded-lg bg-white hover:bg-slate-100 text-[#1E2638] text-xs font-bold px-4 py-2 transition-colors"
-                        >
-                          + Input Siswa Baru
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => navigateSection("cards")}
-                          className="rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold px-4 py-2 transition-colors"
-                        >
-                          Lihat Kartu per Kelas
-                        </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowWelcomeBanner(false)}
+                      aria-label="Tutup banner selamat datang"
+                      className="absolute top-3.5 right-4 z-20 w-7 h-7 rounded-full hover:bg-white/15 text-white/65 hover:text-white text-sm flex items-center justify-center transition-colors"
+                    >
+                      ✕
+                    </button>
+
+                    {/* Mobile Pop-out Logo (half protruding above card top) */}
+                    <div className="sm:hidden flex justify-center -mt-20 mb-3 relative z-10 pointer-events-none select-none">
+                      <img
+                        src={SITE_CONFIG.logoPath}
+                        alt="Emblem Nirwana Art Studio"
+                        width={160}
+                        height={160}
+                        className="w-36 h-36 object-contain drop-shadow-[0_14px_24px_rgba(32,4,8,0.48)]"
+                      />
+                    </div>
+
+                    <div className="relative z-10 sm:pr-60 lg:pr-[276px]">
+                      <div className="max-w-xl space-y-2.5">
+                        <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                          Selamat Datang di Portal Admin Nirwana
+                        </h2>
+                        <p className="text-xs sm:text-sm text-rose-100/90 leading-relaxed">
+                          Pantau seluruh data siswa, tanggal masuk, status payment, penerima
+                          beasiswa, dan kartu identitas per kelas secara terpisah dari website
+                          publik.
+                        </p>
+                        <div className="pt-2 flex flex-wrap items-center gap-2.5">
+                          <button
+                            type="button"
+                            onClick={() => openCreateModal()}
+                            className="rounded-lg bg-white hover:bg-rose-50 text-[#7F101D] text-xs font-bold px-4 py-2.5 transition-colors shadow-sm"
+                          >
+                            + Input Siswa Baru
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => navigateSection("cards")}
+                            className="rounded-lg border border-white/30 hover:bg-white/15 text-white text-xs font-semibold px-4 py-2.5 transition-colors"
+                          >
+                            Lihat Kartu per Kelas
+                          </button>
+                        </div>
                       </div>
                     </div>
 
-                    <div className="hidden sm:flex items-center justify-center shrink-0 pr-4">
-                      <div className="w-24 h-24 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center p-3">
-                        <img
-                          src={SITE_CONFIG.logoPath}
-                          alt="Emblem Nirwana"
-                          width={72}
-                          height={72}
-                          className="w-full h-full object-contain drop-shadow-md"
-                        />
-                      </div>
-                    </div>
+                    {/* Desktop Enlarged Cardless Logo — Half Protruding Outside Top Edge */}
+                    <img
+                      src={SITE_CONFIG.logoPath}
+                      alt="Emblem Nirwana Art Studio"
+                      width={240}
+                      height={240}
+                      className="hidden sm:block absolute sm:right-10 lg:right-12 sm:-top-24 lg:-top-[112px] sm:w-52 sm:h-52 lg:w-60 lg:h-60 object-contain pointer-events-none select-none z-10 drop-shadow-[0_18px_30px_rgba(35,4,9,0.46)]"
+                    />
                   </div>
                 </div>
               )}
@@ -849,25 +880,25 @@ export function AdminDashboardClient({
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 xl:hidden">
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
                   <p className="text-[11px] text-slate-400 font-semibold">Terbayar</p>
-                  <p className="text-sm font-extrabold text-[#1E2638] mt-0.5 tabular-nums">
+                  <p className="text-sm font-extrabold text-[#2D1216] mt-0.5 tabular-nums">
                     {formatIDR(summary.totalCollectedIDR)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
                   <p className="text-[11px] text-slate-400 font-semibold">Sisa Tagihan</p>
-                  <p className="text-sm font-extrabold text-[#8B0000] mt-0.5 tabular-nums">
+                  <p className="text-sm font-extrabold text-[#7F101D] mt-0.5 tabular-nums">
                     {formatIDR(summary.totalOutstandingIDR)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
                   <p className="text-[11px] text-slate-400 font-semibold">Beasiswa</p>
-                  <p className="text-sm font-extrabold text-[#1E2638] mt-0.5 tabular-nums">
+                  <p className="text-sm font-extrabold text-[#2D1216] mt-0.5 tabular-nums">
                     {summary.scholarshipCount} Siswa
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
                   <p className="text-[11px] text-slate-400 font-semibold">Total Siswa</p>
-                  <p className="text-sm font-extrabold text-[#1E2638] mt-0.5 tabular-nums">
+                  <p className="text-sm font-extrabold text-[#2D1216] mt-0.5 tabular-nums">
                     {summary.totalStudents} Siswa
                   </p>
                 </div>
@@ -878,12 +909,12 @@ export function AdminDashboardClient({
                 {/* Left: Profil Siswa Terpilih (mirrors "User Profile" card) */}
                 <div className="lg:col-span-7 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#1E2638]">Identitas Siswa Terpilih</h2>
+                    <h2 className="text-sm font-bold text-[#2D1216]">Identitas Siswa Terpilih</h2>
                     {featuredStudent && (
                       <button
                         type="button"
                         onClick={() => openEditModal(featuredStudent)}
-                        className="text-xs font-semibold text-slate-500 hover:text-[#1E2638]"
+                        className="text-xs font-semibold text-slate-500 hover:text-[#7F101D]"
                       >
                         Edit Data
                       </button>
@@ -895,7 +926,7 @@ export function AdminDashboardClient({
                       <div className="flex flex-col sm:flex-row sm:items-start gap-5">
                         <div
                           className={`w-16 h-16 rounded-full shrink-0 text-white font-extrabold text-lg flex items-center justify-center shadow-sm ${
-                            CLASS_DOT_COLORS[featuredStudent.classSlug] ?? "bg-[#1E2638]"
+                            CLASS_DOT_COLORS[featuredStudent.classSlug] ?? "bg-[#7F101D]"
                           }`}
                         >
                           {getInitials(featuredStudent.fullName)}
@@ -904,7 +935,7 @@ export function AdminDashboardClient({
                         <dl className="flex-1 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                           <div>
                             <dt className="text-slate-400 font-medium">Nama Siswa</dt>
-                            <dd className="font-bold text-[#1E2638] mt-0.5">
+                            <dd className="font-bold text-[#2D1216] mt-0.5">
                               {featuredStudent.fullName}
                             </dd>
                           </div>
@@ -916,7 +947,7 @@ export function AdminDashboardClient({
                           </div>
                           <div>
                             <dt className="text-slate-400 font-medium">Kelas</dt>
-                            <dd className="font-semibold text-[#0E3A5D] mt-0.5">
+                            <dd className="font-semibold text-[#7F101D] mt-0.5">
                               {programMap.get(featuredStudent.classSlug)?.name ??
                                 featuredStudent.classSlug}
                             </dd>
@@ -948,7 +979,7 @@ export function AdminDashboardClient({
                         </div>
                         <div className="sm:text-right">
                           <span className="text-slate-400 font-medium">Total Harus Dibayar: </span>
-                          <span className="text-sm font-extrabold text-[#1E2638] tabular-nums">
+                          <span className="text-sm font-extrabold text-[#2D1216] tabular-nums">
                             {formatIDR(featuredStudent.totalDueIDR)}
                           </span>
                         </div>
@@ -964,11 +995,11 @@ export function AdminDashboardClient({
                 {/* Right: Penerima Beasiswa (mirrors "Beneficiaries" stacked cards) */}
                 <div className="lg:col-span-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#1E2638]">Penerima Beasiswa</h2>
+                    <h2 className="text-sm font-bold text-[#2D1216]">Penerima Beasiswa</h2>
                     <button
                       type="button"
                       onClick={() => navigateSection("scholarship")}
-                      className="text-xs font-semibold text-slate-400 hover:text-[#1E2638]"
+                      className="text-xs font-semibold text-slate-400 hover:text-[#7F101D]"
                     >
                       Lihat Semua
                     </button>
@@ -985,14 +1016,14 @@ export function AdminDashboardClient({
                           key={s.id}
                           type="button"
                           onClick={() => setSelectedStudentId(s.id)}
-                          className="w-full text-left rounded-2xl bg-white border border-slate-100 hover:border-slate-200 shadow-[0_4px_20px_rgba(15,23,42,0.04)] px-5 py-4 flex items-center gap-4 transition-all"
+                          className="w-full text-left rounded-2xl bg-white border border-slate-100 hover:border-rose-200 shadow-[0_4px_20px_rgba(15,23,42,0.04)] px-5 py-4 flex items-center gap-4 transition-all"
                         >
-                          <div className="w-11 h-11 rounded-full shrink-0 bg-[#1E2638]/10 text-[#1E2638] font-extrabold text-xs flex items-center justify-center">
+                          <div className="w-11 h-11 rounded-full shrink-0 bg-[#7F101D]/10 text-[#7F101D] font-extrabold text-xs flex items-center justify-center">
                             {getInitials(s.fullName)}
                           </div>
                           <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                             <span className="text-slate-400">Nama</span>
-                            <span className="font-bold text-[#1E2638] truncate">{s.fullName}</span>
+                            <span className="font-bold text-[#2D1216] truncate">{s.fullName}</span>
                             <span className="text-slate-400">Kelas</span>
                             <span className="font-medium text-slate-700 truncate">
                               {programMap.get(s.classSlug)?.shortLabel ?? s.classSlug}
@@ -1014,11 +1045,11 @@ export function AdminDashboardClient({
                 {/* Left: Riwayat Pembayaran Siswa */}
                 <div className="lg:col-span-7 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#1E2638]">Pembayaran Siswa Terbaru</h2>
+                    <h2 className="text-sm font-bold text-[#2D1216]">Pembayaran Siswa Terbaru</h2>
                     <button
                       type="button"
                       onClick={() => navigateSection("students")}
-                      className="text-xs font-semibold text-slate-400 hover:text-[#1E2638]"
+                      className="text-xs font-semibold text-slate-400 hover:text-[#7F101D]"
                     >
                       Lihat Semua
                     </button>
@@ -1044,7 +1075,7 @@ export function AdminDashboardClient({
                               onClick={() => setSelectedStudentId(s.id)}
                               className={`cursor-pointer transition-colors ${
                                 featuredStudent?.id === s.id
-                                  ? "bg-slate-50"
+                                  ? "bg-[#FDF2F3]"
                                   : "hover:bg-slate-50/60"
                               }`}
                             >
@@ -1054,7 +1085,7 @@ export function AdminDashboardClient({
                               <td className="py-3 px-2 text-slate-500 whitespace-nowrap">
                                 {formatDateId(s.enrollmentDate)}
                               </td>
-                              <td className="py-3 px-2 font-semibold text-[#1E2638]">
+                              <td className="py-3 px-2 font-semibold text-[#2D1216]">
                                 {s.fullName}
                               </td>
                               <td className="py-3 px-2 whitespace-nowrap">
@@ -1064,7 +1095,7 @@ export function AdminDashboardClient({
                                   {badge.label}
                                 </span>
                               </td>
-                              <td className="py-3 pl-2 pr-5 text-right font-bold text-[#1E2638] tabular-nums whitespace-nowrap">
+                              <td className="py-3 pl-2 pr-5 text-right font-bold text-[#2D1216] tabular-nums whitespace-nowrap">
                                 {formatIDR(s.totalDueIDR)}
                               </td>
                             </tr>
@@ -1078,11 +1109,11 @@ export function AdminDashboardClient({
                 {/* Right: Ringkasan Kartu per Kelas */}
                 <div className="lg:col-span-5 space-y-3">
                   <div className="flex items-center justify-between">
-                    <h2 className="text-sm font-bold text-[#1E2638]">Kartu Siswa per Kelas</h2>
+                    <h2 className="text-sm font-bold text-[#2D1216]">Kartu Siswa per Kelas</h2>
                     <button
                       type="button"
                       onClick={() => navigateSection("cards")}
-                      className="text-xs font-semibold text-slate-400 hover:text-[#1E2638]"
+                      className="text-xs font-semibold text-slate-400 hover:text-[#7F101D]"
                     >
                       Buka Semua
                     </button>
@@ -1110,13 +1141,13 @@ export function AdminDashboardClient({
                               <td className="py-3 pl-5 pr-2 text-slate-400 tabular-nums">
                                 {idx + 1}
                               </td>
-                              <td className="py-3 px-2 font-semibold text-[#1E2638]">
+                              <td className="py-3 px-2 font-semibold text-[#2D1216]">
                                 {prog.shortLabel}
                               </td>
                               <td className="py-3 px-2 text-slate-500 tabular-nums">
                                 {count} siswa
                               </td>
-                              <td className="py-3 pl-2 pr-5 text-right font-semibold text-[#0E3A5D]">
+                              <td className="py-3 pl-2 pr-5 text-right font-semibold text-[#7F101D]">
                                 Buka →
                               </td>
                             </tr>
@@ -1141,7 +1172,7 @@ export function AdminDashboardClient({
                   aria-label="Filter kelas"
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
-                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1E2638]"
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#7F101D]"
                 >
                   <option value="ALL">Semua Kelas ({students.length})</option>
                   {programs.map((prog) => (
@@ -1157,7 +1188,7 @@ export function AdminDashboardClient({
                       aria-label="Filter status pembayaran"
                       value={paymentFilter}
                       onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1E2638]"
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#7F101D]"
                     >
                       <option value="ALL">Semua Payment</option>
                       <option value="PAID">Lunas</option>
@@ -1169,7 +1200,7 @@ export function AdminDashboardClient({
                       aria-label="Filter beasiswa"
                       value={scholarshipFilter}
                       onChange={(e) => setScholarshipFilter(e.target.value as ScholarshipFilter)}
-                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1E2638]"
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#7F101D]"
                     >
                       <option value="ALL">Semua Beasiswa</option>
                       <option value="SCHOLARSHIP">Penerima Beasiswa</option>
@@ -1215,13 +1246,13 @@ export function AdminDashboardClient({
                               <div className="flex items-start gap-3">
                                 <div
                                   className={`w-8 h-8 rounded-full shrink-0 text-white text-[11px] font-bold flex items-center justify-center ${
-                                    CLASS_DOT_COLORS[student.classSlug] ?? "bg-[#1E2638]"
+                                    CLASS_DOT_COLORS[student.classSlug] ?? "bg-[#7F101D]"
                                   }`}
                                 >
                                   {getInitials(student.fullName)}
                                 </div>
                                 <div>
-                                  <p className="font-bold text-[#1E2638] leading-snug">
+                                  <p className="font-bold text-[#2D1216] leading-snug">
                                     {student.fullName}
                                   </p>
                                   <p className="text-[11px] text-slate-400 mt-0.5">
@@ -1282,11 +1313,11 @@ export function AdminDashboardClient({
                                   {formatIDR(student.baseFeeIDR)}
                                 </p>
                               )}
-                              <p className="text-sm font-extrabold text-[#1E2638] tabular-nums">
+                              <p className="text-sm font-extrabold text-[#2D1216] tabular-nums">
                                 {formatIDR(student.totalDueIDR)}
                               </p>
                               {remaining > 0 && student.paymentStatus !== "PAID" && (
-                                <p className="text-[11px] font-semibold text-red-700 tabular-nums">
+                                <p className="text-[11px] font-semibold text-[#7F101D] tabular-nums">
                                   Sisa {formatIDR(remaining)}
                                 </p>
                               )}
@@ -1300,7 +1331,7 @@ export function AdminDashboardClient({
                                   className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
                                     student.paymentStatus === "PAID"
                                       ? "border-slate-200 text-slate-600 hover:bg-slate-100"
-                                      : "border-[#1E2638] bg-[#1E2638] text-white hover:bg-[#0E3A5D]"
+                                      : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
                                   }`}
                                 >
                                   {student.paymentStatus === "PAID" ? "Belum" : "Lunas"}
@@ -1308,7 +1339,7 @@ export function AdminDashboardClient({
                                 <button
                                   type="button"
                                   onClick={() => openEditModal(student)}
-                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#1E2638] hover:border-slate-300"
+                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D] hover:border-rose-200"
                                 >
                                   Edit
                                 </button>
@@ -1341,8 +1372,8 @@ export function AdminDashboardClient({
                   onClick={() => setClassFilter("ALL")}
                   className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                     classFilter === "ALL"
-                      ? "bg-[#1E2638] text-white border-[#1E2638]"
-                      : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                      ? "bg-[#7F101D] text-white border-[#7F101D]"
+                      : "bg-white text-slate-600 border-slate-200 hover:border-rose-200 hover:text-[#7F101D]"
                   }`}
                 >
                   Semua Kelas ({students.length})
@@ -1357,8 +1388,8 @@ export function AdminDashboardClient({
                       onClick={() => setClassFilter(prog.slug)}
                       className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                         active
-                          ? "bg-[#1E2638] text-white border-[#1E2638]"
-                          : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                          ? "bg-[#7F101D] text-white border-[#7F101D]"
+                          : "bg-white text-slate-600 border-slate-200 hover:border-rose-200 hover:text-[#7F101D]"
                       }`}
                     >
                       {prog.shortLabel} ({count})
@@ -1377,10 +1408,10 @@ export function AdminDashboardClient({
                         <div className="flex items-center gap-2">
                           <span
                             className={`w-2 h-2 rounded-full ${
-                              CLASS_DOT_COLORS[program.slug] ?? "bg-[#1E2638]"
+                              CLASS_DOT_COLORS[program.slug] ?? "bg-[#7F101D]"
                             }`}
                           />
-                          <h2 className="text-base sm:text-lg font-extrabold text-[#1E2638]">
+                          <h2 className="text-base sm:text-lg font-extrabold text-[#2D1216]">
                             {program.name}
                           </h2>
                           <span className="text-xs text-slate-400 font-medium">
@@ -1395,7 +1426,7 @@ export function AdminDashboardClient({
                       <button
                         type="button"
                         onClick={() => openCreateModal(program.slug)}
-                        className="rounded-lg border border-slate-200 bg-white hover:border-[#1E2638] text-[#1E2638] text-xs font-bold px-3.5 py-1.5 transition-colors"
+                        className="rounded-lg border border-slate-200 bg-white hover:border-[#7F101D] text-[#7F101D] text-xs font-bold px-3.5 py-1.5 transition-colors"
                       >
                         + Tambah ke {program.shortLabel}
                       </button>
@@ -1425,13 +1456,13 @@ export function AdminDashboardClient({
                                   <div className="flex items-center gap-3.5 min-w-0">
                                     <div
                                       className={`w-11 h-11 rounded-full shrink-0 text-white text-xs font-extrabold flex items-center justify-center ${
-                                        CLASS_DOT_COLORS[student.classSlug] ?? "bg-[#1E2638]"
+                                        CLASS_DOT_COLORS[student.classSlug] ?? "bg-[#7F101D]"
                                       }`}
                                     >
                                       {getInitials(student.fullName)}
                                     </div>
                                     <div className="min-w-0">
-                                      <h3 className="text-sm font-extrabold text-[#1E2638] truncate">
+                                      <h3 className="text-sm font-extrabold text-[#2D1216] truncate">
                                         {student.fullName}
                                       </h3>
                                       <p className="text-[11px] text-slate-400 font-medium">
@@ -1524,7 +1555,7 @@ export function AdminDashboardClient({
                                         {formatIDR(student.baseFeeIDR)}
                                       </p>
                                     )}
-                                    <p className="text-sm font-extrabold text-[#1E2638] tabular-nums">
+                                    <p className="text-sm font-extrabold text-[#2D1216] tabular-nums">
                                       {formatIDR(student.totalDueIDR)}
                                     </p>
                                   </div>
@@ -1539,7 +1570,7 @@ export function AdminDashboardClient({
                                   className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
                                     student.paymentStatus === "PAID"
                                       ? "border-slate-200 text-slate-600 hover:bg-slate-50"
-                                      : "border-[#1E2638] bg-[#1E2638] text-white hover:bg-[#0E3A5D]"
+                                      : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
                                   }`}
                                 >
                                   {student.paymentStatus === "PAID"
@@ -1550,7 +1581,7 @@ export function AdminDashboardClient({
                                   <button
                                     type="button"
                                     onClick={() => openEditModal(student)}
-                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#1E2638]"
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D]"
                                   >
                                     Edit
                                   </button>
@@ -1574,19 +1605,19 @@ export function AdminDashboardClient({
           )}
         </main>
 
-        {/* Column 3: Right White Rail (mirrors "Account Balance" panel with dark icon badges) */}
+        {/* Column 3: Right White Rail (mirrors "Account Balance" panel with maroon icon badges) */}
         <aside className="hidden xl:flex flex-col justify-between w-72 shrink-0 bg-white border-l border-slate-100 px-6 py-7">
           <div className="space-y-6">
-            <h2 className="text-sm font-bold text-[#1E2638]">Ringkasan Keuangan</h2>
+            <h2 className="text-sm font-bold text-[#2D1216]">Ringkasan Keuangan</h2>
 
             <div className="space-y-5">
               {/* Balance 1: Terbayar */}
               <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#1E2638] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
                   Rp
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#1E2638]">Sudah Terbayar</p>
+                  <p className="text-xs font-bold text-[#2D1216]">Sudah Terbayar</p>
                   <p className="text-sm font-semibold text-emerald-700 tabular-nums mt-0.5">
                     {formatIDR(summary.totalCollectedIDR)}
                   </p>
@@ -1595,12 +1626,12 @@ export function AdminDashboardClient({
 
               {/* Balance 2: Sisa Tagihan */}
               <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#1E2638] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
                   !
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#1E2638]">Sisa Tagihan</p>
-                  <p className="text-sm font-semibold text-[#8B0000] tabular-nums mt-0.5">
+                  <p className="text-xs font-bold text-[#2D1216]">Sisa Tagihan</p>
+                  <p className="text-sm font-semibold text-[#7F101D] tabular-nums mt-0.5">
                     {formatIDR(summary.totalOutstandingIDR)}
                   </p>
                 </div>
@@ -1608,11 +1639,11 @@ export function AdminDashboardClient({
 
               {/* Balance 3: Total Beasiswa */}
               <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#1E2638] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
                   %
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#1E2638]">Potongan Beasiswa</p>
+                  <p className="text-xs font-bold text-[#2D1216]">Potongan Beasiswa</p>
                   <p className="text-sm font-semibold text-slate-600 tabular-nums mt-0.5">
                     {formatIDR(summary.totalScholarshipDiscountIDR)}
                   </p>
@@ -1621,13 +1652,13 @@ export function AdminDashboardClient({
 
               {/* Balance 4: Total Siswa */}
               <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#1E2638] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
                   #
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#1E2638]">Siswa Aktif</p>
+                  <p className="text-xs font-bold text-[#2D1216]">Siswa Aktif</p>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    <span className="font-bold text-[#1E2638]">{summary.totalStudents}</span> total
+                    <span className="font-bold text-[#2D1216]">{summary.totalStudents}</span> total
                     • {summary.paidCount} lunas
                   </p>
                 </div>
@@ -1639,14 +1670,14 @@ export function AdminDashboardClient({
               <button
                 type="button"
                 onClick={() => openCreateModal()}
-                className="w-full rounded-xl bg-[#F4F5F7] hover:bg-[#1E2638] hover:text-white text-[#1E2638] text-xs font-bold py-2.5 px-3 transition-colors"
+                className="w-full rounded-xl bg-[#FDF2F3] hover:bg-[#7F101D] hover:text-white text-[#7F101D] text-xs font-bold py-2.5 px-3 transition-colors"
               >
                 + Input Siswa Baru
               </button>
               <button
                 type="button"
                 onClick={() => navigateSection("cards")}
-                className="w-full rounded-xl bg-[#F4F5F7] hover:bg-[#1E2638] hover:text-white text-[#1E2638] text-xs font-bold py-2.5 px-3 transition-colors"
+                className="w-full rounded-xl bg-[#FDF2F3] hover:bg-[#7F101D] hover:text-white text-[#7F101D] text-xs font-bold py-2.5 px-3 transition-colors"
               >
                 Buka Kartu per Kelas
               </button>
