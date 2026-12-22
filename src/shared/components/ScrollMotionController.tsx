@@ -116,11 +116,18 @@ export function ScrollMotionController() {
 
     const parallaxNodes = prefersReducedMotion
       ? []
-      : Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]")).map((el) => ({
-          el,
-          strength: Number(el.dataset.parallax) || 14,
-          currentY: 0
-        }));
+      : Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]")).map((el) => {
+          // Inline transition:none so the per-frame writes are not re-smoothed by
+          // Tailwind's transition-transform (that double easing felt laggy).
+          el.style.transition = "none";
+          return {
+            el,
+            frame: el.parentElement ?? el,
+            strength: Number(el.dataset.parallax) || 14,
+            currentY: 0,
+            lastWritten: ""
+          };
+        });
 
     const computeTargetRatio = () => {
       const docHeight = document.documentElement.scrollHeight - window.innerHeight;
@@ -151,18 +158,28 @@ export function ScrollMotionController() {
         }
         bar.style.transform = `scaleX(${Math.min(1, Math.max(0, currentRatio))})`;
 
-        // Subtle GPU micro-parallax for showcase assets in viewport
+        // Subtle GPU micro-parallax for showcase assets in viewport.
+        // All layout reads happen first, then all style writes, so the browser
+        // never has to recalculate layout in the middle of the loop.
         const vh = window.innerHeight || 900;
-        for (const item of parallaxNodes) {
-          const rect = item.el.getBoundingClientRect();
+        const rects = parallaxNodes.map((item) => item.frame.getBoundingClientRect());
+        for (let i = 0; i < parallaxNodes.length; i++) {
+          const item = parallaxNodes[i]!;
+          const rect = rects[i]!;
           if (rect.bottom < -120 || rect.top > vh + 120) continue;
           const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
           const targetY = Math.max(-item.strength, Math.min(item.strength, centerOffset * item.strength * -1.4));
-          item.currentY += (targetY - item.currentY) * 0.12;
+          item.currentY += (targetY - item.currentY) * 0.14;
           if (Math.abs(targetY - item.currentY) > 0.08) {
             needsNextFrame = true;
+          } else {
+            item.currentY = targetY;
           }
-          item.el.style.transform = `translate3d(0, ${item.currentY.toFixed(2)}px, 0) scale(1.06)`;
+          const next = `translate3d(0, ${item.currentY.toFixed(1)}px, 0) scale(1.06)`;
+          if (next !== item.lastWritten) {
+            item.lastWritten = next;
+            item.el.style.transform = next;
+          }
         }
       }
 
@@ -187,6 +204,7 @@ export function ScrollMotionController() {
       if (rafId) window.cancelAnimationFrame(rafId);
       for (const item of parallaxNodes) {
         item.el.style.transform = "";
+        item.el.style.transition = "";
       }
     };
   }, [pathname]);
@@ -205,9 +223,23 @@ export function ScrollMotionController() {
 
     let activeTilt: HTMLElement | null = null;
     let activeMagnetic: HTMLElement | null = null;
+    // Rects are cached per hover session: measuring a tilted/translated element
+    // every move fed its own transform back into the math and caused jitter.
+    const rectCache = new WeakMap<HTMLElement, DOMRect>();
+    const getRect = (el: HTMLElement) => {
+      let rect = rectCache.get(el);
+      if (!rect) {
+        rect = el.getBoundingClientRect();
+        rectCache.set(el, rect);
+      }
+      return rect;
+    };
+    let pendingEvent: PointerEvent | null = null;
+    let pointerRaf = 0;
 
     const resetTilt = (el: HTMLElement | null) => {
       if (!el) return;
+      rectCache.delete(el);
       el.style.setProperty("--glare-opacity", "0");
       el.style.transition = "transform 520ms cubic-bezier(0.16, 1, 0.3, 1)";
       el.style.transform = "";
@@ -215,11 +247,16 @@ export function ScrollMotionController() {
 
     const resetMagnetic = (el: HTMLElement | null) => {
       if (!el) return;
+      rectCache.delete(el);
       el.style.transition = "transform 540ms cubic-bezier(0.34, 1.56, 0.64, 1)";
       el.style.transform = "";
     };
 
-    const onPointerMove = (e: PointerEvent) => {
+    const processPointer = () => {
+      pointerRaf = 0;
+      const e = pendingEvent;
+      pendingEvent = null;
+      if (!e) return;
       const target = e.target as HTMLElement | null;
 
       // 3D Tilt + radial light glare
@@ -235,10 +272,10 @@ export function ScrollMotionController() {
       ) {
         activeTilt = tiltEl;
         const maxDeg = Number(tiltEl.dataset.tilt) || 5;
-        const rect = tiltEl.getBoundingClientRect();
+        const rect = getRect(tiltEl);
         if (rect.width > 0 && rect.height > 0) {
-          const px = (e.clientX - rect.left) / rect.width;
-          const py = (e.clientY - rect.top) / rect.height;
+          const px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+          const py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
           const rotY = (px - 0.5) * maxDeg * 2;
           const rotX = (0.5 - py) * maxDeg * 2;
           tiltEl.style.setProperty("--glare-x", `${(px * 100).toFixed(1)}%`);
@@ -262,7 +299,7 @@ export function ScrollMotionController() {
       ) {
         activeMagnetic = magEl;
         const strength = Number(magEl.dataset.magnetic) || 6;
-        const rect = magEl.getBoundingClientRect();
+        const rect = getRect(magEl);
         if (rect.width > 0 && rect.height > 0) {
           const dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
           const dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
@@ -274,6 +311,16 @@ export function ScrollMotionController() {
       }
     };
 
+    const onPointerMove = (e: PointerEvent) => {
+      pendingEvent = e;
+      if (!pointerRaf) pointerRaf = window.requestAnimationFrame(processPointer);
+    };
+
+    const invalidateRects = () => {
+      if (activeTilt) rectCache.delete(activeTilt);
+      if (activeMagnetic) rectCache.delete(activeMagnetic);
+    };
+
     const onWindowLeave = () => {
       resetTilt(activeTilt);
       resetMagnetic(activeMagnetic);
@@ -283,10 +330,15 @@ export function ScrollMotionController() {
 
     document.addEventListener("pointermove", onPointerMove, { passive: true });
     document.addEventListener("pointerleave", onWindowLeave, { passive: true });
+    window.addEventListener("scroll", invalidateRects, { passive: true });
+    window.addEventListener("resize", invalidateRects, { passive: true });
 
     return () => {
       document.removeEventListener("pointermove", onPointerMove);
       document.removeEventListener("pointerleave", onWindowLeave);
+      window.removeEventListener("scroll", invalidateRects);
+      window.removeEventListener("resize", invalidateRects);
+      if (pointerRaf) window.cancelAnimationFrame(pointerRaf);
       resetTilt(activeTilt);
       resetMagnetic(activeMagnetic);
     };
@@ -308,6 +360,7 @@ export function ScrollMotionController() {
     const settleTimers: number[] = [];
     let onSplashExit: (() => void) | null = null;
     let onScrollSafety: (() => void) | null = null;
+    let sweepTimer = 0;
 
     const revealElement = (el: HTMLElement, delayMs: number) => {
       if (el.dataset.scrollReveal === "visible" || el.dataset.scrollReveal === "settled") return;
@@ -327,21 +380,32 @@ export function ScrollMotionController() {
       settleTimers.push(settleId);
     };
 
-    // Sort a batch strictly in natural human reading order (top->bottom row bands, then semantic role, then left->right)
-    const revealOrderedBatch = (elements: HTMLElement[], stepMs: number, maxDelayMs: number) => {
-      const sorted = [...elements].sort((a, b) => {
-        const ra = a.getBoundingClientRect();
-        const rb = b.getBoundingClientRect();
-        // Same horizontal band (within 32px): prioritize semantic role, then left-to-right
+    // Sort a batch strictly in natural human reading order (top->bottom row bands, then semantic role, then left->right).
+    // Rects are measured once per element up front (or reused from IntersectionObserver entries)
+    // instead of inside the comparator, which forced O(n log n) layout reads.
+    const revealOrderedBatch = (
+      elements: HTMLElement[],
+      stepMs: number,
+      maxDelayMs: number,
+      knownRects?: Map<HTMLElement, DOMRectReadOnly>
+    ) => {
+      const measured = elements.map((el) => ({
+        el,
+        rect: knownRects?.get(el) ?? el.getBoundingClientRect(),
+        prio: getReadingOrderPriority(el)
+      }));
+      measured.sort((a, b) => {
+        const ra = a.rect;
+        const rb = b.rect;
         if (Math.abs(ra.top - rb.top) <= 32) {
-          const prioDiff = getReadingOrderPriority(a) - getReadingOrderPriority(b);
+          const prioDiff = a.prio - b.prio;
           if (prioDiff !== 0) return prioDiff;
           return ra.left - rb.left;
         }
         return ra.top - rb.top;
       });
 
-      sorted.forEach((el, idx) => {
+      measured.forEach(({ el }, idx) => {
         revealElement(el, Math.min(idx * stepMs, maxDelayMs));
       });
     };
@@ -380,22 +444,34 @@ export function ScrollMotionController() {
 
       const viewportH = window.innerHeight || 900;
       const initialEls: HTMLElement[] = [];
+      const initialRects = new Map<HTMLElement, DOMRectReadOnly>();
       const pendingMainEls = new Set<HTMLElement>();
       const pendingFooterEls = new Set<HTMLElement>();
 
-      const prepare = (el: HTMLElement, targetSet: Set<HTMLElement>, initialThreshold: number) => {
-        el.dataset.motionTier = classifyMotionTier(el);
+      // Phase 1 (read only): measure everything before touching any attribute,
+      // otherwise each write+read pair forces a synchronous layout.
+      const measuredMain = mainCandidates.map((el) => ({ el, rect: el.getBoundingClientRect(), tier: classifyMotionTier(el) }));
+      const measuredFooter = footerCandidates.map((el) => ({ el, rect: el.getBoundingClientRect(), tier: classifyMotionTier(el) }));
+
+      // Phase 2 (write only)
+      const prepare = (
+        item: { el: HTMLElement; rect: DOMRect; tier: MotionTier },
+        targetSet: Set<HTMLElement>,
+        initialThreshold: number
+      ) => {
+        const { el, rect, tier } = item;
+        el.dataset.motionTier = tier;
         el.dataset.scrollReveal = "hidden";
-        const rect = el.getBoundingClientRect();
         if (rect.top < viewportH * initialThreshold && rect.bottom > 0) {
           initialEls.push(el);
+          initialRects.set(el, rect);
         } else {
           targetSet.add(el);
         }
       };
 
-      mainCandidates.forEach((el) => prepare(el, pendingMainEls, 0.88));
-      footerCandidates.forEach((el) => prepare(el, pendingFooterEls, 0.94));
+      measuredMain.forEach((item) => prepare(item, pendingMainEls, 0.88));
+      measuredFooter.forEach((item) => prepare(item, pendingFooterEls, 0.94));
 
       const revealInitial = () => {
         if (splashFallbackTimer) {
@@ -403,7 +479,7 @@ export function ScrollMotionController() {
           splashFallbackTimer = 0;
         }
         rafRevealId = window.requestAnimationFrame(() => {
-          revealOrderedBatch(initialEls, 75, 480);
+          revealOrderedBatch(initialEls, 70, 460, initialRects);
         });
       };
 
@@ -419,17 +495,19 @@ export function ScrollMotionController() {
       mainObserver = new IntersectionObserver(
         (entries) => {
           const ready: HTMLElement[] = [];
+          const rects = new Map<HTMLElement, DOMRectReadOnly>();
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
             const target = entry.target as HTMLElement;
             if (target.dataset.scrollReveal === "hidden") {
               ready.push(target);
+              rects.set(target, entry.boundingClientRect);
               pendingMainEls.delete(target);
             }
             mainObserver?.unobserve(target);
           }
           if (ready.length > 0) {
-            revealOrderedBatch(ready, 75, 450);
+            revealOrderedBatch(ready, 70, 420, rects);
           }
         },
         {
@@ -443,17 +521,19 @@ export function ScrollMotionController() {
       footerObserver = new IntersectionObserver(
         (entries) => {
           const ready: HTMLElement[] = [];
+          const rects = new Map<HTMLElement, DOMRectReadOnly>();
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
             const target = entry.target as HTMLElement;
             if (target.dataset.scrollReveal === "hidden") {
               ready.push(target);
+              rects.set(target, entry.boundingClientRect);
               pendingFooterEls.delete(target);
             }
             footerObserver?.unobserve(target);
           }
           if (ready.length > 0) {
-            revealOrderedBatch(ready, 65, 390);
+            revealOrderedBatch(ready, 65, 390, rects);
           }
         },
         {
@@ -464,22 +544,24 @@ export function ScrollMotionController() {
 
       pendingFooterEls.forEach((el) => footerObserver?.observe(el));
 
-      // Scroll safety sweep: ensures no element already comfortably inside viewport stays hidden during fast wheel flicks
-      let sweepTicking = false;
+      // Scroll safety sweep: ensures no element already comfortably inside viewport stays hidden during fast wheel flicks.
+      // Throttled (not every frame): it measures every pending element, which is too heavy to run at 60fps
+      // alongside the reveal transitions. IntersectionObserver handles the normal case.
       onScrollSafety = () => {
-        if (sweepTicking || (pendingMainEls.size === 0 && pendingFooterEls.size === 0)) return;
-        sweepTicking = true;
-        window.requestAnimationFrame(() => {
-          sweepTicking = false;
+        if (sweepTimer || (pendingMainEls.size === 0 && pendingFooterEls.size === 0)) return;
+        sweepTimer = window.setTimeout(() => {
+          sweepTimer = 0;
           const vh = window.innerHeight || 900;
           const nearBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 80;
           const ready: HTMLElement[] = [];
+          const rects = new Map<HTMLElement, DOMRectReadOnly>();
 
           const sweep = (set: Set<HTMLElement>, obs: IntersectionObserver | null) => {
             set.forEach((el) => {
               const rect = el.getBoundingClientRect();
               if (rect.top < vh * (nearBottom ? 1.02 : 0.9) && rect.bottom > 0) {
                 ready.push(el);
+                rects.set(el, rect);
                 obs?.unobserve(el);
                 set.delete(el);
               }
@@ -489,9 +571,9 @@ export function ScrollMotionController() {
           sweep(pendingMainEls, mainObserver);
           sweep(pendingFooterEls, footerObserver);
           if (ready.length > 0) {
-            revealOrderedBatch(ready, 65, 390);
+            revealOrderedBatch(ready, 65, 390, rects);
           }
-        });
+        }, 160);
       };
 
       window.addEventListener("scroll", onScrollSafety, { passive: true });
@@ -512,6 +594,7 @@ export function ScrollMotionController() {
       if (onSplashExit) window.removeEventListener("nasw:splash-exit", onSplashExit);
       if (onScrollSafety) window.removeEventListener("scroll", onScrollSafety);
       if (initTimer) window.clearTimeout(initTimer);
+      if (sweepTimer) window.clearTimeout(sweepTimer);
       if (splashFallbackTimer) window.clearTimeout(splashFallbackTimer);
       settleTimers.forEach((id) => window.clearTimeout(id));
       window.cancelAnimationFrame(rafRevealId);

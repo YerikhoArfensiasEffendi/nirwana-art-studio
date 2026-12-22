@@ -56,9 +56,9 @@ export function SplashScreen() {
     }
 
     let cancelled = false;
-    const minHoldUntilExitMs = 2150;
-    const exitDurationMs = 920;
-    const maxTimeoutMs = 4500;
+    const minHoldUntilExitMs = 1500;
+    const exitDurationMs = 800;
+    const maxTimeoutMs = 4000;
     const startTime = performance.now();
 
     const triggerExit = () => {
@@ -168,7 +168,7 @@ export function SplashScreen() {
         setPhase("exiting");
         scheduleTimeout(() => {
           if (!navigatingRef.current) setPhase("done");
-        }, 720);
+        }, 800);
       }, 4500);
     };
 
@@ -186,8 +186,8 @@ export function SplashScreen() {
     if (!navigatingRef.current) return;
 
     let cancelled = false;
-    const minRouteVisibleMs = 880;
-    const exitDurationMs = 880;
+    const minRouteVisibleMs = 640;
+    const exitDurationMs = 800;
 
     // Wait for 2 animation frames + fonts so the device finishes rendering the new route cleanly
     window.requestAnimationFrame(() => {
@@ -225,20 +225,10 @@ export function SplashScreen() {
       role="status"
       aria-live="polite"
       aria-label="Memuat Nirwana Art Studio Wonosobo"
-      className={`fixed inset-0 z-[99999] flex items-center justify-center ${
+      data-phase={phase}
+      className={`splash-overlay fixed inset-0 z-[99999] flex items-center justify-center ${
         isExiting ? "pointer-events-none" : ""
-      }`}
-      style={{
-        backgroundColor: isExiting
-          ? "rgba(11, 59, 102, 0)"
-          : "rgba(11, 59, 102, 0.36)",
-        backdropFilter: isExiting ? "blur(0px)" : "blur(26px)",
-        WebkitBackdropFilter: isExiting ? "blur(0px)" : "blur(26px)",
-        opacity: isExiting ? 0 : 1,
-        transition: isExiting
-          ? "backdrop-filter 740ms cubic-bezier(0.16, 1, 0.3, 1) 240ms, -webkit-backdrop-filter 740ms cubic-bezier(0.16, 1, 0.3, 1) 240ms, background-color 740ms ease-out 240ms, opacity 740ms ease-out 240ms"
-          : "backdrop-filter 420ms ease-out, -webkit-backdrop-filter 420ms ease-out, background-color 420ms ease-out"
-      }}
+      } ${isRouteMode && !isExiting ? "splash-overlay-in" : ""}`}
     >
       <img
         key={`splash-${mode}-${animKey}`}
@@ -246,6 +236,7 @@ export function SplashScreen() {
         alt={`Logo ${SITE_CONFIG.name}`}
         width={144}
         height={144}
+        decoding="async"
         className={`w-28 h-28 sm:w-36 sm:h-36 object-contain drop-shadow-[0_14px_34px_rgba(0,0,0,0.35)] ${
           isExiting
             ? "splash-logo-exit"

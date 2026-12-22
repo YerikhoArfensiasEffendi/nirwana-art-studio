@@ -201,7 +201,7 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
                 <div
                   key={photo.id}
                   aria-hidden={!isCurrent}
-                  className={`absolute inset-0 transition-all duration-700 ease-out ${
+                  className={`absolute inset-0 transition-[opacity,transform] duration-700 ease-out ${
                     isCurrent
                       ? "opacity-100 scale-100 z-10 pointer-events-auto"
                       : "opacity-0 scale-[1.02] z-0 pointer-events-none"

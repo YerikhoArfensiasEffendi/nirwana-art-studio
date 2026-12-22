@@ -1,20 +1,22 @@
 import { SITE_CONFIG } from "@/config/site";
 
+// Lightweight in-flow placeholder. The SplashScreen overlay already covers route
+// transitions, so a second full-screen backdrop blur here only doubled GPU work.
 export default function Loading() {
   return (
     <div
       role="status"
       aria-live="polite"
       aria-label="Memuat halaman"
-      className="fixed inset-0 z-[9999] flex items-center justify-center backdrop-blur-xl"
-      style={{ backgroundColor: "rgba(11, 59, 102, 0.34)" }}
+      className="w-full min-h-[70vh] flex items-center justify-center bg-white"
     >
       <img
         src={SITE_CONFIG.logoPath}
         alt={SITE_CONFIG.name}
         width={120}
         height={120}
-        className="w-24 h-24 sm:w-28 sm:h-28 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.3)] splash-logo-enter"
+        decoding="async"
+        className="w-20 h-20 sm:w-24 sm:h-24 object-contain opacity-90 splash-logo-enter-fast"
       />
     </div>
   );

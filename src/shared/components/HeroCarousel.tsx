@@ -56,6 +56,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               src={slide.image}
               alt={slide.imageAlt}
               fetchPriority={index === 0 ? "high" : "auto"}
+              decoding="async"
               className={`absolute inset-0 w-full h-full object-cover object-center ${
                 isActive ? (index % 2 === 0 ? "hero-ken-burns" : "hero-ken-burns-alt") : ""
               }`}
@@ -121,7 +122,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                   {isActive && (
                     <span
                       key={`${slide.id}-${cycleKey}`}
-                      className="hero-progress-active absolute left-0 bottom-[-3px] h-[3px]"
+                      className="hero-progress-active absolute left-0 right-0 bottom-[-3px] h-[3px]"
                       style={{
                         background: "linear-gradient(90deg, #C81D37 0%, #F5C542 100%)"
                       }}

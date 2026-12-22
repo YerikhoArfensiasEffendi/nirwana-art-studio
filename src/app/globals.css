@@ -80,16 +80,19 @@ dialog.mobile-nav-dialog:not([open]) {
 }
 
 /* Hero Progress & Subtle Cinematic Ken Burns Drift */
+/* Composited (scaleX) instead of width so the bar never triggers layout */
 @keyframes heroProgress {
   from {
-    width: 0%;
+    transform: scaleX(0);
   }
   to {
-    width: 100%;
+    transform: scaleX(1);
   }
 }
 
 .hero-progress-active {
+  width: 100%;
+  transform-origin: left center;
   animation: heroProgress 7000ms linear forwards;
 }
 
@@ -189,33 +192,36 @@ dialog.mobile-nav-dialog:not([open]) {
   will-change: transform;
 }
 
-/* Organic Morphing Liquid Blob */
+/* Organic Ambient Blob — soft radial gradient (no filter, no border-radius morph)
+   so the drift runs entirely on the compositor without per-frame repaint. */
 @keyframes nirwanaBlobMorph {
   0%,
   100% {
-    border-radius: 58% 42% 62% 38% / 44% 56% 44% 56%;
-    transform: translate3d(0, 0, 0) scale(1);
+    transform: translate3d(0, 0, 0) scale(1, 1) rotate(0deg);
   }
   33% {
-    border-radius: 42% 58% 46% 54% / 58% 42% 58% 42%;
-    transform: translate3d(8px, -10px, 0) scale(1.05);
+    transform: translate3d(10px, -12px, 0) scale(1.08, 0.95) rotate(14deg);
   }
   66% {
-    border-radius: 64% 36% 52% 48% / 46% 62% 38% 54%;
-    transform: translate3d(-8px, 6px, 0) scale(0.96);
+    transform: translate3d(-10px, 8px, 0) scale(0.94, 1.06) rotate(-10deg);
   }
 }
 
 .nirwana-morph-blob {
+  border-radius: 9999px;
+  background-image: radial-gradient(
+    closest-side,
+    var(--blob-color, rgba(212, 175, 55, 0.16)) 0%,
+    var(--blob-color, rgba(212, 175, 55, 0.16)) 35%,
+    transparent 100%
+  );
   animation: nirwanaBlobMorph 14s ease-in-out infinite;
-  filter: blur(36px);
-  will-change: border-radius, transform;
+  backface-visibility: hidden;
 }
 
 /* 3D Perspective Tilt Glare Layer */
 [data-tilt] {
   position: relative;
-  transform-style: preserve-3d;
 }
 
 [data-tilt]::after {
@@ -235,19 +241,18 @@ dialog.mobile-nav-dialog:not([open]) {
   transition: opacity 280ms ease;
 }
 
-/* Glassmorphism Blur-to-Sharp Asset Reveal */
+/* Asset Reveal: soft zoom-settle. Animated filter: blur() on large photos forced
+   a full repaint every frame (main cause of stutter), so it is now pure
+   opacity + transform, which stays on the GPU compositor. */
 [data-blur-reveal="true"][data-scroll-reveal="hidden"] {
-  filter: blur(11px);
-  transform: translate3d(0, 26px, 0) scale(1.04);
+  transform: translate3d(0, 24px, 0) scale(1.035);
 }
 
-[data-blur-reveal="true"][data-scroll-reveal="visible"] {
-  filter: blur(0px);
-  transition-property: opacity, transform, filter;
-}
-
-[data-blur-reveal="true"][data-scroll-reveal="settled"] {
-  filter: none;
+/* Parallax images: pre-scaled so the first JS frame doesn't pop, and never
+   transitioned (the JS loop already smooths the motion). */
+[data-parallax] {
+  transform: translate3d(0, 0, 0) scale(1.06);
+  backface-visibility: hidden;
 }
 
 /* Exact Integer-Pixel 1200px-Period 3-Layer Wave Motion (Zero Sub-Pixel Jump or Seam) */
@@ -301,11 +306,18 @@ dialog.mobile-nav-dialog:not([open]) {
 @keyframes audioEqBounce {
   0%,
   100% {
-    height: 4px;
+    transform: scaleY(0.29);
   }
   50% {
-    height: 14px;
+    transform: scaleY(1);
   }
+}
+
+.audio-eq-bar-1,
+.audio-eq-bar-2,
+.audio-eq-bar-3 {
+  height: 14px;
+  transform-origin: center bottom;
 }
 
 .audio-eq-bar-1 {
@@ -376,15 +388,49 @@ dialog.mobile-nav-dialog:not([open]) {
 }
 
 .splash-logo-enter {
-  animation: splashLogoRise 1400ms linear 260ms both;
+  animation: splashLogoRise 1300ms linear 120ms both;
 }
 
 .splash-logo-enter-fast {
-  animation: splashLogoRise 760ms linear 50ms both;
+  animation: splashLogoRise 680ms linear 0ms both;
 }
 
 .splash-logo-exit {
-  animation: splashLogoBounceOut 760ms linear forwards;
+  animation: splashLogoBounceOut 620ms linear forwards;
+}
+
+.splash-logo-enter,
+.splash-logo-enter-fast,
+.splash-logo-exit {
+  backface-visibility: hidden;
+}
+
+/* Splash overlay: the blur radius is fixed; only opacity animates.
+   Transitioning backdrop-filter radius re-renders the full-screen blur each frame. */
+.splash-overlay {
+  background-color: rgba(11, 59, 102, 0.38);
+  -webkit-backdrop-filter: blur(18px) saturate(1.05);
+  backdrop-filter: blur(18px) saturate(1.05);
+  opacity: 1;
+  transition: opacity 520ms cubic-bezier(0.33, 1, 0.68, 1);
+}
+
+@keyframes splashOverlayIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.splash-overlay-in {
+  animation: splashOverlayIn 240ms cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
+.splash-overlay[data-phase="exiting"] {
+  opacity: 0;
+  transition: opacity 560ms cubic-bezier(0.45, 0, 0.2, 1) 200ms;
 }
 
 /* ============================================================================
@@ -421,11 +467,13 @@ dialog.mobile-nav-dialog:not([open]) {
   transition-timing-function: var(--ease-viscous);
 }
 
-/* Initial Resting Physics Displacements (by Mass & Direction) */
+/* Initial Resting Physics Displacements (by Mass & Direction)
+   No blanket will-change here: promoting every hidden element to its own layer
+   exhausted GPU memory on long pages. Transform/opacity transitions are
+   promoted automatically while they run. */
 [data-scroll-reveal="hidden"] {
   opacity: 0;
   transform: translate3d(0, 22px, 0);
-  will-change: opacity, transform;
 }
 
 [data-motion-tier="light"][data-scroll-reveal="hidden"] {
@@ -451,7 +499,6 @@ dialog.mobile-nav-dialog:not([open]) {
 [data-scroll-reveal="visible"],
 [data-scroll-reveal="settled"] {
   opacity: 1;
-  will-change: auto;
 }
 
 [data-scroll-reveal="visible"] {
@@ -651,6 +698,9 @@ main article:hover {
   .audio-eq-bar-2,
   .audio-eq-bar-3 {
     animation: none;
+  }
+  [data-parallax] {
+    transform: none;
   }
   [data-scroll-reveal],
   [data-scroll-reveal="hidden"] {

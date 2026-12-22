@@ -333,7 +333,7 @@ export function BackgroundAudioPlayer() {
               : "Nyalakan musik latar Nirwana Art Studio"
           }
           title={isOn ? "Matikan Musik Latar" : "Nyalakan Musik Latar"}
-          className={`group inline-flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-xs font-bold border shadow-[0_10px_28px_rgba(11,59,102,0.28)] backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
+          className={`group inline-flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-xs font-bold border shadow-[0_10px_28px_rgba(11,59,102,0.28)] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
             isOn
               ? "bg-[#960E23] hover:bg-[#0B3B66] border-[#F5C542]/65 text-white"
               : "bg-white/95 border-slate-300 text-slate-700 hover:border-[#960E23] hover:text-[#960E23]"
@@ -382,17 +382,17 @@ export function BackgroundAudioPlayer() {
 
             <span className="inline-flex items-end gap-[2.5px] h-3.5 w-3.5 justify-center">
               <span
-                className={`w-[2.5px] rounded-full transition-all duration-300 ${
+                className={`w-[2.5px] rounded-full transition-colors duration-300 ${
                   isOn ? "bg-[#F5C542] audio-eq-bar-1" : "h-[4px] bg-slate-400"
                 }`}
               />
               <span
-                className={`w-[2.5px] rounded-full transition-all duration-300 ${
+                className={`w-[2.5px] rounded-full transition-colors duration-300 ${
                   isOn ? "bg-[#F5C542] audio-eq-bar-2" : "h-[7px] bg-slate-400"
                 }`}
               />
               <span
-                className={`w-[2.5px] rounded-full transition-all duration-300 ${
+                className={`w-[2.5px] rounded-full transition-colors duration-300 ${
                   isOn ? "bg-[#F5C542] audio-eq-bar-3" : "h-[4px] bg-slate-400"
                 }`}
               />

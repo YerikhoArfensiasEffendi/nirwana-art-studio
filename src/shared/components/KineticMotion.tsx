@@ -71,12 +71,13 @@ export function SplitRevealText({
           className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em] mr-[0.26em] last:mr-0"
         >
           <span
-            className="inline-block will-change-transform transition-[transform,opacity] duration-[780ms]"
+            className="inline-block transition-[transform,opacity] duration-[780ms]"
             style={{
               transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
               transitionDelay: revealed ? `${Math.min(idx * staggerMs, 480)}ms` : "0ms",
               transform: revealed ? "translate3d(0, 0%, 0)" : "translate3d(0, 112%, 0)",
-              opacity: revealed ? 1 : 0
+              opacity: revealed ? 1 : 0,
+              backfaceVisibility: "hidden"
             }}
           >
             {word}
@@ -318,7 +319,6 @@ export function StrokeFillHeading({
   strokeColor = "rgba(255, 255, 255, 0.42)"
 }: StrokeFillHeadingProps) {
   const ref = useRef<HTMLHeadingElement | null>(null);
-  const [fillPercent, setFillPercent] = useState(100);
 
   useEffect(() => {
     const el = ref.current;
@@ -328,44 +328,74 @@ export function StrokeFillHeading({
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
-      setFillPercent(100);
+      el.style.setProperty("--fill", "100%");
       return;
     }
 
+    // Written straight to a CSS variable (no React re-render per scroll frame),
+    // and the scroll listener only lives while the heading is near the viewport.
     let rafId = 0;
+    let lastValue = -1;
+    let listening = false;
 
     const update = () => {
       rafId = 0;
       const rect = el.getBoundingClientRect();
       const vh = window.innerHeight || 900;
-      // 0% when entering near bottom (vh * 0.94), 100% by comfortable middle reading band (vh * 0.45)
       const raw = (vh * 0.94 - rect.top) / (vh * 0.5);
-      const clamped = Math.max(12, Math.min(100, raw * 100));
-      setFillPercent(Math.round(clamped));
+      const value = Math.round(Math.max(12, Math.min(100, raw * 100)));
+      if (value !== lastValue) {
+        lastValue = value;
+        el.style.setProperty("--fill", `${value}%`);
+      }
     };
 
     const schedule = () => {
       if (!rafId) rafId = window.requestAnimationFrame(update);
     };
 
+    const startListening = () => {
+      if (listening) return;
+      listening = true;
+      window.addEventListener("scroll", schedule, { passive: true });
+      window.addEventListener("resize", schedule, { passive: true });
+      schedule();
+    };
+
+    const stopListening = () => {
+      if (!listening) return;
+      listening = false;
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      schedule();
+    };
+
     update();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) startListening();
+        else stopListening();
+      },
+      { rootMargin: "120px 0px 120px 0px" }
+    );
+    observer.observe(el);
+
     return () => {
+      observer.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
   }, []);
 
-  const style: CSSProperties = {
+  const style = {
+    "--fill": "100%",
     WebkitTextStroke: `1.25px ${strokeColor}`,
     color: "transparent",
-    backgroundImage: `linear-gradient(90deg, ${fillColor} 0%, ${fillColor} ${fillPercent}%, transparent ${fillPercent}%, transparent 100%)`,
+    backgroundImage: `linear-gradient(90deg, ${fillColor} 0%, ${fillColor} var(--fill), transparent var(--fill), transparent 100%)`,
     WebkitBackgroundClip: "text",
-    backgroundClip: "text",
-    transition: "background-image 120ms linear"
-  };
+    backgroundClip: "text"
+  } as CSSProperties;
 
   return (
     <h2
@@ -395,7 +425,7 @@ export function MorphingBlob({
     <div
       aria-hidden="true"
       className={`nirwana-morph-blob pointer-events-none select-none ${className}`}
-      style={{ backgroundColor: color }}
+      style={{ "--blob-color": color } as CSSProperties}
     />
   );
 }
@@ -427,6 +457,8 @@ export function ScrollScrubGunungan({ className = "" }: { readonly className?: s
     const tick = () => {
       rafId = 0;
       const rect = el.getBoundingClientRect();
+      // Hidden below lg (display: none): skip work entirely
+      if (rect.width === 0 && rect.height === 0) return;
       const vh = window.innerHeight || 900;
       const raw = (vh * 0.92 - rect.top) / (vh * 0.65);
       target = Math.max(0, Math.min(1, raw));
@@ -445,10 +477,32 @@ export function ScrollScrubGunungan({ className = "" }: { readonly className?: s
       if (!rafId) rafId = window.requestAnimationFrame(tick);
     };
 
+    let listening = false;
+    const startListening = () => {
+      if (listening) return;
+      listening = true;
+      window.addEventListener("scroll", wake, { passive: true });
+      window.addEventListener("resize", wake, { passive: true });
+      wake();
+    };
+    const stopListening = () => {
+      if (!listening) return;
+      listening = false;
+      window.removeEventListener("scroll", wake);
+      window.removeEventListener("resize", wake);
+    };
+
     wake();
-    window.addEventListener("scroll", wake, { passive: true });
-    window.addEventListener("resize", wake, { passive: true });
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) startListening();
+        else stopListening();
+      },
+      { rootMargin: "160px 0px 160px 0px" }
+    );
+    observer.observe(el);
     return () => {
+      observer.disconnect();
       window.removeEventListener("scroll", wake);
       window.removeEventListener("resize", wake);
       if (rafId) window.cancelAnimationFrame(rafId);
