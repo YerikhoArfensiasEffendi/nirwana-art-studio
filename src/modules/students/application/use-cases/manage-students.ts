@@ -1,0 +1,128 @@
+import { normalizeIndonesianPhone } from "@/modules/registration/domain/value-objects/phone";
+import type { StudentRepository } from "@/modules/students/domain/contracts/student-repository";
+import {
+  calculateStudentBilling,
+  summarizeStudents,
+  type StudentRecord,
+  type StudentSummaryMetrics
+} from "@/modules/students/domain/entities/student";
+import type { StudentInputPayload } from "@/modules/students/presentation/schemas/student-schema";
+
+function generateStudentCode(existing: readonly StudentRecord[]): string {
+  const year = new Date().getFullYear();
+  let maxNum = 0;
+  for (const s of existing) {
+    const match = /(\d+)$/.exec(s.studentCode);
+    if (match) {
+      const parsed = parseInt(match[1] ?? "0", 10);
+      if (parsed > maxNum) maxNum = parsed;
+    }
+  }
+  return `NASW-${year}-${String(maxNum + 1).padStart(3, "0")}`;
+}
+
+export async function listStudentsUseCase(
+  repository: StudentRepository
+): Promise<{ students: StudentRecord[]; summary: StudentSummaryMetrics }> {
+  const students = await repository.listAll();
+  return {
+    students,
+    summary: summarizeStudents(students)
+  };
+}
+
+export async function createStudentUseCase(
+  repository: StudentRepository,
+  payload: StudentInputPayload
+): Promise<StudentRecord> {
+  const existing = await repository.listAll();
+  const studentCode = generateStudentCode(existing);
+  const normalizedPhone = normalizeIndonesianPhone(payload.phone);
+
+  const billing = calculateStudentBilling({
+    includeRegistrationFee: payload.includeRegistrationFee,
+    includeMonthlySpp: payload.includeMonthlySpp,
+    uniformType: payload.uniformType,
+    extraFeeIDR: payload.extraFeeIDR,
+    hasScholarship: payload.hasScholarship,
+    scholarshipPercent: payload.scholarshipPercent,
+    customDiscountIDR: payload.customDiscountIDR,
+    paymentStatus: payload.paymentStatus,
+    paidAmountIDR: payload.paidAmountIDR
+  });
+
+  return repository.create({
+    studentCode,
+    fullName: payload.fullName.trim(),
+    classSlug: payload.classSlug,
+    enrollmentDate: payload.enrollmentDate,
+    age: payload.age,
+    schoolName: payload.schoolName.trim() || null,
+    guardianName: payload.guardianName.trim() || null,
+    phone: normalizedPhone,
+    address: payload.address.trim() || null,
+    includeRegistrationFee: payload.includeRegistrationFee,
+    includeMonthlySpp: payload.includeMonthlySpp,
+    uniformType: payload.uniformType,
+    extraFeeIDR: payload.extraFeeIDR,
+    baseFeeIDR: billing.baseFeeIDR,
+    hasScholarship: payload.hasScholarship,
+    scholarshipType: payload.hasScholarship ? payload.scholarshipType.trim() || "Beasiswa" : null,
+    scholarshipPercent: billing.scholarshipPercent,
+    scholarshipDiscountIDR: billing.scholarshipDiscountIDR,
+    totalDueIDR: billing.totalDueIDR,
+    paymentStatus: billing.paymentStatus,
+    paidAmountIDR: billing.paidAmountIDR,
+    notes: payload.notes.trim() || null
+  });
+}
+
+export async function updateStudentUseCase(
+  repository: StudentRepository,
+  id: string,
+  payload: StudentInputPayload
+): Promise<StudentRecord | null> {
+  const normalizedPhone = normalizeIndonesianPhone(payload.phone);
+  const billing = calculateStudentBilling({
+    includeRegistrationFee: payload.includeRegistrationFee,
+    includeMonthlySpp: payload.includeMonthlySpp,
+    uniformType: payload.uniformType,
+    extraFeeIDR: payload.extraFeeIDR,
+    hasScholarship: payload.hasScholarship,
+    scholarshipPercent: payload.scholarshipPercent,
+    customDiscountIDR: payload.customDiscountIDR,
+    paymentStatus: payload.paymentStatus,
+    paidAmountIDR: payload.paidAmountIDR
+  });
+
+  return repository.update(id, {
+    fullName: payload.fullName.trim(),
+    classSlug: payload.classSlug,
+    enrollmentDate: payload.enrollmentDate,
+    age: payload.age,
+    schoolName: payload.schoolName.trim() || null,
+    guardianName: payload.guardianName.trim() || null,
+    phone: normalizedPhone,
+    address: payload.address.trim() || null,
+    includeRegistrationFee: payload.includeRegistrationFee,
+    includeMonthlySpp: payload.includeMonthlySpp,
+    uniformType: payload.uniformType,
+    extraFeeIDR: payload.extraFeeIDR,
+    baseFeeIDR: billing.baseFeeIDR,
+    hasScholarship: payload.hasScholarship,
+    scholarshipType: payload.hasScholarship ? payload.scholarshipType.trim() || "Beasiswa" : null,
+    scholarshipPercent: billing.scholarshipPercent,
+    scholarshipDiscountIDR: billing.scholarshipDiscountIDR,
+    totalDueIDR: billing.totalDueIDR,
+    paymentStatus: billing.paymentStatus,
+    paidAmountIDR: billing.paidAmountIDR,
+    notes: payload.notes.trim() || null
+  });
+}
+
+export async function deleteStudentUseCase(
+  repository: StudentRepository,
+  id: string
+): Promise<boolean> {
+  return repository.remove(id);
+}

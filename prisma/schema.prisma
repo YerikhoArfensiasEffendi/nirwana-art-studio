@@ -34,3 +34,41 @@ enum RegistrationStatus {
   ACCEPTED
   REJECTED
 }
+
+model Student {
+  id                     String        @id @default(uuid())
+  studentCode            String        @unique
+  fullName               String
+  classSlug              String
+  enrollmentDate         String
+  age                    Int?
+  schoolName             String?
+  guardianName           String?
+  phone                  String
+  address                String?
+  includeRegistrationFee Boolean       @default(true)
+  includeMonthlySpp      Boolean       @default(true)
+  uniformType            String        @default("none")
+  extraFeeIDR            Int           @default(0)
+  baseFeeIDR             Int
+  hasScholarship         Boolean       @default(false)
+  scholarshipType        String?
+  scholarshipPercent     Int           @default(0)
+  scholarshipDiscountIDR Int           @default(0)
+  totalDueIDR            Int
+  paymentStatus          PaymentStatus @default(UNPAID)
+  paidAmountIDR          Int           @default(0)
+  notes                  String?
+  createdAt              DateTime      @default(now())
+  updatedAt              DateTime      @updatedAt
+
+  @@index([classSlug])
+  @@index([paymentStatus])
+  @@index([enrollmentDate])
+}
+
+enum PaymentStatus {
+  UNPAID
+  PARTIAL
+  PAID
+}
