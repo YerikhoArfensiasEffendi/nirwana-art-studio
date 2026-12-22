@@ -2,10 +2,6 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SITE_CONFIG } from "@/config/site";
 import { getEnv } from "@/config/env";
-import { SiteHeader } from "@/shared/components/SiteHeader";
-import { SiteFooter } from "@/shared/components/SiteFooter";
-import { ScrollMotionController } from "@/shared/components/ScrollMotionController";
-import { SplashScreen } from "@/shared/components/SplashScreen";
 import "./globals.css";
 
 const appUrl = getEnv().APP_URL;
@@ -55,19 +51,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <body className="min-h-screen flex flex-col bg-white text-slate-900 antialiased">
-        <SplashScreen />
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-[10000] focus:rounded-full focus:bg-[#0E3A5D] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
-        >
-          Langsung ke konten utama
-        </a>
-        <SiteHeader />
-        <main id="main-content" className="flex-1 w-full">
-          {children}
-        </main>
-        <SiteFooter />
-        <ScrollMotionController />
+        {children}
       </body>
     </html>
   );

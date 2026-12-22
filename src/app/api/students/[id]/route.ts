@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAdminSession } from "@/infrastructure/security/admin-auth";
 import {
   deleteStudentUseCase,
   listStudentsUseCase,
@@ -14,6 +15,14 @@ interface RouteContext {
 }
 
 export async function PATCH(request: Request, context: RouteContext) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Akses ditolak. Login admin diperlukan." },
+      { status: 401 }
+    );
+  }
+
   try {
     const { id } = await context.params;
     const rawBody = (await request.json()) as unknown;
@@ -57,6 +66,14 @@ export async function PATCH(request: Request, context: RouteContext) {
 }
 
 export async function DELETE(_request: Request, context: RouteContext) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Akses ditolak. Login admin diperlukan." },
+      { status: 401 }
+    );
+  }
+
   try {
     const { id } = await context.params;
     const repository = createStudentRepository();

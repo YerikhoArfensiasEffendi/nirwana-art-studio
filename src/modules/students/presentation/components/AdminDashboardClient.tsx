@@ -492,7 +492,7 @@ export function AdminDashboardClient({
       </section>
 
       {/* 2. Control Toolbar: View Switcher, Search, Filters & Primary Input CTA */}
-      <section className="w-full bg-slate-50/80 border-b border-slate-200 py-6 sticky top-[76px] z-30 backdrop-blur-md">
+      <section className="w-full bg-slate-50/90 border-b border-slate-200 py-5 sticky top-16 z-30 backdrop-blur-md">
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             {/* View Tabs */}
