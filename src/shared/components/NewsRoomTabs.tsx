@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { StudioAchievement, StudioEvent } from "@/modules/events";
 import type { GalleryVideo } from "@/modules/gallery";
+import { ScrambleText, SplitRevealText } from "@/shared/components/KineticMotion";
 
 interface NewsRoomTabsProps {
   readonly events: readonly StudioEvent[];
@@ -76,12 +77,14 @@ export function NewsRoomTabs({
         {/* Top Header Row */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl">
-            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2">
-              MEDIA &amp; DOKUMENTASI
-            </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66]">
-              Ruang Kabar &amp; Prestasi Nirwana
-            </h2>
+            <ScrambleText
+              text="MEDIA & DOKUMENTASI"
+              className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2"
+            />
+            <SplitRevealText
+              text="Ruang Kabar & Prestasi Nirwana"
+              className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66]"
+            />
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
               Ikuti perkembangan agenda latihan, pementasan Road to Exhibition, workshop tata
               rias, kolaborasi lintas daerah, prestasi murid, serta dokumentasi video resmi
@@ -90,6 +93,7 @@ export function NewsRoomTabs({
           </div>
           <Link
             href={activeTab === "videos" ? "/gallery" : "/events"}
+            data-magnetic="5"
             className="inline-flex items-center gap-2 hover:gap-3 self-start md:self-auto rounded-full border border-[#0B3B66]/45 px-5 py-2.5 text-sm font-semibold text-[#0B3B66] hover:border-[#960E23] hover:bg-[#960E23] hover:text-white transition-all"
           >
             <span>Selengkapnya</span>
@@ -153,7 +157,11 @@ export function NewsRoomTabs({
             {activeTab === "agenda" && leadEvent && (
               <div key="panel-agenda" className="tab-panel-enter grid grid-cols-1 lg:grid-cols-2 gap-5">
                 {/* Lead Feature Card */}
-                <article className="relative rounded-xl overflow-hidden min-h-[380px] lg:min-h-[460px] group bg-[#0B3B66] shadow-md">
+                <article
+                  data-tilt="4"
+                  data-blur-reveal="true"
+                  className="relative rounded-xl overflow-hidden min-h-[380px] lg:min-h-[460px] group bg-[#0B3B66] shadow-md"
+                >
                   <img
                     src={leadEvent.image}
                     alt={leadEvent.title}

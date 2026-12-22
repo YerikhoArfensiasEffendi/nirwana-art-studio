@@ -324,6 +324,7 @@ export function BackgroundAudioPlayer() {
         <button
           type="button"
           data-audio-toggle="true"
+          data-magnetic="5"
           onClick={handleToggle}
           aria-pressed={isOn}
           aria-label={

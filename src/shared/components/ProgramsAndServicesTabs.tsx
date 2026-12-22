@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import type { DanceProgram, StudioService } from "@/modules/programs";
+import { ScrambleText, SplitRevealText } from "@/shared/components/KineticMotion";
 
 interface ProgramsAndServicesTabsProps {
   readonly programs: readonly DanceProgram[];
@@ -93,12 +94,14 @@ export function ProgramsAndServicesTabs({
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:pl-20 lg:pr-8 xl:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2">
-                PROGRAM &amp; EKOSISTEM STUDIO
-              </p>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66]">
-                Jenjang Kelas &amp; Layanan Kami
-              </h2>
+              <ScrambleText
+                text="PROGRAM & EKOSISTEM STUDIO"
+                className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2"
+              />
+              <SplitRevealText
+                text="Jenjang Kelas & Layanan Kami"
+                className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66]"
+              />
               <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
                 Pembinaan seni tari, karawitan, serta drama &amp; teater secara berjenjang untuk
                 usia dini hingga umum, dilengkapi layanan profesional kostum, MUA, koreografi,
@@ -107,6 +110,7 @@ export function ProgramsAndServicesTabs({
             </div>
             <Link
               href="/programs"
+              data-magnetic="5"
               className="inline-flex items-center gap-2 hover:gap-3 self-start md:self-auto rounded-full border border-[#0B3B66]/45 px-5 py-2.5 text-sm font-semibold text-[#0B3B66] hover:border-[#960E23] hover:bg-[#960E23] hover:text-white transition-all"
             >
               <span>Selengkapnya</span>
@@ -129,6 +133,8 @@ export function ProgramsAndServicesTabs({
                 key={program.slug}
                 href={`/programs/${program.slug}`}
                 data-reveal="asset"
+                data-blur-reveal="true"
+                data-tilt="3"
                 className="group block relative aspect-[4/3] sm:aspect-square lg:aspect-[5/4] overflow-hidden bg-[#0B3B66] focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               >
                 <img
@@ -170,6 +176,8 @@ export function ProgramsAndServicesTabs({
                 key={service.id}
                 href={service.href}
                 data-reveal="asset"
+                data-blur-reveal="true"
+                data-tilt="3"
                 className="group block relative aspect-[4/3] sm:aspect-square lg:aspect-[5/4] overflow-hidden bg-[#8D0E22] focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               >
                 <img

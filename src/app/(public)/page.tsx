@@ -12,6 +12,24 @@ import {
 } from "@/shared/components/SpotlightCardCarousel";
 import { ProgramsAndServicesTabs } from "@/shared/components/ProgramsAndServicesTabs";
 import { NewsRoomTabs } from "@/shared/components/NewsRoomTabs";
+import {
+  CulturalMarquee,
+  MorphingBlob,
+  ScrambleText,
+  ScrollScrubGunungan,
+  SplitRevealText,
+  StrokeFillHeading,
+  TypewriterMotto
+} from "@/shared/components/KineticMotion";
+
+const MARQUEE_ITEMS: readonly string[] = [
+  "Nirwana Art Studio Wonosobo",
+  "Meraih Prestasi, Budaya Lestari",
+  "Seni Tari Tradisi & Kreasi",
+  "Karawitan & Teater",
+  "Disparbud Wonosobo 2026",
+  "Training Center Don Bosco"
+];
 
 const SPOTLIGHT_CARDS: readonly SpotlightCard[] = [
   {
@@ -87,17 +105,23 @@ export default function HomePage() {
         videos={gallery.videos}
       />
 
+      {/* Rhythmic Kinetic Marquee Divider (Solid Royal Blue + Outlined Crimson) */}
+      <CulturalMarquee items={MARQUEE_ITEMS} />
+
       {/* 4. Two-Column Full-Bleed Highlight Banners (Pure Royal Blue & Pure Crimson Split — Logo Duality) */}
       <section aria-label="Sorotan Cepat" className="w-full grid grid-cols-1 md:grid-cols-2">
         <Link
           href="/about"
           data-reveal="left"
+          data-blur-reveal="true"
+          data-tilt="3"
           className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#0B3B66]"
         >
           <img
             src="/images/gallery/peresmian-allure.jpg"
             alt="Legalitas dan Profil Nirwana Art Studio Wonosobo"
             loading="lazy"
+            data-parallax="12"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div
@@ -123,12 +147,15 @@ export default function HomePage() {
         <Link
           href="/registration"
           data-reveal="right"
+          data-blur-reveal="true"
+          data-tilt="3"
           className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#8D0E22]"
         >
           <img
             src="/images/sanggar/poster-pendaftaran.jpeg"
             alt="Pendaftaran Siswa Baru Nirwana Art Studio Wonosobo"
             loading="lazy"
+            data-parallax="12"
             className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div
@@ -164,22 +191,34 @@ export default function HomePage() {
         cards={SPOTLIGHT_CARDS}
       />
 
-      {/* 6. Cultural Preservation & Synergy Banner (Pure Deep Royal Blue with Crisp Crimson Top Rule) */}
+      {/* 6. Cultural Preservation & Synergy Banner (Pure Deep Royal Blue + Scroll-Scrubbed Gunungan + Stroke Fill + Typewriter) */}
       <section
-        className="w-full text-white py-16 lg:py-20 border-t-[4px] border-[#960E23]"
+        className="relative w-full overflow-hidden text-white py-16 lg:py-20 border-t-[4px] border-[#960E23]"
         style={{
           background:
             "linear-gradient(135deg, #072645 0%, #0B3B66 56%, #0F477A 100%)"
         }}
       >
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
+        <MorphingBlob
+          color="rgba(212, 175, 55, 0.12)"
+          className="absolute -left-24 top-10 w-80 h-80"
+        />
+        <ScrollScrubGunungan className="hidden lg:block absolute right-6 top-6 w-48 h-48 opacity-40" />
+
+        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6">
-            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542] mb-2">
-              PELESTARIAN &amp; KOLABORASI
-            </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold leading-tight">
-              Melangkah Bersama, Menjaga Budaya Bangsa
-            </h2>
+            <ScrambleText
+              text="PELESTARIAN & KOLABORASI"
+              className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542] mb-2"
+            />
+            <StrokeFillHeading
+              text="Melangkah Bersama, Menjaga Budaya Bangsa"
+              className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight"
+            />
+            <TypewriterMotto
+              phrases={SITE_CONFIG.subTaglines}
+              className="mt-3 text-xs sm:text-sm font-semibold tracking-wide text-[#F5C542]/95"
+            />
             <p className="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed">
               {profile.philosophy.meaning}
             </p>
@@ -194,6 +233,7 @@ export default function HomePage() {
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
                 href="/about"
+                data-magnetic="6"
                 className="inline-flex items-center gap-2 rounded-full bg-[#D4AF37] hover:bg-[#F5C542] text-slate-950 font-bold px-6 py-3 text-sm transition-colors"
               >
                 <span>Kenali Nirwana Lebih Dekat</span>
@@ -203,6 +243,7 @@ export default function HomePage() {
                 href={SITE_CONFIG.contacts.admin1.waHref}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-magnetic="6"
                 className="inline-flex items-center gap-2 rounded-full border border-white/40 hover:bg-white/10 text-white font-semibold px-6 py-3 text-sm transition-colors"
               >
                 <span>Konsultasi via WhatsApp</span>
@@ -211,7 +252,12 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-6 grid grid-cols-2 gap-4">
-            <div data-reveal="asset" className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg">
+            <div
+              data-reveal="asset"
+              data-blur-reveal="true"
+              data-tilt="4"
+              className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg"
+            >
               <img
                 src="/images/gallery/instruktur-1.jpg"
                 alt="Instruktur Nirwana Art Studio Wonosobo"
@@ -220,7 +266,12 @@ export default function HomePage() {
                 className="w-full h-full object-cover"
               />
             </div>
-            <div data-reveal="asset" className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg">
+            <div
+              data-reveal="asset"
+              data-blur-reveal="true"
+              data-tilt="4"
+              className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg"
+            >
               <img
                 src="/images/gallery/kolaborasi.jpg"
                 alt="Kolaborasi seni budaya lintas daerah"
@@ -245,6 +296,7 @@ export default function HomePage() {
                 href={SITE_CONFIG.locations.trainingCenter.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                data-magnetic="5"
                 className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white text-[#960E23] hover:bg-[#FFF8EC] px-4 py-2 text-xs font-bold transition-colors"
               >
                 <span>Buka Google Maps</span>
@@ -258,17 +310,19 @@ export default function HomePage() {
       {/* 7. Programs & Studio Services Tabs */}
       <ProgramsAndServicesTabs programs={programs} services={services} />
 
-      {/* 8. Partner Schools Strip */}
+      {/* 8. Partner Schools Strip (Variable Font Morphing on Hover) */}
       <section className="w-full bg-white border-t border-slate-100 py-14">
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23]">
-                JEJARING PENDIDIKAN &amp; BUDAYA
-              </p>
-              <h2 className="mt-1 text-xl sm:text-2xl font-bold text-slate-900">
-                Sekolah Mitra &amp; Kolaborasi Pembinaan
-              </h2>
+              <ScrambleText
+                text="JEJARING PENDIDIKAN & BUDAYA"
+                className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23]"
+              />
+              <SplitRevealText
+                text="Sekolah Mitra & Kolaborasi Pembinaan"
+                className="mt-1 text-xl sm:text-2xl font-bold text-[#0B3B66]"
+              />
             </div>
             <Link
               href="/about#mitra"
@@ -282,9 +336,11 @@ export default function HomePage() {
               <div
                 key={school.name}
                 data-reveal="true"
-                className="border-t border-slate-200 pt-3.5 transition-colors duration-300 hover:border-[#960E23]"
+                className="group border-t border-slate-200 pt-3.5 transition-colors duration-300 hover:border-[#960E23]"
               >
-                <p className="text-sm font-bold text-slate-900">{school.name}</p>
+                <p className="var-font-morph text-sm text-slate-900 group-hover:text-[#0B3B66]">
+                  {school.name}
+                </p>
                 <p className="text-xs text-slate-600 mt-1">{school.category}</p>
               </div>
             ))}
