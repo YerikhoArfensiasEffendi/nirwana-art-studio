@@ -115,7 +115,7 @@ export function SiteHeader() {
             : "bg-white text-slate-900"
         }`}
       >
-        <div className="relative z-10 w-full mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 flex items-center justify-between gap-4 py-3.5 lg:py-4">
+        <div className="relative z-10 w-full mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-6 xl:px-8 flex items-center justify-between gap-3 xl:gap-4 py-3.5 lg:py-4">
           {/* Left: Brand Logo */}
           <Link
             href="/"
@@ -148,8 +148,8 @@ export function SiteHeader() {
           </Link>
 
           {/* Center: Clean Single-Row Navigation */}
-          <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center">
-            <ul className="flex items-center gap-7 xl:gap-8 text-[13.5px] font-semibold">
+          <nav aria-label="Navigasi Utama" className="hidden lg:flex items-center min-w-0">
+            <ul className="flex items-center gap-3.5 xl:gap-6 text-[12.5px] xl:text-[13.5px] font-semibold">
               {SITE_CONFIG.navigation.map((item) => {
                 const isActive =
                   item.href === "/"
@@ -273,7 +273,7 @@ export function SiteHeader() {
 
             <Link
               href="/registration"
-              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-xs font-bold border transition-all whitespace-nowrap ${
+              className={`inline-flex items-center gap-1.5 rounded-full px-3.5 xl:px-4 py-2 text-xs font-bold border transition-all whitespace-nowrap ${
                 isTransparentTop
                   ? "border-[#D4AF37]/80 bg-[#0E3A5D]/60 backdrop-blur-sm text-white hover:bg-[#D4AF37] hover:text-slate-950 hover:border-[#D4AF37]"
                   : "border-[#0E3A5D] bg-[#0E3A5D] text-white hover:bg-[#8B0000] hover:border-[#8B0000]"
