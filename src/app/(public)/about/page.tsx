@@ -30,6 +30,7 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div
               data-reveal="left"
+              data-ambient-motion=""
               className="relative lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-left"
             >
               <MorphingBlob
@@ -152,6 +153,7 @@ export default function AboutPage() {
                   src={profile.founder.image}
                   alt={profile.founder.name}
                   loading="lazy"
+                  decoding="async"
                   data-parallax="10"
                   className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-105"
                 />

@@ -121,7 +121,8 @@ export default function HomePage() {
             src="/images/gallery/peresmian-allure.jpg"
             alt="Legalitas dan Profil Nirwana Art Studio Wonosobo"
             loading="lazy"
-            data-parallax="12"
+            decoding="async"
+            data-parallax="10"
             className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div
@@ -155,7 +156,8 @@ export default function HomePage() {
             src="/images/sanggar/poster-pendaftaran.jpeg"
             alt="Pendaftaran Siswa Baru Nirwana Art Studio Wonosobo"
             loading="lazy"
-            data-parallax="12"
+            decoding="async"
+            data-parallax="10"
             className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div
@@ -262,6 +264,7 @@ export default function HomePage() {
                 src="/images/gallery/instruktur-1.jpg"
                 alt="Instruktur Nirwana Art Studio Wonosobo"
                 loading="lazy"
+                decoding="async"
                 data-parallax="10"
                 className="w-full h-full object-cover"
               />
@@ -276,6 +279,7 @@ export default function HomePage() {
                 src="/images/gallery/kolaborasi.jpg"
                 alt="Kolaborasi seni budaya lintas daerah"
                 loading="lazy"
+                decoding="async"
                 data-parallax="10"
                 className="w-full h-full object-cover"
               />

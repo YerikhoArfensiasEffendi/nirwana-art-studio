@@ -82,7 +82,8 @@ export function SpotlightCardCarousel({
               src={backdropImage}
               alt={backdropAlt}
               loading="lazy"
-              data-parallax="14"
+              decoding="async"
+              data-parallax="10"
               className="w-full h-full object-cover object-center"
             />
           </div>

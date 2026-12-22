@@ -5,9 +5,10 @@ import { SplitRevealText } from "@/shared/components/KineticMotion";
 export function SiteFooter() {
   return (
     <footer className="relative w-full bg-transparent text-slate-200">
-      {/* Isolated Exact-Pixel 1200px-Period 3-Layer Animated Wave (zero seam, zero bottom crack) */}
+      {/* Isolated Exact-Pixel 1200px-Period 3-Layer Animated Wave (auto-pauses off-screen) */}
       <div
         aria-hidden="true"
+        data-ambient-motion=""
         className="footer-wave-stage relative w-full h-[92px] sm:h-[116px] overflow-hidden leading-none select-none bg-transparent -mb-[2px]"
       >
         {/* Back wave — warm translucent gold (Gunungan accent) */}
@@ -15,7 +16,6 @@ export function SiteFooter() {
           className="footer-wave-slow absolute bottom-[2px] left-0 h-full block"
           viewBox="0 0 3600 120"
           preserveAspectRatio="none"
-          shapeRendering="geometricPrecision"
         >
           <path
             fill="rgba(212, 175, 55, 0.30)"
@@ -28,7 +28,6 @@ export function SiteFooter() {
           className="footer-wave-mid absolute bottom-[2px] left-0 h-full block"
           viewBox="0 0 3600 120"
           preserveAspectRatio="none"
-          shapeRendering="geometricPrecision"
         >
           <path
             fill="#960E23"
@@ -42,7 +41,6 @@ export function SiteFooter() {
           className="footer-wave-front absolute bottom-[2px] left-0 h-full block"
           viewBox="0 0 3600 120"
           preserveAspectRatio="none"
-          shapeRendering="geometricPrecision"
         >
           <path
             fill="#0B3B66"
@@ -117,12 +115,14 @@ export function SiteFooter() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
             {/* Col 1: Brand Identity + Vector Social Icons */}
             <div className="lg:col-span-4 space-y-5">
-              <Link href="/" data-reveal="true" className="inline-flex items-center gap-3.5 group">
+              <Link href="/" data-reveal="true" data-ambient-motion="" className="inline-flex items-center gap-3.5 group">
                 <img
                   src={SITE_CONFIG.logoPath}
                   alt={`Logo ${SITE_CONFIG.name}`}
                   width={56}
                   height={56}
+                  loading="lazy"
+                  decoding="async"
                   className="nirwana-float h-14 w-14 object-contain drop-shadow-md transition-transform duration-300 group-hover:scale-105"
                 />
                 <div className="flex flex-col leading-tight">
@@ -149,7 +149,7 @@ export function SiteFooter() {
                   data-magnetic="6"
                   aria-label="Instagram Nirwana Art Studio Wonosobo"
                   title={`Instagram (${SITE_CONFIG.socials.instagramHandle})`}
-                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-all"
+                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-[color,transform]"
                 >
                   <svg className="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
@@ -165,7 +165,7 @@ export function SiteFooter() {
                   data-magnetic="6"
                   aria-label="Instagram Sewa Kostum Nirwana Art Costum"
                   title={`Sewa Kostum (${SITE_CONFIG.socials.instagramCostumeHandle})`}
-                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-all"
+                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-[color,transform]"
                 >
                   <svg className="w-[22px] h-[22px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.9} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12 6a2 2 0 1 0-2-2" />
@@ -181,7 +181,7 @@ export function SiteFooter() {
                   data-magnetic="6"
                   aria-label="TikTok Nirwana Art Studio Wonosobo"
                   title={`TikTok (${SITE_CONFIG.socials.tiktokHandle})`}
-                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-all"
+                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-[color,transform]"
                 >
                   <svg className="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1V8.96a6.33 6.33 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15.25 6.34 6.34 0 0 0 9.49 21.6a6.34 6.34 0 0 0 6.33-6.34V8.81a8.27 8.27 0 0 0 4.77 1.52V6.89a4.85 4.85 0 0 1-1-.2z" />
@@ -195,7 +195,7 @@ export function SiteFooter() {
                   data-magnetic="6"
                   aria-label="YouTube Resmi Nirwana Art Studio Wonosobo"
                   title="YouTube Resmi NASW"
-                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-all"
+                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-[color,transform]"
                 >
                   <svg className="w-[23px] h-[23px]" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                     <path d="M23.5 6.19a3.02 3.02 0 0 0-2.12-2.14C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.38.55A3.02 3.02 0 0 0 .5 6.19 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.81 3.02 3.02 0 0 0 2.12 2.14c1.88.55 9.38.55 9.38.55s7.5 0 9.38-.55a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.81zM9.6 15.57V8.43L15.82 12 9.6 15.57z" />
@@ -209,7 +209,7 @@ export function SiteFooter() {
                   data-magnetic="6"
                   aria-label="Linktree Resmi Nirwana Art Studio Wonosobo"
                   title="Linktree Resmi NASW"
-                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-all"
+                  className="inline-flex text-white/85 hover:text-[#F5C542] hover:-translate-y-0.5 transition-[color,transform]"
                 >
                   <svg className="w-[21px] h-[21px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M12 3v18" />

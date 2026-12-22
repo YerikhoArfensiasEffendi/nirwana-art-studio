@@ -22,9 +22,12 @@ export function SplashScreen() {
   useEffect(() => {
     if (phase === "active") {
       document.documentElement.dataset.splashActive = "true";
+    } else if (phase === "exiting") {
+      document.documentElement.dataset.splashActive = "true";
+      window.dispatchEvent(new Event("nasw:splash-exit"));
     } else {
       delete document.documentElement.dataset.splashActive;
-      window.dispatchEvent(new Event("nasw:splash-exit"));
+      window.dispatchEvent(new Event("nasw:splash-done"));
     }
     return () => {
       if (phase === "done") {
@@ -56,9 +59,9 @@ export function SplashScreen() {
     }
 
     let cancelled = false;
-    const minHoldUntilExitMs = 1500;
-    const exitDurationMs = 800;
-    const maxTimeoutMs = 4000;
+    const minHoldUntilExitMs = 1250;
+    const exitDurationMs = 740;
+    const maxTimeoutMs = 3600;
     const startTime = performance.now();
 
     const triggerExit = () => {
@@ -168,8 +171,8 @@ export function SplashScreen() {
         setPhase("exiting");
         scheduleTimeout(() => {
           if (!navigatingRef.current) setPhase("done");
-        }, 800);
-      }, 4500);
+        }, 740);
+      }, 4000);
     };
 
     document.addEventListener("click", handleClick, true);
@@ -186,8 +189,8 @@ export function SplashScreen() {
     if (!navigatingRef.current) return;
 
     let cancelled = false;
-    const minRouteVisibleMs = 640;
-    const exitDurationMs = 800;
+    const minRouteVisibleMs = 560;
+    const exitDurationMs = 740;
 
     // Wait for 2 animation frames + fonts so the device finishes rendering the new route cleanly
     window.requestAnimationFrame(() => {

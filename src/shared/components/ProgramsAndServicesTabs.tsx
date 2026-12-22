@@ -141,6 +141,7 @@ export function ProgramsAndServicesTabs({
                   src={program.image}
                   alt={program.name}
                   loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                 />
                 <div
@@ -151,7 +152,7 @@ export function ProgramsAndServicesTabs({
                   }}
                 />
                 <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
-                  <span className="h-[3px] w-8 group-hover:w-16 bg-[#D4AF37] rounded-full mb-3 transition-all duration-500 ease-out" />
+                  <span className="h-[3px] w-8 origin-left group-hover:scale-x-[2] bg-[#D4AF37] rounded-full mb-3 transition-transform duration-500 ease-out" />
                   <h3 className="text-xl sm:text-2xl font-bold leading-snug group-hover:text-[#F5C542] transition-colors">
                     {program.name}
                   </h3>
@@ -184,6 +185,7 @@ export function ProgramsAndServicesTabs({
                   src={service.image}
                   alt={service.title}
                   loading="lazy"
+                  decoding="async"
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                 />
                 <div
@@ -194,7 +196,7 @@ export function ProgramsAndServicesTabs({
                   }}
                 />
                 <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
-                  <span className="h-[3px] w-8 group-hover:w-16 bg-[#D4AF37] rounded-full mb-3 transition-all duration-500 ease-out" />
+                  <span className="h-[3px] w-8 origin-left group-hover:scale-x-[2] bg-[#D4AF37] rounded-full mb-3 transition-transform duration-500 ease-out" />
                   <h3 className="text-xl sm:text-2xl font-bold leading-snug group-hover:text-[#F5C542] transition-colors">
                     {service.title}
                   </h3>

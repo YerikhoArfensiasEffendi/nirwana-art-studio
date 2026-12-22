@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { HeroSlide } from "@/modules/profile";
 
 interface HeroCarouselProps {
@@ -8,8 +8,10 @@ interface HeroCarouselProps {
 }
 
 export function HeroCarousel({ slides }: HeroCarouselProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
   const [cycleKey, setCycleKey] = useState(0);
+  const [inView, setInView] = useState(true);
 
   const goToSlide = useCallback(
     (index: number) => {
@@ -20,27 +22,46 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
     [slides.length]
   );
 
+  // Pause carousel timer & Ken Burns when hero is scrolled out of view
   useEffect(() => {
-    if (slides.length <= 1) return;
+    const el = sectionRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        setInView(entries.some((entry) => entry.isIntersecting));
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    if (slides.length <= 1 || !inView) return;
     const timer = window.setInterval(() => {
       setActiveIndex((prev) => (prev + 1) % slides.length);
       setCycleKey((k) => k + 1);
     }, 7000);
     return () => window.clearInterval(timer);
-  }, [slides.length, activeIndex]);
+  }, [slides.length, activeIndex, inView]);
 
   if (slides.length === 0) return null;
 
   return (
     <section
+      ref={sectionRef}
+      data-ambient-motion="self"
+      data-in-view={inView ? "true" : "false"}
       aria-label="Sorotan Utama Nirwana Art Studio Wonosobo"
+      style={{ contain: "layout paint" }}
       className="relative w-full h-[100vh] min-h-[620px] max-h-[960px] overflow-hidden bg-[#0B3B66]"
     >
       <h1 className="sr-only">
         Nirwana Art Studio Wonosobo — Meraih Prestasi, Budaya Lestari
       </h1>
 
-      {/* Clean full-bleed visual slides */}
+      {/* Clean full-bleed visual slides (stable keys prevent DOM teardown & re-decode) */}
       {slides.map((slide, index) => {
         const isActive = index === activeIndex;
         return (
@@ -52,16 +73,15 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
             }`}
           >
             <img
-              key={isActive ? `${slide.id}-${cycleKey}` : slide.id}
               src={slide.image}
               alt={slide.imageAlt}
+              loading={index === 0 ? "eager" : "lazy"}
               fetchPriority={index === 0 ? "high" : "auto"}
               decoding="async"
               className={`absolute inset-0 w-full h-full object-cover object-center ${
                 isActive ? (index % 2 === 0 ? "hero-ken-burns" : "hero-ken-burns-alt") : ""
               }`}
             />
-            {/* Clean neutral cinema vignette so photography colors stay authentic while header & pagination stay legible */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
@@ -73,7 +93,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         );
       })}
 
-      {/* Bottom 5-tab Progress Pagination Bar (Clean Charcoal-Navy Scrim — Zero Color Wash) */}
+      {/* Bottom 5-tab Progress Pagination Bar */}
       <div
         className="absolute bottom-0 left-0 right-0 z-20 pt-8 pb-5"
         style={{
@@ -111,7 +131,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                 >
                   <span className="flex items-center gap-2 text-xs sm:text-sm font-semibold">
                     <span
-                      className={`w-2 h-2 rounded-full shrink-0 transition-all ${
+                      className={`w-2 h-2 rounded-full shrink-0 transition-[opacity,background-color] ${
                         isActive
                           ? "bg-[#C81D37] ring-2 ring-[#F5C542]/75 opacity-100"
                           : "bg-white/45 opacity-60 group-hover:opacity-100"

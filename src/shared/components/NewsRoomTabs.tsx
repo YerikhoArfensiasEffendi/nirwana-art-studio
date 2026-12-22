@@ -166,6 +166,7 @@ export function NewsRoomTabs({
                     src={leadEvent.image}
                     alt={leadEvent.title}
                     loading="lazy"
+                    decoding="async"
                     className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
                   <div
@@ -210,6 +211,7 @@ export function NewsRoomTabs({
                           src={event.image}
                           alt={event.title}
                           loading="lazy"
+                          decoding="async"
                           className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                         />
                       </Link>
@@ -249,6 +251,7 @@ export function NewsRoomTabs({
                         src={item.image}
                         alt={item.event}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                     </div>
@@ -282,6 +285,7 @@ export function NewsRoomTabs({
                         src={video.thumbnail}
                         alt={video.title}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-slate-950/25 flex items-center justify-center group-hover:bg-slate-950/10 transition-colors">

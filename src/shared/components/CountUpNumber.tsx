@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
+
+const CENTER_REVEAL_ROOT_MARGIN = "0px 0px -20% 0px";
+const REVEAL_PAUSE_MS = 250;
 
 interface CountUpNumberProps {
   readonly target: number;
@@ -23,21 +26,22 @@ export function CountUpNumber({
   prefix = "",
   suffix = "",
   suffixClassName,
-  durationMs = 1550,
+  durationMs = 1350,
   delayMs = 0,
   formatThousands = false,
   className = ""
 }: CountUpNumberProps) {
   const ref = useRef<HTMLSpanElement | null>(null);
-  const [displayValue, setDisplayValue] = useState<number>(0);
+  const valueRef = useRef<HTMLSpanElement | null>(null);
   const completedRef = useRef(false);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    const valueEl = valueRef.current;
+    if (!el || !valueEl) return;
 
     if (completedRef.current) {
-      setDisplayValue(target);
+      valueEl.textContent = formatNumber(target, formatThousands);
       return;
     }
 
@@ -47,9 +51,11 @@ export function CountUpNumber({
 
     if (prefersReducedMotion) {
       completedRef.current = true;
-      setDisplayValue(target);
+      valueEl.textContent = formatNumber(target, formatThousands);
       return;
     }
+
+    valueEl.textContent = "0";
 
     let cancelled = false;
     let started = false;
@@ -63,24 +69,28 @@ export function CountUpNumber({
       timeoutId = window.setTimeout(() => {
         if (cancelled) return;
         const startTime = performance.now();
+        let lastRendered = -1;
 
         const tick = (now: number) => {
           if (cancelled) return;
           const progress = Math.min(1, (now - startTime) / durationMs);
-          // Exponential ease-out for luxurious smooth deceleration
           const eased = progress === 1 ? 1 : 1 - Math.pow(2, -10 * progress);
-          setDisplayValue(Math.round(target * eased));
+          const next = Math.round(target * eased);
+          if (next !== lastRendered) {
+            lastRendered = next;
+            valueEl.textContent = formatNumber(next, formatThousands);
+          }
 
           if (progress < 1) {
             rafId = window.requestAnimationFrame(tick);
           } else {
             completedRef.current = true;
-            setDisplayValue(target);
+            valueEl.textContent = formatNumber(target, formatThousands);
           }
         };
 
         rafId = window.requestAnimationFrame(tick);
-      }, delayMs);
+      }, REVEAL_PAUSE_MS + delayMs);
     };
 
     const observer = new IntersectionObserver(
@@ -90,7 +100,7 @@ export function CountUpNumber({
           runAnimation();
         }
       },
-      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
+      { threshold: 0.15, rootMargin: CENTER_REVEAL_ROOT_MARGIN }
     );
 
     observer.observe(el);
@@ -101,7 +111,7 @@ export function CountUpNumber({
       if (timeoutId) window.clearTimeout(timeoutId);
       if (rafId) window.cancelAnimationFrame(rafId);
     };
-  }, [target, durationMs, delayMs]);
+  }, [target, durationMs, delayMs, formatThousands]);
 
   return (
     <span
@@ -110,7 +120,7 @@ export function CountUpNumber({
       className={`tabular-nums inline-block ${className}`}
     >
       {prefix}
-      <span>{formatNumber(displayValue, formatThousands)}</span>
+      <span ref={valueRef}>{formatNumber(target, formatThousands)}</span>
       {suffix && <span className={suffixClassName}>{suffix}</span>}
     </span>
   );

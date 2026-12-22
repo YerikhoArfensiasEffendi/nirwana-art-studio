@@ -262,17 +262,31 @@ export function BackgroundAudioPlayer() {
       window.addEventListener("touchstart", handleFirstGesture, { capture: true, passive: true });
     };
 
-    const initTimer = window.setTimeout(() => {
-      if (!mountedRef.current || userExplicitlyMutedRef.current) return;
+    let startedInit = false;
+    const kickOffAudio = () => {
+      if (startedInit || !mountedRef.current || userExplicitlyMutedRef.current) return;
+      startedInit = true;
       void startWithSmoothFadeIn(FADE_IN_MS).then((started) => {
         if (!started && mountedRef.current && !userExplicitlyMutedRef.current) {
           bindGestureFallback();
         }
       });
-    }, 350);
+    };
+
+    // Wait until splash finishes (or 1800ms cap) so the 2.1MB MP3 download & decode
+    // never competes with initial page render and splash animations.
+    const onSplashDone = () => kickOffAudio();
+    if (document.documentElement.dataset.splashActive === "true") {
+      window.addEventListener("nasw:splash-done", onSplashDone, { once: true });
+    }
+    const initTimer = window.setTimeout(
+      kickOffAudio,
+      document.documentElement.dataset.splashActive === "true" ? 2200 : 450
+    );
 
     return () => {
       mountedRef.current = false;
+      window.removeEventListener("nasw:splash-done", onSplashDone);
       window.clearTimeout(initTimer);
       removeGestureListeners();
       cancelFade();
@@ -314,7 +328,7 @@ export function BackgroundAudioPlayer() {
         ref={audioRef}
         src={AUDIO_SRC}
         loop
-        preload="auto"
+        preload="none"
         playsInline
         aria-hidden="true"
       />

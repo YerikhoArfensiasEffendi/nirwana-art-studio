@@ -26,7 +26,8 @@ export function PageBanner({
         src={image}
         alt=""
         aria-hidden="true"
-        data-parallax="14"
+        decoding="async"
+        data-parallax="10"
         className="absolute inset-0 w-full h-full object-cover opacity-25"
       />
       <div
