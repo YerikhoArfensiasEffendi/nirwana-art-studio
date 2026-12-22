@@ -22,7 +22,7 @@ export function SplitRevealText({
   text,
   as: Tag = "h2",
   className = "",
-  staggerMs = 50,
+  staggerMs = 45,
   immediate = false
 }: SplitRevealTextProps) {
   const ref = useRef<HTMLHeadingElement | null>(null);
@@ -82,14 +82,16 @@ export function SplitRevealText({
         <span
           key={`${word}-${idx}`}
           aria-hidden="true"
-          className="inline-block overflow-hidden align-bottom pb-[0.08em] -mb-[0.08em] mr-[0.26em] last:mr-0"
+          className="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em] mr-[0.26em] last:mr-0"
         >
           <span
-            className="inline-block transition-[transform,opacity] duration-[720ms]"
+            className="inline-block"
             style={{
-              transitionTimingFunction: "cubic-bezier(0.16, 1, 0.3, 1)",
-              transitionDelay: revealed ? `${Math.min(idx * staggerMs, 380)}ms` : "0ms",
-              transform: revealed ? "translate3d(0, 0%, 0)" : "translate3d(0, 112%, 0)",
+              transitionProperty: "transform, opacity",
+              transitionDuration: "920ms, 760ms",
+              transitionTimingFunction: "cubic-bezier(0.22, 1, 0.36, 1), cubic-bezier(0.33, 1, 0.68, 1)",
+              transitionDelay: revealed ? `${Math.min(idx * staggerMs, 360)}ms` : "0ms",
+              transform: revealed ? "translate3d(0, 0%, 0)" : "translate3d(0, 82%, 0)",
               opacity: revealed ? 1 : 0,
               backfaceVisibility: "hidden"
             }}
@@ -103,12 +105,10 @@ export function SplitRevealText({
 }
 
 /* ============================================================================
-   2. SCRAMBLE / SIGNAL-DECODE TEXT (Zero-React-Re-render Direct DOM Decode)
-   Decodes characters directly on textContent at ~28fps (zero React reconciles)
-   after the element enters the middle viewing band + 250ms beat.
+   2. EYEBROW SILK REVEAL (Formerly ScrambleText — kept exported under same name)
+   Replaces flickery random-glyph flashing with a silky glide + opacity dissolve
+   aligned with the center-viewport 250ms reveal rhythm.
    ============================================================================ */
-const SCRAMBLE_GLYPHS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
-
 interface ScrambleTextProps {
   readonly text: string;
   readonly className?: string;
@@ -116,97 +116,53 @@ interface ScrambleTextProps {
 
 export function ScrambleText({ text, className = "" }: ScrambleTextProps) {
   const ref = useRef<HTMLParagraphElement | null>(null);
-  const textNodeRef = useRef<HTMLSpanElement | null>(null);
-  const rafRef = useRef<number>(0);
+  const [revealed, setRevealed] = useState(false);
 
-  const runDecode = () => {
-    const targetSpan = textNodeRef.current;
-    if (!targetSpan) return;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
 
     if (
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
     ) {
-      targetSpan.textContent = text;
+      setRevealed(true);
       return;
     }
-
-    if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
-
-    const start = performance.now();
-    const duration = Math.min(640, Math.max(380, text.length * 22));
-    let lastStep = 0;
-
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / duration);
-      if (progress < 1 && now - lastStep < 36) {
-        rafRef.current = window.requestAnimationFrame(tick);
-        return;
-      }
-      lastStep = now;
-
-      const lockedCount = Math.floor(progress * text.length);
-      let next = "";
-      for (let i = 0; i < text.length; i++) {
-        const ch = text[i] ?? "";
-        if (ch === " " || ch === "&" || ch === "•" || ch === "–" || ch === "-") {
-          next += ch;
-        } else if (i < lockedCount) {
-          next += ch;
-        } else {
-          const seed = Math.floor((now * 0.04 + i * 7) % SCRAMBLE_GLYPHS.length);
-          next += SCRAMBLE_GLYPHS[seed] ?? ch;
-        }
-      }
-
-      targetSpan.textContent = next;
-      if (progress < 1) {
-        rafRef.current = window.requestAnimationFrame(tick);
-      } else {
-        targetSpan.textContent = text;
-        rafRef.current = 0;
-      }
-    };
-
-    rafRef.current = window.requestAnimationFrame(tick);
-  };
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
 
     let timer = 0;
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
           observer.disconnect();
-          timer = window.setTimeout(runDecode, REVEAL_PAUSE_MS);
+          timer = window.setTimeout(() => setRevealed(true), REVEAL_PAUSE_MS);
         }
       },
-      { threshold: 0.15, rootMargin: CENTER_REVEAL_ROOT_MARGIN }
+      { threshold: 0.12, rootMargin: CENTER_REVEAL_ROOT_MARGIN }
     );
 
     observer.observe(el);
     return () => {
       observer.disconnect();
       if (timer) window.clearTimeout(timer);
-      if (rafRef.current) window.cancelAnimationFrame(rafRef.current);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [text]);
 
   return (
     <p
       ref={ref}
-      aria-label={text}
       data-no-scroll-reveal="true"
-      onMouseEnter={runDecode}
-      style={{ contain: "layout style" }}
-      className={`cursor-default ${className}`}
+      className={className}
+      style={{
+        opacity: revealed ? 1 : 0,
+        transform: revealed ? "translate3d(0, 0, 0)" : "translate3d(0, 10px, 0)",
+        transitionProperty: "opacity, transform",
+        transitionDuration: "740ms, 860ms",
+        transitionTimingFunction: "cubic-bezier(0.33, 1, 0.68, 1), cubic-bezier(0.22, 1, 0.36, 1)",
+        backfaceVisibility: "hidden"
+      }}
     >
-      <span ref={textNodeRef} aria-hidden="true">
-        {text}
-      </span>
+      {text}
     </p>
   );
 }

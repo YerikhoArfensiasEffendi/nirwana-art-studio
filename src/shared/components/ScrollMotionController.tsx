@@ -79,13 +79,13 @@ function classifyMotionTier(el: HTMLElement): MotionTier {
 function getTierDurationMs(tier: MotionTier): number {
   switch (tier) {
     case "light":
-      return 560;
-    case "action":
-      return 680;
-    case "asset":
-      return 900;
-    default:
       return 760;
+    case "action":
+      return 820;
+    case "asset":
+      return 1020;
+    default:
+      return 920;
   }
 }
 
@@ -131,7 +131,7 @@ export function ScrollMotionController() {
           return {
             el,
             frame: el.parentElement ?? el,
-            strength: Math.min(10, Number(el.dataset.parallax) || 10),
+            strength: Math.min(8, Number(el.dataset.parallax) || 8),
             docTop: 0,
             height: 0,
             lastWritten: ""
@@ -381,7 +381,6 @@ export function ScrollMotionController() {
     let mainObserver: IntersectionObserver | null = null;
     let footerObserver: IntersectionObserver | null = null;
     let rafRevealId = 0;
-    let initTimer = 0;
     let splashFallbackTimer = 0;
     const settleTimers: number[] = [];
     let onSplashExit: (() => void) | null = null;
@@ -516,9 +515,11 @@ export function ScrollMotionController() {
       };
 
       if (document.documentElement.dataset.splashActive === "true") {
-        onSplashExit = () => revealInitial();
+        onSplashExit = () => {
+          splashFallbackTimer = window.setTimeout(revealInitial, 260);
+        };
         window.addEventListener("nasw:splash-exit", onSplashExit, { once: true });
-        splashFallbackTimer = window.setTimeout(revealInitial, 2800);
+        splashFallbackTimer = window.setTimeout(revealInitial, 2400);
       } else {
         revealInitial();
       }
@@ -610,21 +611,13 @@ export function ScrollMotionController() {
       window.addEventListener("scroll", onScrollSafety, { passive: true });
     };
 
-    const scheduleInit = () => {
-      initTimer = window.setTimeout(runInit, 60);
-    };
-
-    if (document.readyState === "complete") {
-      scheduleInit();
-    } else {
-      window.addEventListener("load", scheduleInit, { once: true });
-    }
+    // Initialize immediately on next animation frame (never wait for window.load,
+    // which delayed hiding elements until after lazy assets loaded).
+    rafRevealId = window.requestAnimationFrame(runInit);
 
     return () => {
-      window.removeEventListener("load", scheduleInit);
       if (onSplashExit) window.removeEventListener("nasw:splash-exit", onSplashExit);
       if (onScrollSafety) window.removeEventListener("scroll", onScrollSafety);
-      if (initTimer) window.clearTimeout(initTimer);
       if (sweepTimer) window.clearTimeout(sweepTimer);
       if (splashFallbackTimer) window.clearTimeout(splashFallbackTimer);
       settleTimers.forEach((id) => window.clearTimeout(id));

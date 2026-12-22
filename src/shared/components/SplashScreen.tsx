@@ -59,9 +59,11 @@ export function SplashScreen() {
     }
 
     let cancelled = false;
-    const minHoldUntilExitMs = 1250;
-    const exitDurationMs = 740;
-    const maxTimeoutMs = 3600;
+    // Hold strictly longer than splashLogoRise (80ms + 880ms = 960ms) so the logo
+    // always finishes settling gently before beginning its silky exit dissolve.
+    const minHoldUntilExitMs = 1150;
+    const exitDurationMs = 820;
+    const maxTimeoutMs = 3400;
     const startTime = performance.now();
 
     const triggerExit = () => {
@@ -171,7 +173,7 @@ export function SplashScreen() {
         setPhase("exiting");
         scheduleTimeout(() => {
           if (!navigatingRef.current) setPhase("done");
-        }, 740);
+        }, 820);
       }, 4000);
     };
 
@@ -189,8 +191,8 @@ export function SplashScreen() {
     if (!navigatingRef.current) return;
 
     let cancelled = false;
-    const minRouteVisibleMs = 560;
-    const exitDurationMs = 740;
+    const minRouteVisibleMs = 540;
+    const exitDurationMs = 820;
 
     // Wait for 2 animation frames + fonts so the device finishes rendering the new route cleanly
     window.requestAnimationFrame(() => {

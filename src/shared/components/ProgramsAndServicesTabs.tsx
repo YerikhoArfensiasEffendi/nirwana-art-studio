@@ -22,6 +22,14 @@ export function ProgramsAndServicesTabs({
   services
 }: ProgramsAndServicesTabsProps) {
   const [activeTab, setActiveTab] = useState<"classes" | "services">("classes");
+  const [hasSwitched, setHasSwitched] = useState(false);
+
+  const selectTab = (id: "classes" | "services") => {
+    if (id !== activeTab) {
+      setHasSwitched(true);
+      setActiveTab(id);
+    }
+  };
 
   const tabs: readonly ModeTab[] = [
     {
@@ -66,7 +74,7 @@ export function ProgramsAndServicesTabs({
                   role="tab"
                   aria-selected={isActive}
                   aria-label={`${tab.label} (${tab.count})`}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => selectTab(tab.id)}
                   className={`group/dock lg:absolute lg:left-0 lg:top-0 h-12 rounded-full border shadow-sm inline-flex items-center overflow-hidden transition-all duration-300 ease-out px-3.5 focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                     isActive
                       ? tab.id === "classes"
@@ -126,7 +134,7 @@ export function ProgramsAndServicesTabs({
           <div
             key="tab-classes"
             role="tabpanel"
-            className="tab-panel-enter w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-white"
+            className={`${hasSwitched ? "tab-panel-enter " : ""}w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-white`}
           >
             {programs.map((program) => (
               <Link

@@ -27,11 +27,14 @@
   --nirwana-gold: #d4af37;
   --nirwana-gold-bright: #f5c542;
 
-  /* Physics-Derived Motion Curves (Spring-Mass-Damper Easing) */
-  --ease-inertial: cubic-bezier(0.16, 1, 0.3, 1);
-  --ease-spring-snappy: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-spring-rebound: cubic-bezier(0.34, 1.38, 0.64, 1);
-  --ease-viscous: cubic-bezier(0.19, 1, 0.22, 1);
+  /* Refined Silk Motion Curves (Zero harsh pop, zero overshoot jitter) */
+  --ease-silk: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-silk-out: cubic-bezier(0.25, 0.85, 0.35, 1);
+  --ease-fade: cubic-bezier(0.33, 1, 0.68, 1);
+  --ease-inertial: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-snappy: cubic-bezier(0.25, 0.9, 0.35, 1);
+  --ease-spring-rebound: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-viscous: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
@@ -98,29 +101,29 @@ dialog.mobile-nav-dialog:not([open]) {
 
 @keyframes heroKenBurns {
   0% {
-    transform: scale(1.075) translate3d(-1.2%, 0, 0);
+    transform: scale(1.045) translate3d(-0.5%, 0, 0);
   }
   100% {
-    transform: scale(1) translate3d(0.6%, 0, 0);
+    transform: scale(1) translate3d(0.4%, 0, 0);
   }
 }
 
 @keyframes heroKenBurnsAlt {
   0% {
-    transform: scale(1.075) translate3d(1.2%, -0.5%, 0);
+    transform: scale(1.045) translate3d(0.5%, -0.3%, 0);
   }
   100% {
-    transform: scale(1) translate3d(-0.6%, 0.4%, 0);
+    transform: scale(1) translate3d(-0.4%, 0.25%, 0);
   }
 }
 
 .hero-ken-burns {
-  animation: heroKenBurns 7600ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  animation: heroKenBurns 8400ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   backface-visibility: hidden;
 }
 
 .hero-ken-burns-alt {
-  animation: heroKenBurnsAlt 7600ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  animation: heroKenBurnsAlt 8400ms cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
   backface-visibility: hidden;
 }
 
@@ -254,11 +257,9 @@ html[data-splash-active="true"] .hero-progress-active {
   transition: opacity 280ms ease;
 }
 
-/* Asset Reveal: soft zoom-settle. Animated filter: blur() on large photos forced
-   a full repaint every frame (main cause of stutter), so it is now pure
-   opacity + transform, which stays on the GPU compositor. */
+/* Asset Reveal: unified gentle upward float + subtle bloom (no conflicting zoom) */
 [data-blur-reveal="true"][data-scroll-reveal="hidden"] {
-  transform: translate3d(0, 24px, 0) scale(1.035);
+  transform: translate3d(0, 18px, 0) scale(0.985);
 }
 
 /* Parallax images: pre-scaled so the first JS frame doesn't pop, and never
@@ -344,32 +345,13 @@ html[data-splash-active="true"] .hero-progress-active {
   animation: audioEqBounce 1020ms ease-in-out 340ms infinite;
 }
 
-/* Splash Loading Screen Choreography (Smooth Inertial Rise -> Damped Spring Bounce -> Smooth Release) */
+/* Splash Loading Screen Choreography — Single-Curve Silk Rise & Curtain Dissolve
+   No piecewise multi-bounce kinks or direction reversals, so entrance and exit
+   feel completely fluid at 60-120fps. */
 @keyframes splashLogoRise {
   0% {
     opacity: 0;
-    transform: translate3d(0, 72px, 0) scale(0.88);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  42% {
-    opacity: 0.7;
-    transform: translate3d(0, 14px, 0) scale(0.975);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
-  }
-  64% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    animation-timing-function: cubic-bezier(0.34, 1.4, 0.64, 1);
-  }
-  78% {
-    opacity: 1;
-    transform: translate3d(0, -10px, 0) scale(1.048);
-    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
-  }
-  90% {
-    opacity: 1;
-    transform: translate3d(0, 2.5px, 0) scale(0.988);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translate3d(0, 24px, 0) scale(0.94);
   }
   100% {
     opacity: 1;
@@ -377,38 +359,27 @@ html[data-splash-active="true"] .hero-progress-active {
   }
 }
 
-@keyframes splashLogoBounceOut {
+@keyframes splashLogoSilkOut {
   0% {
     opacity: 1;
     transform: translate3d(0, 0, 0) scale(1);
-    animation-timing-function: cubic-bezier(0.34, 1.35, 0.64, 1);
-  }
-  28% {
-    opacity: 1;
-    transform: translate3d(0, -8px, 0) scale(1.05);
-    animation-timing-function: cubic-bezier(0.45, 0, 0.55, 1);
-  }
-  48% {
-    opacity: 0.92;
-    transform: translate3d(0, 2px, 0) scale(0.99);
-    animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
   }
   100% {
     opacity: 0;
-    transform: translate3d(0, -16px, 0) scale(0.93);
+    transform: translate3d(0, -14px, 0) scale(1.045);
   }
 }
 
 .splash-logo-enter {
-  animation: splashLogoRise 1300ms linear 120ms both;
+  animation: splashLogoRise 880ms cubic-bezier(0.22, 1, 0.36, 1) 80ms both;
 }
 
 .splash-logo-enter-fast {
-  animation: splashLogoRise 680ms linear 0ms both;
+  animation: splashLogoRise 460ms cubic-bezier(0.22, 1, 0.36, 1) 0ms both;
 }
 
 .splash-logo-exit {
-  animation: splashLogoBounceOut 620ms linear forwards;
+  animation: splashLogoSilkOut 640ms cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 .splash-logo-enter,
@@ -418,7 +389,7 @@ html[data-splash-active="true"] .hero-progress-active {
 }
 
 /* Splash overlay: pure GPU-composited scrim (no full-screen backdrop-filter blur pass)
-   so entrance and exit run at locked 60-120fps on every device including mobile. */
+   with silky curtain fade synchronized with logo dissolve. */
 .splash-overlay {
   background: radial-gradient(
     circle at 50% 45%,
@@ -426,7 +397,7 @@ html[data-splash-active="true"] .hero-progress-active {
     rgba(7, 24, 46, 0.98) 100%
   );
   opacity: 1;
-  transition: opacity 480ms cubic-bezier(0.33, 1, 0.68, 1);
+  transition: opacity 420ms cubic-bezier(0.33, 1, 0.68, 1);
   contain: strict;
 }
 
@@ -440,91 +411,82 @@ html[data-splash-active="true"] .hero-progress-active {
 }
 
 .splash-overlay-in {
-  animation: splashOverlayIn 220ms cubic-bezier(0.33, 1, 0.68, 1) both;
+  animation: splashOverlayIn 240ms cubic-bezier(0.33, 1, 0.68, 1) both;
 }
 
 .splash-overlay[data-phase="exiting"] {
   opacity: 0;
-  transition: opacity 520ms cubic-bezier(0.45, 0, 0.2, 1) 180ms;
+  transition: opacity 720ms cubic-bezier(0.4, 0, 0.2, 1) 80ms;
 }
 
 /* ============================================================================
-   PHYSICS-BASED SEQUENTIAL REVEAL SYSTEM (Mass-Tiered Spring & Inertia)
-   - Light  (eyebrows, breadcrumbs, tags):   low mass, crisp 560ms settle
-   - Text   (headings, paragraphs, lists):   medium mass, 760ms inertial glide
-   - Action (buttons, CTAs, tab docks):      spring-damped 680ms pop-in
-   - Asset  (cards, photos, banners, grids): heavy mass, 900ms scale+glide
-   Transitions release automatically on "settled" so hovers stay 260ms snappy.
+   SILK SEQUENTIAL REVEAL SYSTEM
+   - Transition is ONLY applied on "visible" (never on "hidden") so initial
+     setup is instantaneous with zero flash-out.
+   - Separate gentler opacity curve + shorter travel distance = buttery glide
+     without harsh velocity jumps or overshoot jitter.
    ============================================================================ */
 
-[data-scroll-reveal="hidden"],
-[data-scroll-reveal="visible"] {
-  transition-property: opacity, transform;
-  transition-duration: 760ms;
-  transition-timing-function: var(--ease-inertial);
-}
-
-[data-motion-tier="light"][data-scroll-reveal="hidden"],
-[data-motion-tier="light"][data-scroll-reveal="visible"] {
-  transition-duration: 560ms;
-  transition-timing-function: var(--ease-spring-snappy);
-}
-
-[data-motion-tier="action"][data-scroll-reveal="hidden"],
-[data-motion-tier="action"][data-scroll-reveal="visible"] {
-  transition-duration: 680ms;
-  transition-timing-function: var(--ease-spring-rebound);
-}
-
-[data-motion-tier="asset"][data-scroll-reveal="hidden"],
-[data-motion-tier="asset"][data-scroll-reveal="visible"] {
-  transition-duration: 900ms;
-  transition-timing-function: var(--ease-viscous);
-}
-
-/* Initial Resting Physics Displacements (by Mass & Direction)
-   No blanket will-change here: promoting every hidden element to its own layer
-   exhausted GPU memory on long pages. Transform/opacity transitions are
-   promoted automatically while they run. */
 [data-scroll-reveal="hidden"] {
   opacity: 0;
-  transform: translate3d(0, 22px, 0);
+  transform: translate3d(0, 16px, 0);
 }
 
 [data-motion-tier="light"][data-scroll-reveal="hidden"] {
-  transform: translate3d(0, 13px, 0);
+  transform: translate3d(0, 10px, 0);
 }
 
 [data-motion-tier="action"][data-scroll-reveal="hidden"] {
-  transform: translate3d(0, 16px, 0) scale(0.955);
+  transform: translate3d(0, 12px, 0) scale(0.98);
 }
 
 [data-motion-tier="asset"][data-scroll-reveal="hidden"] {
-  transform: translate3d(0, 30px, 0) scale(0.968);
+  transform: translate3d(0, 20px, 0) scale(0.985);
 }
 
 [data-reveal="left"][data-scroll-reveal="hidden"] {
-  transform: translate3d(-34px, 0, 0) scale(0.985);
+  transform: translate3d(-20px, 0, 0);
 }
 
 [data-reveal="right"][data-scroll-reveal="hidden"] {
-  transform: translate3d(34px, 0, 0) scale(0.985);
+  transform: translate3d(20px, 0, 0);
 }
 
-[data-scroll-reveal="visible"],
+[data-scroll-reveal="visible"] {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
+  transition:
+    opacity 820ms var(--ease-fade),
+    transform 920ms var(--ease-silk);
+}
+
+[data-motion-tier="light"][data-scroll-reveal="visible"] {
+  transition:
+    opacity 680ms var(--ease-fade),
+    transform 760ms var(--ease-silk);
+}
+
+[data-motion-tier="action"][data-scroll-reveal="visible"] {
+  transition:
+    opacity 720ms var(--ease-fade),
+    transform 820ms var(--ease-silk);
+}
+
+[data-motion-tier="asset"][data-scroll-reveal="visible"] {
+  transition:
+    opacity 880ms var(--ease-fade),
+    transform 1020ms var(--ease-silk);
+}
+
 [data-scroll-reveal="settled"] {
   opacity: 1;
 }
 
-[data-scroll-reveal="visible"] {
-  transform: translate3d(0, 0, 0) scale(1);
-}
-
-/* Sequential Cascade on Dynamic Tab / Category Switch */
+/* Sequential Cascade on Dynamic Tab / Category Switch (only after user switches tab) */
 @keyframes tabChildCascade {
   0% {
     opacity: 0;
-    transform: translate3d(0, 24px, 0) scale(0.972);
+    transform: translate3d(0, 16px, 0) scale(0.988);
   }
   100% {
     opacity: 1;
@@ -533,7 +495,7 @@ html[data-splash-active="true"] .hero-progress-active {
 }
 
 .tab-panel-enter > * {
-  animation: tabChildCascade 680ms var(--ease-inertial) both;
+  animation: tabChildCascade 760ms var(--ease-silk) both;
 }
 
 .tab-panel-enter > *:nth-child(1) {

@@ -28,6 +28,14 @@ export function NewsRoomTabs({
   videos
 }: NewsRoomTabsProps) {
   const [activeTab, setActiveTab] = useState<NewsTabId>("agenda");
+  const [hasSwitched, setHasSwitched] = useState(false);
+
+  const selectTab = (id: NewsTabId) => {
+    if (id !== activeTab) {
+      setHasSwitched(true);
+      setActiveTab(id);
+    }
+  };
 
   const leadEvent = events[0];
   const secondaryEvents = events.slice(1, 5);
@@ -119,7 +127,7 @@ export function NewsRoomTabs({
                     role="tab"
                     aria-selected={isActive}
                     aria-label={`${tab.label} (${tab.count})`}
-                    onClick={() => setActiveTab(tab.id)}
+                    onClick={() => selectTab(tab.id)}
                     className={`group/dock lg:absolute lg:left-0 lg:top-0 h-12 rounded-full border shadow-sm inline-flex items-center overflow-hidden transition-all duration-300 ease-out px-3.5 focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                       isActive
                         ? `${tab.activeAccent} shadow-md`
@@ -155,7 +163,10 @@ export function NewsRoomTabs({
             )}
 
             {activeTab === "agenda" && leadEvent && (
-              <div key="panel-agenda" className="tab-panel-enter grid grid-cols-1 lg:grid-cols-2 gap-5">
+              <div
+                key="panel-agenda"
+                className={`${hasSwitched ? "tab-panel-enter " : ""}grid grid-cols-1 lg:grid-cols-2 gap-5`}
+              >
                 {/* Lead Feature Card */}
                 <article
                   data-tilt="4"
