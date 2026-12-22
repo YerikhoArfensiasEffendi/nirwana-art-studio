@@ -23,7 +23,7 @@ export function CountUpNumber({
   prefix = "",
   suffix = "",
   suffixClassName,
-  durationMs = 2300,
+  durationMs = 1550,
   delayMs = 0,
   formatThousands = false,
   className = ""
@@ -90,7 +90,7 @@ export function CountUpNumber({
           runAnimation();
         }
       },
-      { threshold: 0.15, rootMargin: "0px 0px -20% 0px" }
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" }
     );
 
     observer.observe(el);

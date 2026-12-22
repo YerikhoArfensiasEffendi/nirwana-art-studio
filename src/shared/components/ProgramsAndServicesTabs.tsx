@@ -128,7 +128,8 @@ export function ProgramsAndServicesTabs({
               <Link
                 key={program.slug}
                 href={`/programs/${program.slug}`}
-                className="group block relative aspect-[4/3] sm:aspect-square lg:aspect-[5/4] overflow-hidden bg-slate-900 focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+                data-reveal="asset"
+                className="group block relative aspect-[4/3] sm:aspect-square lg:aspect-[5/4] overflow-hidden bg-[#0B3B66] focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               >
                 <img
                   src={program.image}
@@ -168,7 +169,8 @@ export function ProgramsAndServicesTabs({
               <Link
                 key={service.id}
                 href={service.href}
-                className="group block relative aspect-[4/3] sm:aspect-square lg:aspect-[5/4] overflow-hidden bg-slate-900 focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
+                data-reveal="asset"
+                className="group block relative aspect-[4/3] sm:aspect-square lg:aspect-[5/4] overflow-hidden bg-[#8D0E22] focus-visible:ring-2 focus-visible:ring-[#D4AF37]"
               >
                 <img
                   src={service.image}
@@ -180,7 +182,7 @@ export function ProgramsAndServicesTabs({
                   className="absolute inset-0 transition-opacity duration-500"
                   style={{
                     background:
-                      "linear-gradient(to top, rgba(150, 14, 35, 0.93) 0%, rgba(150, 14, 35, 0.44) 55%, rgba(11, 59, 102, 0.10) 100%)"
+                      "linear-gradient(to top, rgba(112, 9, 26, 0.92) 0%, rgba(150, 14, 35, 0.42) 55%, rgba(112, 9, 26, 0.08) 100%)"
                   }}
                 />
                 <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">

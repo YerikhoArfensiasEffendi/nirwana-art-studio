@@ -16,7 +16,7 @@ export function PageBanner({
   image = "/images/gallery/peresmian-allure.jpg"
 }: PageBannerProps) {
   return (
-    <section className="relative w-full pt-28 pb-14 lg:pt-36 lg:pb-20 overflow-hidden bg-[#0B3B66] text-white">
+    <section className="relative w-full pt-28 pb-14 lg:pt-36 lg:pb-20 overflow-hidden bg-[#0B3B66] text-white border-b-[4px] border-[#960E23]">
       <img
         src={image}
         alt=""
@@ -27,7 +27,7 @@ export function PageBanner({
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(120deg, rgba(11, 59, 102, 0.92) 0%, rgba(84, 21, 54, 0.86) 54%, rgba(150, 14, 35, 0.90) 100%)"
+            "linear-gradient(135deg, rgba(7, 38, 69, 0.94) 0%, rgba(11, 59, 102, 0.86) 100%)"
         }}
       />
       <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8">

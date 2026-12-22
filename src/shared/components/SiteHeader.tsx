@@ -45,6 +45,7 @@ export function SiteHeader() {
   const [openMobileGroups, setOpenMobileGroups] = useState<Record<string, boolean>>({});
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const langMenuRef = useRef<HTMLDivElement | null>(null);
 
   const isTransparentTop = pathname === "/" && !scrolled;
 
@@ -71,8 +72,20 @@ export function SiteHeader() {
         setLangOpen(false);
       }
     };
+    const onPointerDown = (event: PointerEvent) => {
+      if (
+        langMenuRef.current &&
+        !langMenuRef.current.contains(event.target as Node)
+      ) {
+        setLangOpen(false);
+      }
+    };
     document.addEventListener("keydown", onKeyDown);
-    return () => document.removeEventListener("keydown", onKeyDown);
+    document.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown);
+      document.removeEventListener("pointerdown", onPointerDown);
+    };
   }, []);
 
   const searchResults = useMemo(() => {
@@ -116,7 +129,7 @@ export function SiteHeader() {
           isTransparentTop
             ? {
                 background:
-                  "linear-gradient(180deg, rgba(11, 59, 102, 0.80) 0%, rgba(122, 14, 34, 0.36) 56%, rgba(11, 59, 102, 0) 100%)"
+                  "linear-gradient(180deg, rgba(7, 22, 38, 0.72) 0%, rgba(7, 22, 38, 0.28) 58%, rgba(7, 22, 38, 0) 100%)"
               }
             : undefined
         }
@@ -232,7 +245,7 @@ export function SiteHeader() {
               </svg>
             </button>
 
-            <div className="relative">
+            <div ref={langMenuRef} className="relative">
               <button
                 type="button"
                 onClick={() => setLangOpen((o) => !o)}
@@ -324,36 +337,36 @@ export function SiteHeader() {
           </div>
         </div>
 
-        {/* Signature Wavy Bottom Edge — Appears Smoothly ONLY in Scrolled / Solid Mode */}
+        {/* Signature Wavy Bottom Edge — Exact 3600px 3-Cycle Periodic Loop (Zero Jump/Seam) */}
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute left-0 right-0 top-[calc(100%-1px)] h-4 sm:h-5 overflow-hidden leading-none select-none transition-opacity duration-500 ${
+          className={`footer-wave-stage pointer-events-none absolute left-0 right-0 top-[calc(100%-1px)] h-4 sm:h-5 overflow-hidden leading-none select-none transition-opacity duration-500 ${
             isTransparentTop ? "opacity-0" : "opacity-100"
           }`}
-          style={{ filter: "drop-shadow(0 4px 8px rgba(150, 14, 35, 0.10))" }}
+          style={{ filter: "drop-shadow(0 4px 8px rgba(11, 59, 102, 0.08))" }}
         >
           {/* Subtle Nirwana Crimson accent wave trailing underneath */}
           <svg
-            className="footer-wave-mid absolute top-0 left-0 w-[200%] h-full block"
-            viewBox="0 0 2400 40"
+            className="footer-wave-mid absolute top-0 left-0 h-full block"
+            viewBox="0 0 3600 40"
             preserveAspectRatio="none"
             shapeRendering="geometricPrecision"
           >
             <path
-              fill="rgba(150, 14, 35, 0.24)"
-              d="M0,0 L2400,0 L2400,22 Q2100,40 1800,22 T1200,22 T600,22 T0,22 Z"
+              fill="rgba(150, 14, 35, 0.26)"
+              d="M0,0 L3600,0 L3600,22 Q3300,38 3000,22 T2400,22 T1800,22 T1200,22 T600,22 T0,22 Z"
             />
           </svg>
           {/* Seamless solid white wave extending from header */}
           <svg
-            className="footer-wave-slow absolute top-0 left-0 w-[200%] h-full block"
-            viewBox="0 0 2400 40"
+            className="footer-wave-slow absolute top-0 left-0 h-full block"
+            viewBox="0 0 3600 40"
             preserveAspectRatio="none"
             shapeRendering="geometricPrecision"
           >
             <path
               fill="#ffffff"
-              d="M0,0 L2400,0 L2400,16 Q2100,36 1800,16 T1200,16 T600,16 T0,16 Z"
+              d="M0,0 L3600,0 L3600,16 Q3300,34 3000,16 T2400,16 T1800,16 T1200,16 T600,16 T0,16 Z"
             />
           </svg>
         </div>
@@ -521,7 +534,7 @@ export function SiteHeader() {
                 onClick={closeMobileDrawer}
                 className="w-full text-center rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white font-semibold py-3 text-sm transition-colors"
               >
-                Pendaftaran Siswa Baru
+                {lang === "EN" ? "Register New Student" : "Pendaftaran Siswa Baru"}
               </Link>
               <div className="flex flex-wrap gap-3 text-xs font-medium text-slate-600">
                 <a

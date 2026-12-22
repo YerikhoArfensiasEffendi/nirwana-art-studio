@@ -68,7 +68,7 @@ export default function PrivacyPage() {
           <div className="pt-4 border-t border-slate-200">
             <Link
               href="/registration"
-              className="inline-flex items-center gap-2 rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white px-5 py-2.5 text-sm font-semibold transition-colors"
+              className="inline-flex items-center gap-2 rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white px-5 py-2.5 text-sm font-semibold transition-colors"
             >
               ← Kembali ke Formulir Pendaftaran
             </Link>
