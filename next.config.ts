@@ -28,6 +28,7 @@ const securityHeaders = [
       scriptSrc,
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: https://i.ytimg.com",
+      "media-src 'self'",
       "font-src 'self' data:",
       "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com",
       "connect-src 'self' ws: wss:",
