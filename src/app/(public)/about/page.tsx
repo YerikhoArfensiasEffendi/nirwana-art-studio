@@ -306,12 +306,12 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Full-Width Seamless CTA Band (Logo Blue -> Crimson Red) */}
+      {/* Full-Width Seamless CTA Band (Pure Deep Royal Blue with Crisp Crimson Top Rule) */}
       <section
-        className="w-full text-white py-14"
+        className="w-full text-white py-14 border-t-[4px] border-[#960E23]"
         style={{
           background:
-            "linear-gradient(120deg, #0B3B66 0%, #5F1435 58%, #960E23 100%)"
+            "linear-gradient(135deg, #072645 0%, #0B3B66 60%, #0F477A 100%)"
         }}
       >
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">

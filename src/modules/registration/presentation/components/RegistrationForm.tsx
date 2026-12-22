@@ -113,7 +113,7 @@ export function RegistrationForm({
           <span>Pendaftaran Berhasil Diterima</span>
         </div>
         <h2 className="text-2xl font-extrabold text-slate-900">
-          Nomor Pendaftaran: <span className="text-[#0E3A5D]">{successData.registrationNo}</span>
+          Nomor Pendaftaran: <span className="text-[#0B3B66]">{successData.registrationNo}</span>
         </h2>
         <p className="text-sm text-slate-700 leading-relaxed">
           Terima kasih, <strong>{successData.fullName}</strong>. Data pendaftaran Anda untuk{" "}
@@ -126,7 +126,7 @@ export function RegistrationForm({
             href={`${SITE_CONFIG.contacts.admin1.waHref}?text=${waText}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white px-5 py-2.5 text-sm font-semibold transition-colors"
+            className="inline-flex items-center gap-2 rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white px-5 py-2.5 text-sm font-semibold transition-colors"
           >
             <span>Konfirmasi ke WA Admin 1 (Waket)</span>
             <span aria-hidden="true">↗</span>
@@ -295,7 +295,7 @@ export function RegistrationForm({
             <input
               type="checkbox"
               {...register("guardianConsent")}
-              className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0E3A5D]"
+              className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#960E23]"
             />
             <span>
               Saya selaku orang tua/wali menyetujui pendaftaran peserta ini untuk mengikuti
@@ -330,11 +330,11 @@ export function RegistrationForm({
           <input
             type="checkbox"
             {...register("consentAccepted")}
-            className="mt-1 h-4 w-4 rounded border-slate-300 text-[#0E3A5D]"
+            className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#960E23]"
           />
           <span>
             Saya menyetujui pengolahan data pendaftaran sesuai{" "}
-            <Link href="/privacy" className="font-semibold text-[#0E3A5D] underline">
+            <Link href="/privacy" className="font-semibold text-[#0B3B66] hover:text-[#960E23] underline">
               Kebijakan Privasi ({SITE_CONFIG.consentVersion})
             </Link>{" "}
             hanya untuk keperluan administrasi kelas Nirwana Art Studio Wonosobo.
@@ -348,7 +348,7 @@ export function RegistrationForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] disabled:opacity-60 text-white font-bold px-8 py-3.5 text-sm transition-colors shadow-sm"
+        className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-full bg-[#960E23] hover:bg-[#0B3B66] disabled:opacity-60 text-white font-bold px-8 py-3.5 text-sm transition-colors shadow-sm"
       >
         {isSubmitting ? "Memproses Pendaftaran..." : "Kirim Pendaftaran Sekarang →"}
       </button>

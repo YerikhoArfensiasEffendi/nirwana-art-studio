@@ -143,8 +143,8 @@ export default function SchedulePage() {
                       prefix="Rp "
                       suffix={price.formatted.includes("/ bulan") ? " / bulan" : ""}
                       formatThousands
-                      durationMs={2300}
-                      delayMs={idx * 130}
+                      durationMs={1550}
+                      delayMs={idx * 100}
                     />
                   </p>
                 </div>

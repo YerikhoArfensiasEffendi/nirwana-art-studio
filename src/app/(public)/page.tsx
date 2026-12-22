@@ -87,23 +87,24 @@ export default function HomePage() {
         videos={gallery.videos}
       />
 
-      {/* 4. Two-Column Full-Bleed Highlight Banners (Logo Blue & Logo Crimson) */}
+      {/* 4. Two-Column Full-Bleed Highlight Banners (Pure Royal Blue & Pure Crimson Split — Logo Duality) */}
       <section aria-label="Sorotan Cepat" className="w-full grid grid-cols-1 md:grid-cols-2">
         <Link
           href="/about"
+          data-reveal="left"
           className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#0B3B66]"
         >
           <img
             src="/images/gallery/peresmian-allure.jpg"
             alt="Legalitas dan Profil Nirwana Art Studio Wonosobo"
             loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(to top, rgba(11, 59, 102, 0.93) 0%, rgba(18, 78, 130, 0.52) 58%, rgba(11, 59, 102, 0.16) 100%)"
+                "linear-gradient(to top, rgba(7, 38, 69, 0.92) 0%, rgba(11, 59, 102, 0.48) 58%, rgba(11, 59, 102, 0.12) 100%)"
             }}
           />
           <div className="relative z-10 text-white max-w-md">
@@ -121,19 +122,20 @@ export default function HomePage() {
 
         <Link
           href="/registration"
-          className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#960E23]"
+          data-reveal="right"
+          className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#8D0E22]"
         >
           <img
             src="/images/sanggar/poster-pendaftaran.jpeg"
             alt="Pendaftaran Siswa Baru Nirwana Art Studio Wonosobo"
             loading="lazy"
-            className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
+            className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-700 ease-out group-hover:scale-105"
           />
           <div
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(to top, rgba(150, 14, 35, 0.93) 0%, rgba(179, 20, 46, 0.54) 58%, rgba(118, 9, 26, 0.18) 100%)"
+                "linear-gradient(to top, rgba(112, 9, 26, 0.93) 0%, rgba(150, 14, 35, 0.50) 58%, rgba(112, 9, 26, 0.14) 100%)"
             }}
           />
           <div className="relative z-10 text-white max-w-md">
@@ -162,12 +164,12 @@ export default function HomePage() {
         cards={SPOTLIGHT_CARDS}
       />
 
-      {/* 6. Cultural Preservation & Synergy Banner (Logo Blue -> Crimson Red) */}
+      {/* 6. Cultural Preservation & Synergy Banner (Pure Deep Royal Blue with Crisp Crimson Top Rule) */}
       <section
-        className="w-full text-white py-16 lg:py-20"
+        className="w-full text-white py-16 lg:py-20 border-t-[4px] border-[#960E23]"
         style={{
           background:
-            "linear-gradient(120deg, #0B3B66 0%, #15457A 36%, #6F1333 74%, #960E23 100%)"
+            "linear-gradient(135deg, #072645 0%, #0B3B66 56%, #0F477A 100%)"
         }}
       >
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
@@ -209,23 +211,25 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-6 grid grid-cols-2 gap-4">
-            <div className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg">
+            <div data-reveal="asset" className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg">
               <img
                 src="/images/gallery/instruktur-1.jpg"
                 alt="Instruktur Nirwana Art Studio Wonosobo"
                 loading="lazy"
+                data-parallax="10"
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg">
+            <div data-reveal="asset" className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg">
               <img
                 src="/images/gallery/kolaborasi.jpg"
                 alt="Kolaborasi seni budaya lintas daerah"
                 loading="lazy"
+                data-parallax="10"
                 className="w-full h-full object-cover"
               />
             </div>
-            <div className="col-span-2 pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div data-reveal="true" className="col-span-2 pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <p className="text-xs font-bold uppercase tracking-wider text-[#F5C542]">
                   Training Center Resmi

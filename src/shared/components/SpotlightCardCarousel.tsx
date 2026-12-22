@@ -77,6 +77,7 @@ export function SpotlightCardCarousel({
               src={backdropImage}
               alt={backdropAlt}
               loading="lazy"
+              data-parallax="14"
               className="w-full h-full object-cover object-center"
             />
           </div>
@@ -100,17 +101,9 @@ export function SpotlightCardCarousel({
                     onClick={() => setActiveIndex(index)}
                     className={`relative shrink-0 w-[288px] h-[348px] rounded-lg p-8 shadow-lg border transition-colors duration-300 flex flex-col justify-between group cursor-pointer ${
                       isActive
-                        ? "text-white border-[#960E23]"
+                        ? "bg-[#0B3B66] text-white border-[#0B3B66] border-t-[4px] border-t-[#960E23]"
                         : "bg-white text-slate-900 border-slate-100 hover:bg-[#0B3B66] hover:text-white hover:border-[#0B3B66]"
                     }`}
-                    style={
-                      isActive
-                        ? {
-                            background:
-                              "linear-gradient(145deg, #0B3B66 0%, #5F1435 60%, #960E23 100%)"
-                          }
-                        : undefined
-                    }
                   >
                     <div>
                       <h3 className="text-xl font-bold leading-snug">{card.title}</h3>

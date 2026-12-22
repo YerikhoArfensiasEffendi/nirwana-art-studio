@@ -192,10 +192,7 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
             data-no-scroll-reveal="true"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            className="relative w-full h-[460px] sm:h-[540px] lg:h-[620px] overflow-hidden"
-            style={{
-              background: "linear-gradient(125deg, #0B3B66 0%, #631334 60%, #960E23 100%)"
-            }}
+            className="relative w-full h-[460px] sm:h-[540px] lg:h-[620px] overflow-hidden bg-[#072645]"
           >
             {photos.map((photo, idx) => {
               const isCurrent = idx === photoIndex;
@@ -237,7 +234,7 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
                     className="absolute inset-0 z-20 pointer-events-none"
                     style={{
                       background:
-                        "linear-gradient(to top, rgba(11, 59, 102, 0.90) 0%, rgba(150, 14, 35, 0.34) 36%, rgba(11, 59, 102, 0.04) 68%, transparent 100%)"
+                        "linear-gradient(to top, rgba(7, 26, 46, 0.90) 0%, rgba(7, 26, 46, 0.28) 36%, rgba(7, 26, 46, 0.04) 68%, transparent 100%)"
                     }}
                   />
 

@@ -35,8 +35,8 @@ export function MetricsCounterStrip({ metrics }: MetricsCounterStripProps) {
                     target={target}
                     suffix={suffix}
                     suffixClassName="text-[#960E23] group-hover:text-[#0B3B66] transition-colors duration-300"
-                    durationMs={2300}
-                    delayMs={idx * 140}
+                    durationMs={1550}
+                    delayMs={idx * 110}
                   />
                 </p>
                 <p className="mt-3 text-sm sm:text-base font-bold text-slate-900 leading-snug transition-colors duration-300 group-hover:text-[#0B3B66]">

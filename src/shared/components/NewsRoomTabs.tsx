@@ -164,7 +164,7 @@ export function NewsRoomTabs({
                     className="absolute inset-0"
                     style={{
                       background:
-                        "linear-gradient(to top, rgba(11, 59, 102, 0.93) 0%, rgba(138, 14, 34, 0.45) 55%, rgba(11, 59, 102, 0.10) 100%)"
+                        "linear-gradient(to top, rgba(7, 26, 46, 0.92) 0%, rgba(11, 59, 102, 0.36) 54%, rgba(7, 26, 46, 0.08) 100%)"
                     }}
                   />
                   <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white">

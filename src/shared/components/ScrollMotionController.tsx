@@ -3,7 +3,10 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
+type MotionTier = "light" | "text" | "action" | "asset";
+
 const MAIN_REVEAL_SELECTOR = [
+  "main section nav[aria-label='Breadcrumb']",
   "main section h1",
   "main section h2",
   "main section h3",
@@ -12,7 +15,6 @@ const MAIN_REVEAL_SELECTOR = [
   "main section li",
   "main section blockquote",
   "main section figcaption",
-  "main section nav[aria-label='Breadcrumb']",
   "main section a.rounded-full",
   "main section button.rounded-full:not([role='tab'])",
   "main section button[type='submit']",
@@ -39,41 +41,157 @@ const INLINE_ANCESTOR_SELECTOR = "p, li, h1, h2, h3, h4, nav";
 const TEXT_CHILD_TAGS = new Set(["H1", "H2", "H3", "H4", "P", "LI", "BLOCKQUOTE", "FIGCAPTION"]);
 const INTERACTIVE_CHILD_TAGS = new Set(["A", "BUTTON"]);
 
+function classifyMotionTier(el: HTMLElement): MotionTier {
+  const explicit = el.dataset.reveal;
+  if (explicit === "asset" || explicit === "left" || explicit === "right") {
+    return "asset";
+  }
+
+  const tag = el.tagName;
+  if (tag === "ARTICLE" || tag === "FIGURE" || tag === "TABLE" || tag === "FORM") {
+    return "asset";
+  }
+  if (el.matches("dl > div")) {
+    return "asset";
+  }
+  if (
+    tag === "NAV" ||
+    (tag === "P" &&
+      (el.className.includes("uppercase") || el.className.includes("tracking-[0.")))
+  ) {
+    return "light";
+  }
+  if (
+    tag === "BUTTON" ||
+    tag === "A" ||
+    el.getAttribute("role") === "tablist"
+  ) {
+    return "action";
+  }
+  if (el.querySelector("img, video, iframe")) {
+    return "asset";
+  }
+  return "text";
+}
+
+function getTierDurationMs(tier: MotionTier): number {
+  switch (tier) {
+    case "light":
+      return 580;
+    case "action":
+      return 700;
+    case "asset":
+      return 920;
+    default:
+      return 780;
+  }
+}
+
+function getReadingOrderPriority(el: HTMLElement): number {
+  const tier = classifyMotionTier(el);
+  if (tier === "light") return 0;
+  if (el.tagName === "H1" || el.tagName === "H2") return 1;
+  if (el.tagName === "P" || el.tagName === "H3" || el.tagName === "H4") return 2;
+  if (tier === "action") return 3;
+  return 4;
+}
+
 export function ScrollMotionController() {
   const pathname = usePathname();
   const progressBarRef = useRef<HTMLDivElement | null>(null);
 
-  // Subtle top scroll progress bar
+  // 1. Hooke's Law Spring-Damper Scroll Progress Bar + Gentle Inertial Parallax on [data-parallax]
   useEffect(() => {
     const bar = progressBarRef.current;
     if (!bar) return;
 
-    let ticking = false;
-    const updateProgress = () => {
-      ticking = false;
-      const docHeight =
-        document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
-      bar.style.transform = `scaleX(${ratio})`;
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    let currentRatio = 0;
+    let velocity = 0;
+    let targetRatio = 0;
+    let rafId = 0;
+
+    const parallaxNodes = prefersReducedMotion
+      ? []
+      : Array.from(document.querySelectorAll<HTMLElement>("[data-parallax]")).map((el) => ({
+          el,
+          strength: Number(el.dataset.parallax) || 14,
+          currentY: 0
+        }));
+
+    const computeTargetRatio = () => {
+      const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+      targetRatio =
+        docHeight > 0 ? Math.min(1, Math.max(0, window.scrollY / docHeight)) : 0;
     };
 
-    const onScroll = () => {
-      if (!ticking) {
-        ticking = true;
-        window.requestAnimationFrame(updateProgress);
+    const tickPhysics = () => {
+      rafId = 0;
+      computeTargetRatio();
+
+      let needsNextFrame = false;
+
+      if (prefersReducedMotion) {
+        currentRatio = targetRatio;
+        bar.style.transform = `scaleX(${currentRatio})`;
+      } else {
+        // Spring-damper integration (stiffness = 0.16, damping = 0.76)
+        const force = (targetRatio - currentRatio) * 0.16;
+        velocity = (velocity + force) * 0.76;
+        currentRatio += velocity;
+
+        if (Math.abs(targetRatio - currentRatio) > 0.0004 || Math.abs(velocity) > 0.0004) {
+          needsNextFrame = true;
+        } else {
+          currentRatio = targetRatio;
+          velocity = 0;
+        }
+        bar.style.transform = `scaleX(${Math.min(1, Math.max(0, currentRatio))})`;
+
+        // Subtle GPU micro-parallax for showcase assets in viewport
+        const vh = window.innerHeight || 900;
+        for (const item of parallaxNodes) {
+          const rect = item.el.getBoundingClientRect();
+          if (rect.bottom < -120 || rect.top > vh + 120) continue;
+          const centerOffset = (rect.top + rect.height * 0.5 - vh * 0.5) / vh;
+          const targetY = Math.max(-item.strength, Math.min(item.strength, centerOffset * item.strength * -1.4));
+          item.currentY += (targetY - item.currentY) * 0.12;
+          if (Math.abs(targetY - item.currentY) > 0.08) {
+            needsNextFrame = true;
+          }
+          item.el.style.transform = `translate3d(0, ${item.currentY.toFixed(2)}px, 0) scale(1.06)`;
+        }
+      }
+
+      if (needsNextFrame) {
+        rafId = window.requestAnimationFrame(tickPhysics);
       }
     };
 
-    updateProgress();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
+    const wakePhysics = () => {
+      if (!rafId) {
+        rafId = window.requestAnimationFrame(tickPhysics);
+      }
+    };
+
+    wakePhysics();
+    window.addEventListener("scroll", wakePhysics, { passive: true });
+    window.addEventListener("resize", wakePhysics, { passive: true });
+
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      window.removeEventListener("scroll", wakePhysics);
+      window.removeEventListener("resize", wakePhysics);
+      if (rafId) window.cancelAnimationFrame(rafId);
+      for (const item of parallaxNodes) {
+        item.el.style.transform = "";
+      }
     };
   }, [pathname]);
 
-  // Editorial smooth fade-up reveal on scroll (uses data-scroll-reveal so React className hydration never conflicts)
+  // 2. Logical Reading-Order Sequential Reveal with Mass-Tiered Spring Physics
   useEffect(() => {
     const prefersReducedMotion =
       typeof window !== "undefined" &&
@@ -88,24 +206,45 @@ export function ScrollMotionController() {
     let splashFallbackTimer = 0;
     const settleTimers: number[] = [];
     let onSplashExit: (() => void) | null = null;
-    let onBottomFallback: (() => void) | null = null;
+    let onScrollSafety: (() => void) | null = null;
 
     const revealElement = (el: HTMLElement, delayMs: number) => {
       if (el.dataset.scrollReveal === "visible" || el.dataset.scrollReveal === "settled") return;
+
+      const tier = (el.dataset.motionTier as MotionTier | undefined) ?? classifyMotionTier(el);
+      el.dataset.motionTier = tier;
       el.style.transitionDelay = `${delayMs}ms`;
       el.dataset.scrollReveal = "visible";
 
-      // Once the 2300ms reveal finishes, mark "settled" so buttons/cards immediately regain snappy 280ms hover transitions
+      const durationMs = getTierDurationMs(tier);
       const settleId = window.setTimeout(() => {
         if (el.dataset.scrollReveal === "visible") {
           el.dataset.scrollReveal = "settled";
           el.style.transitionDelay = "";
         }
-      }, 2350 + delayMs);
+      }, durationMs + delayMs + 60);
       settleTimers.push(settleId);
     };
 
-    // Wait until initial hydration settles (covered seamlessly by SplashScreen on initial load)
+    // Sort a batch strictly in natural human reading order (top->bottom row bands, then semantic role, then left->right)
+    const revealOrderedBatch = (elements: HTMLElement[], stepMs: number, maxDelayMs: number) => {
+      const sorted = [...elements].sort((a, b) => {
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        // Same horizontal band (within 32px): prioritize semantic role, then left-to-right
+        if (Math.abs(ra.top - rb.top) <= 32) {
+          const prioDiff = getReadingOrderPriority(a) - getReadingOrderPriority(b);
+          if (prioDiff !== 0) return prioDiff;
+          return ra.left - rb.left;
+        }
+        return ra.top - rb.top;
+      });
+
+      sorted.forEach((el, idx) => {
+        revealElement(el, Math.min(idx * stepMs, maxDelayMs));
+      });
+    };
+
     const runInit = () => {
       const filterEligible = (elements: HTMLElement[]): HTMLElement[] =>
         elements.filter((el) => {
@@ -113,7 +252,6 @@ export function ScrollMotionController() {
           if (el.closest("[aria-label='Sorotan Utama Nirwana Art Studio Wonosobo']")) return false;
           if (el.closest("[data-no-scroll-reveal='true']")) return false;
           if (el.closest("dialog")) return false;
-          // Check ONLY ancestors (parentElement.closest) so elements that carry data-reveal themselves are never skipped
           if (
             TEXT_CHILD_TAGS.has(el.tagName) &&
             el.parentElement?.closest(CONTAINER_ANCESTOR_SELECTOR)
@@ -144,26 +282,19 @@ export function ScrollMotionController() {
       const pendingMainEls = new Set<HTMLElement>();
       const pendingFooterEls = new Set<HTMLElement>();
 
-      mainCandidates.forEach((el) => {
+      const prepare = (el: HTMLElement, targetSet: Set<HTMLElement>, initialThreshold: number) => {
+        el.dataset.motionTier = classifyMotionTier(el);
         el.dataset.scrollReveal = "hidden";
         const rect = el.getBoundingClientRect();
-        // Only reveal immediately if already well inside the visible viewport on load
-        if (rect.top < viewportH * 0.78 && rect.bottom > 0) {
+        if (rect.top < viewportH * initialThreshold && rect.bottom > 0) {
           initialEls.push(el);
         } else {
-          pendingMainEls.add(el);
+          targetSet.add(el);
         }
-      });
+      };
 
-      footerCandidates.forEach((el) => {
-        el.dataset.scrollReveal = "hidden";
-        const rect = el.getBoundingClientRect();
-        if (rect.top < viewportH * 0.88 && rect.bottom > 0) {
-          initialEls.push(el);
-        } else {
-          pendingFooterEls.add(el);
-        }
-      });
+      mainCandidates.forEach((el) => prepare(el, pendingMainEls, 0.88));
+      footerCandidates.forEach((el) => prepare(el, pendingFooterEls, 0.94));
 
       const revealInitial = () => {
         if (splashFallbackTimer) {
@@ -171,99 +302,102 @@ export function ScrollMotionController() {
           splashFallbackTimer = 0;
         }
         rafRevealId = window.requestAnimationFrame(() => {
-          initialEls.forEach((el, idx) => {
-            revealElement(el, Math.min(idx * 110, 440));
-          });
+          revealOrderedBatch(initialEls, 75, 480);
         });
       };
 
-      // If SplashScreen is still active, wait until blur begins clearing so user sees the 2300ms glide
       if (document.documentElement.dataset.splashActive === "true") {
-        onSplashExit = () => {
-          revealInitial();
-        };
+        onSplashExit = () => revealInitial();
         window.addEventListener("nasw:splash-exit", onSplashExit, { once: true });
-        splashFallbackTimer = window.setTimeout(revealInitial, 3400);
+        splashFallbackTimer = window.setTimeout(revealInitial, 3200);
       } else {
         revealInitial();
       }
 
-      // Main content: trigger only AFTER element has scrolled well into the viewport (-20% bottom inset)
+      // Main observer: responsive -8% bottom inset so elements glide in naturally as you read
       mainObserver = new IntersectionObserver(
         (entries) => {
-          let batchIdx = 0;
+          const ready: HTMLElement[] = [];
           for (const entry of entries) {
             if (!entry.isIntersecting) continue;
             const target = entry.target as HTMLElement;
             if (target.dataset.scrollReveal === "hidden") {
-              revealElement(target, Math.min(batchIdx * 100, 400));
+              ready.push(target);
               pendingMainEls.delete(target);
-              batchIdx++;
             }
             mainObserver?.unobserve(target);
           }
-        },
-        {
-          threshold: 0.08,
-          rootMargin: "0px 0px -20% 0px"
-        }
-      );
-
-      pendingMainEls.forEach((el) => {
-        mainObserver?.observe(el);
-      });
-
-      // Footer content: gentle -6% bottom inset so bottom-of-page text always reveals cleanly
-      footerObserver = new IntersectionObserver(
-        (entries) => {
-          let batchIdx = 0;
-          for (const entry of entries) {
-            if (!entry.isIntersecting) continue;
-            const target = entry.target as HTMLElement;
-            if (target.dataset.scrollReveal === "hidden") {
-              revealElement(target, Math.min(batchIdx * 80, 360));
-              pendingFooterEls.delete(target);
-              batchIdx++;
-            }
-            footerObserver?.unobserve(target);
+          if (ready.length > 0) {
+            revealOrderedBatch(ready, 75, 450);
           }
         },
         {
           threshold: 0.05,
-          rootMargin: "0px 0px -6% 0px"
+          rootMargin: "0px 0px -8% 0px"
         }
       );
 
-      pendingFooterEls.forEach((el) => {
-        footerObserver?.observe(el);
-      });
+      pendingMainEls.forEach((el) => mainObserver?.observe(el));
 
-      // Safety fallback: when user scrolls near the very bottom of page, reveal any visible remaining elements
-      onBottomFallback = () => {
-        if (pendingMainEls.size === 0 && pendingFooterEls.size === 0) return;
-        const nearBottom =
-          window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 100;
-        if (!nearBottom) return;
-        let idx = 0;
-        const flushSet = (set: Set<HTMLElement>, obs: IntersectionObserver | null) => {
-          set.forEach((el) => {
-            const rect = el.getBoundingClientRect();
-            if (rect.top < window.innerHeight) {
-              revealElement(el, Math.min(idx * 80, 360));
-              obs?.unobserve(el);
-              set.delete(el);
-              idx++;
+      footerObserver = new IntersectionObserver(
+        (entries) => {
+          const ready: HTMLElement[] = [];
+          for (const entry of entries) {
+            if (!entry.isIntersecting) continue;
+            const target = entry.target as HTMLElement;
+            if (target.dataset.scrollReveal === "hidden") {
+              ready.push(target);
+              pendingFooterEls.delete(target);
             }
-          });
-        };
-        flushSet(pendingMainEls, mainObserver);
-        flushSet(pendingFooterEls, footerObserver);
+            footerObserver?.unobserve(target);
+          }
+          if (ready.length > 0) {
+            revealOrderedBatch(ready, 65, 390);
+          }
+        },
+        {
+          threshold: 0.03,
+          rootMargin: "0px 0px -4% 0px"
+        }
+      );
+
+      pendingFooterEls.forEach((el) => footerObserver?.observe(el));
+
+      // Scroll safety sweep: ensures no element already comfortably inside viewport stays hidden during fast wheel flicks
+      let sweepTicking = false;
+      onScrollSafety = () => {
+        if (sweepTicking || (pendingMainEls.size === 0 && pendingFooterEls.size === 0)) return;
+        sweepTicking = true;
+        window.requestAnimationFrame(() => {
+          sweepTicking = false;
+          const vh = window.innerHeight || 900;
+          const nearBottom = window.scrollY + vh >= document.documentElement.scrollHeight - 80;
+          const ready: HTMLElement[] = [];
+
+          const sweep = (set: Set<HTMLElement>, obs: IntersectionObserver | null) => {
+            set.forEach((el) => {
+              const rect = el.getBoundingClientRect();
+              if (rect.top < vh * (nearBottom ? 1.02 : 0.9) && rect.bottom > 0) {
+                ready.push(el);
+                obs?.unobserve(el);
+                set.delete(el);
+              }
+            });
+          };
+
+          sweep(pendingMainEls, mainObserver);
+          sweep(pendingFooterEls, footerObserver);
+          if (ready.length > 0) {
+            revealOrderedBatch(ready, 65, 390);
+          }
+        });
       };
-      window.addEventListener("scroll", onBottomFallback, { passive: true });
+
+      window.addEventListener("scroll", onScrollSafety, { passive: true });
     };
 
     const scheduleInit = () => {
-      initTimer = window.setTimeout(runInit, 220);
+      initTimer = window.setTimeout(runInit, 120);
     };
 
     if (document.readyState === "complete") {
@@ -275,7 +409,7 @@ export function ScrollMotionController() {
     return () => {
       window.removeEventListener("load", scheduleInit);
       if (onSplashExit) window.removeEventListener("nasw:splash-exit", onSplashExit);
-      if (onBottomFallback) window.removeEventListener("scroll", onBottomFallback);
+      if (onScrollSafety) window.removeEventListener("scroll", onScrollSafety);
       if (initTimer) window.clearTimeout(initTimer);
       if (splashFallbackTimer) window.clearTimeout(splashFallbackTimer);
       settleTimers.forEach((id) => window.clearTimeout(id));
@@ -292,8 +426,11 @@ export function ScrollMotionController() {
     >
       <div
         ref={progressBarRef}
-        className="h-full w-full origin-left bg-gradient-to-r from-[#0E3A5D] via-[#D4AF37] to-[#8B0000]"
-        style={{ transform: "scaleX(0)" }}
+        className="h-full w-full origin-left"
+        style={{
+          transform: "scaleX(0)",
+          background: "linear-gradient(90deg, #0B3B66 0%, #D4AF37 52%, #960E23 100%)"
+        }}
       />
     </div>
   );

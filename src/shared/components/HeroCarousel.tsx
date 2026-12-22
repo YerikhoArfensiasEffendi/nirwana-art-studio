@@ -60,30 +60,39 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                 isActive ? "hero-ken-burns" : ""
               }`}
             />
-            {/* Subtle Logo Blue-Crimson top/bottom vignette so header & pagination stay legible while visual stays clean */}
+            {/* Clean neutral cinema vignette so photography colors stay authentic while header & pagination stay legible */}
             <div
               className="absolute inset-0 pointer-events-none"
               style={{
                 background:
-                  "linear-gradient(to bottom, rgba(11, 59, 102, 0.44) 0%, rgba(11, 59, 102, 0.04) 28%, rgba(150, 14, 35, 0.04) 70%, rgba(110, 12, 32, 0.62) 100%)"
+                  "linear-gradient(to bottom, rgba(7, 18, 32, 0.42) 0%, rgba(7, 18, 32, 0.04) 26%, rgba(7, 18, 32, 0.04) 72%, rgba(7, 18, 32, 0.68) 100%)"
               }}
             />
           </div>
         );
       })}
 
-      {/* Bottom 5-tab Progress Pagination Bar (Logo Royal Blue -> Crimson tint) */}
+      {/* Bottom 5-tab Progress Pagination Bar (Clean Charcoal-Navy Scrim — Zero Color Wash) */}
       <div
         className="absolute bottom-0 left-0 right-0 z-20 pt-8 pb-5"
         style={{
           background:
-            "linear-gradient(to top, rgba(11, 59, 102, 0.90) 0%, rgba(118, 12, 32, 0.48) 58%, rgba(11, 59, 102, 0) 100%)"
+            "linear-gradient(to top, rgba(7, 18, 32, 0.88) 0%, rgba(7, 18, 32, 0.42) 56%, rgba(7, 18, 32, 0) 100%)"
         }}
       >
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
           <div
             role="tablist"
             aria-label="Slide hero"
+            onKeyDown={(e) => {
+              if (e.key === "ArrowRight") {
+                e.preventDefault();
+                goToSlide(activeIndex + 1);
+              } else if (e.key === "ArrowLeft") {
+                e.preventDefault();
+                goToSlide(activeIndex - 1);
+              }
+            }}
             className="flex items-stretch gap-3 sm:gap-5 overflow-x-auto"
           >
             {slides.map((slide, idx) => {

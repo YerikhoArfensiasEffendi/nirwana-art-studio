@@ -22,7 +22,7 @@ export function SiteFooter() {
           />
         </svg>
 
-        {/* Middle wave — vibrant Nirwana Logo Crimson Red */}
+        {/* Middle wave — crisp separated Nirwana Logo Crimson Red (zero purple blending) */}
         <svg
           className="footer-wave-mid absolute bottom-[2px] left-0 h-full block"
           viewBox="0 0 3600 120"
@@ -30,7 +30,8 @@ export function SiteFooter() {
           shapeRendering="geometricPrecision"
         >
           <path
-            fill="rgba(166, 16, 40, 0.72)"
+            fill="#960E23"
+            fillOpacity="0.82"
             d="M0,66 Q300,102 600,66 T1200,66 T1800,66 T2400,66 T3000,66 T3600,66 L3600,120 L0,120 Z"
           />
         </svg>
@@ -52,12 +53,12 @@ export function SiteFooter() {
         <div className="absolute bottom-0 inset-x-0 h-[4px] bg-[#0B3B66]" />
       </div>
 
-      {/* Original Nirwana Editorial Statement-First Wavy Footer (Logo Royal Blue -> Crimson Red) */}
+      {/* Pure Deep Royal Blue Footer Body (Crimson Red sits cleanly on the wave & highlights — zero muddy purple) */}
       <div
         className="relative w-full"
         style={{
           background:
-            "linear-gradient(180deg, #0B3B66 0%, #153967 28%, #631334 68%, #960E23 100%)"
+            "linear-gradient(180deg, #0B3B66 0%, #093055 58%, #072442 100%)"
         }}
       >
         <div className="w-full px-6 sm:px-10 lg:px-14 xl:px-16 pt-10 pb-12 space-y-12">

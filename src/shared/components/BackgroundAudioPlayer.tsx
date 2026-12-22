@@ -334,17 +334,9 @@ export function BackgroundAudioPlayer() {
           title={isOn ? "Matikan Musik Latar" : "Nyalakan Musik Latar"}
           className={`group inline-flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-xs font-bold border shadow-[0_10px_28px_rgba(11,59,102,0.28)] backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
             isOn
-              ? "border-[#F5C542]/60 text-white"
+              ? "bg-[#960E23] hover:bg-[#0B3B66] border-[#F5C542]/65 text-white"
               : "bg-white/95 border-slate-300 text-slate-700 hover:border-[#960E23] hover:text-[#960E23]"
           }`}
-          style={
-            isOn
-              ? {
-                  background:
-                    "linear-gradient(135deg, rgba(11, 59, 102, 0.94) 0%, rgba(150, 14, 35, 0.94) 100%)"
-                }
-              : undefined
-          }
         >
           <span className="inline-flex items-center gap-1.5" aria-hidden="true">
             {isOn ? (
