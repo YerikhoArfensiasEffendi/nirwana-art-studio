@@ -264,7 +264,6 @@ export function SiteFooter() {
                 <li><Link href="/schedule" className="hover:text-[#F5C542] transition-colors">Jadwal &amp; Biaya</Link></li>
                 <li><Link href="/gallery" className="hover:text-[#F5C542] transition-colors">Galeri Video</Link></li>
                 <li><Link href="/events" className="hover:text-[#F5C542] transition-colors">Agenda &amp; Prestasi</Link></li>
-                <li><Link href="/admin" className="hover:text-[#F5C542] transition-colors">Dashboard Admin</Link></li>
                 <li><Link href="/privacy" className="hover:text-[#F5C542] transition-colors">Kebijakan Privasi</Link></li>
               </ul>
             </div>
@@ -273,15 +272,24 @@ export function SiteFooter() {
           {/* Bottom Minimal Signature */}
           <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
             <p>© 2026 {SITE_CONFIG.name}. All Rights Reserved.</p>
-            <a
-              data-reveal="true"
-              href={SITE_CONFIG.socials.officialNews}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#F5C542] transition-colors"
-            >
-              Liputan Resmi Pemkab Wonosobo (Pesona FM) ↗
-            </a>
+            <div className="flex flex-wrap items-center gap-4">
+              <a
+                data-reveal="true"
+                href={SITE_CONFIG.socials.officialNews}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#F5C542] transition-colors"
+              >
+                Liputan Resmi Pemkab Wonosobo (Pesona FM) ↗
+              </a>
+              <span aria-hidden="true" className="text-white/20">•</span>
+              <Link
+                href="/admin/login"
+                className="text-slate-400/80 hover:text-[#F5C542] transition-colors"
+              >
+                Portal Admin
+              </Link>
+            </div>
           </div>
         </div>
       </div>

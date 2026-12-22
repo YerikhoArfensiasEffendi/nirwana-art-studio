@@ -145,16 +145,6 @@ export const SITE_CONFIG = {
         { label: "Video Resmi YouTube", href: "/gallery#video" },
         { label: "Poster & Dokumentasi Kegiatan", href: "/gallery#foto" }
       ]
-    },
-    {
-      label: "Admin",
-      labelEn: "Admin",
-      href: "/admin",
-      children: [
-        { label: "Tabel Pembayaran & Beasiswa", href: "/admin#pembayaran" },
-        { label: "Kartu Identitas Siswa per Kelas", href: "/admin#kartu-kelas" },
-        { label: "Input Siswa Baru", href: "/admin?action=new" }
-      ]
     }
   ] as readonly NavItem[]
 } as const;

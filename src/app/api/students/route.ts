@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAdminSession } from "@/infrastructure/security/admin-auth";
 import {
   createStudentUseCase,
   listStudentsUseCase
@@ -9,6 +10,14 @@ import { studentInputSchema } from "@/modules/students/presentation/schemas/stud
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Akses ditolak. Login admin diperlukan." },
+      { status: 401 }
+    );
+  }
+
   try {
     const repository = createStudentRepository();
     const data = await listStudentsUseCase(repository);
@@ -23,6 +32,14 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  const session = await getAdminSession();
+  if (!session) {
+    return NextResponse.json(
+      { error: "Akses ditolak. Login admin diperlukan." },
+      { status: 401 }
+    );
+  }
+
   try {
     const rawBody = (await request.json()) as unknown;
     const parsed = studentInputSchema.safeParse(rawBody);
