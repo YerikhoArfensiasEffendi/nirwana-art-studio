@@ -272,24 +272,15 @@ export function SiteFooter() {
           {/* Bottom Minimal Signature */}
           <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
             <p>© 2026 {SITE_CONFIG.name}. All Rights Reserved.</p>
-            <div className="flex flex-wrap items-center gap-4">
-              <a
-                data-reveal="true"
-                href={SITE_CONFIG.socials.officialNews}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="hover:text-[#F5C542] transition-colors"
-              >
-                Liputan Resmi Pemkab Wonosobo (Pesona FM) ↗
-              </a>
-              <span aria-hidden="true" className="text-white/20">•</span>
-              <Link
-                href="/admin/login"
-                className="text-slate-400/80 hover:text-[#F5C542] transition-colors"
-              >
-                Portal Admin
-              </Link>
-            </div>
+            <a
+              data-reveal="true"
+              href={SITE_CONFIG.socials.officialNews}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="hover:text-[#F5C542] transition-colors"
+            >
+              Liputan Resmi Pemkab Wonosobo (Pesona FM) ↗
+            </a>
           </div>
         </div>
       </div>

@@ -1,6 +1,8 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import { SITE_CONFIG } from "@/config/site";
 import type { DanceProgram } from "@/modules/programs";
 import {
   calculateStudentBilling,
@@ -15,57 +17,31 @@ import { StudentFormModal } from "@/modules/students/presentation/components/Stu
 const STORAGE_KEY = "nasw_admin_students_v1";
 
 interface AdminDashboardClientProps {
+  readonly username: string;
   readonly initialStudents: readonly StudentRecord[];
   readonly programs: readonly DanceProgram[];
 }
 
-type ActiveView = "table" | "cards";
+type NavSection = "dashboard" | "students" | "cards" | "scholarship" | "unpaid";
 type PaymentFilter = "ALL" | PaymentStatus;
 type ScholarshipFilter = "ALL" | "SCHOLARSHIP" | "REGULAR";
 
-const CLASS_ACCENT_STYLES: Record<string, { bar: string; badge: string; softBg: string }> = {
-  "kelas-ngrayung": {
-    bar: "bg-[#0E3A5D]",
-    badge: "text-[#0E3A5D] bg-[#0E3A5D]/10",
-    softBg: "bg-[#0E3A5D]"
-  },
-  "kelas-tawing": {
-    bar: "bg-[#8B0000]",
-    badge: "text-[#8B0000] bg-[#8B0000]/10",
-    softBg: "bg-[#8B0000]"
-  },
-  "kelas-sindhet": {
-    bar: "bg-[#B5891B]",
-    badge: "text-[#8A650E] bg-[#D4AF37]/20",
-    softBg: "bg-[#B5891B]"
-  },
-  "kelas-lumaksono": {
-    bar: "bg-[#155E75]",
-    badge: "text-[#155E75] bg-[#155E75]/10",
-    softBg: "bg-[#155E75]"
-  },
-  "kelas-nikelwarti": {
-    bar: "bg-[#0B2D4A]",
-    badge: "text-[#0B2D4A] bg-[#0B2D4A]/10",
-    softBg: "bg-[#0B2D4A]"
-  },
-  "kelas-privat-tari": {
-    bar: "bg-[#6D28D9]",
-    badge: "text-[#6D28D9] bg-[#6D28D9]/10",
-    softBg: "bg-[#6D28D9]"
-  }
+const CLASS_DOT_COLORS: Record<string, string> = {
+  "kelas-ngrayung": "bg-[#0E3A5D]",
+  "kelas-tawing": "bg-[#8B0000]",
+  "kelas-sindhet": "bg-[#C5961C]",
+  "kelas-lumaksono": "bg-[#155E75]",
+  "kelas-nikelwarti": "bg-[#1E2638]",
+  "kelas-privat-tari": "bg-[#5B21B6]"
 };
 
 function formatDateId(isoDate: string): string {
   const parts = isoDate.split("-");
   if (parts.length !== 3) return isoDate;
-  const year = Number(parts[0]);
-  const month = Number(parts[1]) - 1;
-  const day = Number(parts[2]);
-  const dt = new Date(year, month, day);
+  const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   if (Number.isNaN(dt.getTime())) return isoDate;
   return new Intl.DateTimeFormat("id-ID", {
-    day: "numeric",
+    day: "2-digit",
     month: "short",
     year: "numeric"
   }).format(dt);
@@ -83,26 +59,14 @@ function toWaHref(phone: string): string {
   return `https://wa.me/${digits.startsWith("0") ? `62${digits.slice(1)}` : digits}`;
 }
 
-function getPaymentBadge(status: PaymentStatus): {
-  label: string;
-  className: string;
-} {
+function getPaymentBadge(status: PaymentStatus): { label: string; className: string } {
   if (status === "PAID") {
-    return {
-      label: "Sudah Lunas",
-      className: "bg-emerald-50 text-emerald-700 border-emerald-200"
-    };
+    return { label: "Lunas", className: "bg-emerald-50 text-emerald-700 border-emerald-200" };
   }
   if (status === "PARTIAL") {
-    return {
-      label: "Cicilan / Sebagian",
-      className: "bg-amber-50 text-amber-800 border-amber-200"
-    };
+    return { label: "Cicilan", className: "bg-amber-50 text-amber-800 border-amber-200" };
   }
-  return {
-    label: "Belum Bayar",
-    className: "bg-red-50 text-red-700 border-red-200"
-  };
+  return { label: "Belum Bayar", className: "bg-red-50 text-red-700 border-red-200" };
 }
 
 function studentToPayload(student: StudentRecord, nextStatus?: PaymentStatus): StudentInputPayload {
@@ -134,11 +98,21 @@ function studentToPayload(student: StudentRecord, nextStatus?: PaymentStatus): S
 }
 
 export function AdminDashboardClient({
+  username,
   initialStudents,
   programs
 }: AdminDashboardClientProps) {
+  const router = useRouter();
   const [students, setStudents] = useState<StudentRecord[]>([...initialStudents]);
-  const [activeView, setActiveView] = useState<ActiveView>("table");
+  const [activeNav, setActiveNav] = useState<NavSection>("dashboard");
+  const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
+    initialStudents[0]?.id ?? null
+  );
+  const [showWelcomeBanner, setShowWelcomeBanner] = useState(true);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
+
   const [searchQuery, setSearchQuery] = useState("");
   const [classFilter, setClassFilter] = useState<string>("ALL");
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("ALL");
@@ -157,30 +131,19 @@ export function AdminDashboardClient({
     return map;
   }, [programs]);
 
-  // Hydrate browser backup if user previously added/edited records on ephemeral demo hosting
   useEffect(() => {
     try {
       const raw = window.localStorage.getItem(STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as unknown;
         if (Array.isArray(parsed) && parsed.length > 0) {
-          setStudents(parsed as StudentRecord[]);
+          const list = parsed as StudentRecord[];
+          setStudents(list);
+          setSelectedStudentId((curr) => curr ?? list[0]?.id ?? null);
         }
       }
     } catch {
-      // Ignore storage errors
-    }
-
-    // Handle hash / query shortcuts from navbar dropdown
-    if (typeof window !== "undefined") {
-      if (window.location.hash === "#kartu-kelas") {
-        setActiveView("cards");
-      }
-      const params = new URLSearchParams(window.location.search);
-      if (params.get("action") === "new") {
-        setEditingStudent(null);
-        setModalOpen(true);
-      }
+      // Ignore storage read failures
     }
   }, []);
 
@@ -196,14 +159,25 @@ export function AdminDashboardClient({
     setToastMessage(msg);
     window.setTimeout(() => {
       setToastMessage((curr) => (curr === msg ? null : curr));
-    }, 3600);
+    }, 3400);
   };
 
   const summary = useMemo(() => summarizeStudents(students), [students]);
 
+  const featuredStudent = useMemo(() => {
+    return students.find((s) => s.id === selectedStudentId) ?? students[0] ?? null;
+  }, [students, selectedStudentId]);
+
+  const scholarshipStudents = useMemo(
+    () => students.filter((s) => s.hasScholarship),
+    [students]
+  );
+
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return students.filter((s) => {
+      if (activeNav === "scholarship" && !s.hasScholarship) return false;
+      if (activeNav === "unpaid" && s.paymentStatus === "PAID") return false;
       if (classFilter !== "ALL" && s.classSlug !== classFilter) return false;
       if (paymentFilter !== "ALL" && s.paymentStatus !== paymentFilter) return false;
       if (scholarshipFilter === "SCHOLARSHIP" && !s.hasScholarship) return false;
@@ -219,21 +193,15 @@ export function AdminDashboardClient({
         s.phone.toLowerCase().includes(q)
       );
     });
-  }, [students, searchQuery, classFilter, paymentFilter, scholarshipFilter, programMap]);
+  }, [students, activeNav, searchQuery, classFilter, paymentFilter, scholarshipFilter, programMap]);
 
   const studentsByClass = useMemo(() => {
     return programs.map((program) => {
       const members = filteredStudents.filter((s) => s.classSlug === program.slug);
-      const totalInClass = students.filter((s) => s.classSlug === program.slug).length;
-      const paidInClass = members.filter((s) => s.paymentStatus === "PAID").length;
-      const scholarshipInClass = members.filter((s) => s.hasScholarship).length;
-      return {
-        program,
-        members,
-        totalInClass,
-        paidInClass,
-        scholarshipInClass
-      };
+      const totalAll = students.filter((s) => s.classSlug === program.slug).length;
+      const paidCount = members.filter((s) => s.paymentStatus === "PAID").length;
+      const scholarshipCount = members.filter((s) => s.hasScholarship).length;
+      return { program, members, totalAll, paidCount, scholarshipCount };
     });
   }, [programs, filteredStudents, students]);
 
@@ -242,6 +210,7 @@ export function AdminDashboardClient({
     setDefaultModalClass(preselectedClass);
     setServerError(null);
     setModalOpen(true);
+    setProfileMenuOpen(false);
   };
 
   const openEditModal = (student: StudentRecord) => {
@@ -249,6 +218,34 @@ export function AdminDashboardClient({
     setDefaultModalClass(student.classSlug);
     setServerError(null);
     setModalOpen(true);
+  };
+
+  const navigateSection = (section: NavSection, resetFilters = true) => {
+    setActiveNav(section);
+    if (resetFilters) {
+      setClassFilter("ALL");
+      setPaymentFilter("ALL");
+      setScholarshipFilter("ALL");
+    }
+    setMobileMenuOpen(false);
+  };
+
+  const jumpToClassCards = (slug: string) => {
+    setActiveNav("cards");
+    setClassFilter(slug);
+    setPaymentFilter("ALL");
+    setScholarshipFilter("ALL");
+    setMobileMenuOpen(false);
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/admin/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/admin/login");
+      router.refresh();
+    }
   };
 
   const handleSaveStudent = async (payload: StudentInputPayload) => {
@@ -262,6 +259,10 @@ export function AdminDashboardClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        if (res.status === 401) {
+          router.replace("/admin/login");
+          return;
+        }
         const data = (await res.json()) as { student?: StudentRecord; error?: string };
 
         if (res.ok && data.student) {
@@ -271,12 +272,12 @@ export function AdminDashboardClient({
             persistLocalBackup(next);
             return next;
           });
+          setSelectedStudentId(updated.id);
           setModalOpen(false);
           showToast(`Data ${updated.fullName} berhasil diperbarui.`);
           return;
         }
 
-        // Fallback update if server cold-started ephemeral storage on demo host
         if (res.status === 404) {
           const billing = calculateStudentBilling({
             includeRegistrationFee: payload.includeRegistrationFee,
@@ -310,6 +311,7 @@ export function AdminDashboardClient({
             persistLocalBackup(next);
             return next;
           });
+          setSelectedStudentId(localUpdated.id);
           setModalOpen(false);
           showToast(`Data ${localUpdated.fullName} diperbarui.`);
           return;
@@ -322,6 +324,10 @@ export function AdminDashboardClient({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
+        if (res.status === 401) {
+          router.replace("/admin/login");
+          return;
+        }
         const data = (await res.json()) as { student?: StudentRecord; error?: string };
 
         if (!res.ok || !data.student) {
@@ -335,6 +341,7 @@ export function AdminDashboardClient({
           persistLocalBackup(next);
           return next;
         });
+        setSelectedStudentId(created.id);
         setModalOpen(false);
         showToast(`${created.fullName} (${created.studentCode}) berhasil ditambahkan.`);
       }
@@ -349,7 +356,6 @@ export function AdminDashboardClient({
     const nextStatus: PaymentStatus = student.paymentStatus === "PAID" ? "UNPAID" : "PAID";
     const payload = studentToPayload(student, nextStatus);
 
-    // Optimistic UI update for crisp admin workflow
     const billing = calculateStudentBilling({
       includeRegistrationFee: student.includeRegistrationFee,
       includeMonthlySpp: student.includeMonthlySpp,
@@ -378,16 +384,20 @@ export function AdminDashboardClient({
     });
 
     try {
-      await fetch(`/api/students/${student.id}`, {
+      const res = await fetch(`/api/students/${student.id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload)
       });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
       showToast(
-        `${student.fullName} ditandai ${nextStatus === "PAID" ? "Sudah Lunas" : "Belum Bayar"}.`
+        `${student.fullName} ditandai ${nextStatus === "PAID" ? "Lunas" : "Belum Bayar"}.`
       );
     } catch {
-      // Keep local update consistent
+      // Retain local optimistic update on ephemeral demo host
     }
   };
 
@@ -404,472 +414,1001 @@ export function AdminDashboardClient({
     });
 
     try {
-      await fetch(`/api/students/${student.id}`, { method: "DELETE" });
+      const res = await fetch(`/api/students/${student.id}`, { method: "DELETE" });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
       showToast(`Data ${student.fullName} berhasil dihapus.`);
     } catch {
-      // Ignore network error on demo fallback
+      // Retain local deletion on ephemeral demo host
     }
   };
 
   const handleResetDemo = () => {
     window.localStorage.removeItem(STORAGE_KEY);
     setStudents([...initialStudents]);
+    setSelectedStudentId(initialStudents[0]?.id ?? null);
     showToast("Data contoh awal telah dimuat ulang.");
   };
 
+  const pageTitleMap: Record<NavSection, string> = {
+    dashboard: "Dashboard",
+    students: "Semua Siswa & Pembayaran",
+    cards: "Kartu Identitas per Kelas",
+    scholarship: "Penerima Beasiswa",
+    unpaid: "Tagihan Belum Lunas"
+  };
+
+  const mainMenuItems: readonly { id: NavSection; label: string; count?: number }[] = [
+    { id: "dashboard", label: "Dashboard" },
+    { id: "students", label: "Semua Siswa", count: students.length },
+    { id: "cards", label: "Kartu per Kelas", count: programs.length },
+    { id: "scholarship", label: "Beasiswa", count: summary.scholarshipCount },
+    { id: "unpaid", label: "Belum Bayar", count: summary.unpaidCount + summary.partialCount }
+  ];
+
+  const unpaidAttentionCount = summary.unpaidCount + summary.partialCount;
+
+  const renderSidebarContent = () => (
+    <div className="flex flex-col h-full justify-between py-6">
+      <div className="space-y-8">
+        {/* Main Menu */}
+        <div>
+          <p className="px-6 text-[11px] font-semibold text-slate-400 tracking-wide mb-3">
+            Main Menu
+          </p>
+          <nav aria-label="Menu Admin" className="space-y-1">
+            {mainMenuItems.map((item) => {
+              const isActive = activeNav === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigateSection(item.id)}
+                  className={`relative w-full flex items-center justify-between px-6 py-2.5 text-[13.5px] transition-colors text-left ${
+                    isActive
+                      ? "font-bold text-[#1E2638] bg-slate-50/70"
+                      : "font-medium text-slate-500 hover:text-[#1E2638] hover:bg-slate-50/50"
+                  }`}
+                >
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#1E2638]"
+                    />
+                  )}
+                  <span>{item.label}</span>
+                  {typeof item.count === "number" && (
+                    <span
+                      className={`text-[11px] tabular-nums ${
+                        isActive ? "font-bold text-[#1E2638]" : "text-slate-400"
+                      }`}
+                    >
+                      {item.count}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </div>
+
+        {/* Quick Links: Jump directly to each Class Card Roster */}
+        <div>
+          <p className="px-6 text-[11px] font-semibold text-slate-400 tracking-wide mb-3">
+            Kelas Sanggar
+          </p>
+          <div className="space-y-1">
+            {programs.map((prog) => {
+              const count = students.filter((s) => s.classSlug === prog.slug).length;
+              const isSelected = activeNav === "cards" && classFilter === prog.slug;
+              return (
+                <button
+                  key={prog.slug}
+                  type="button"
+                  onClick={() => jumpToClassCards(prog.slug)}
+                  className={`relative w-full flex items-center justify-between px-6 py-2 text-[13px] transition-colors text-left ${
+                    isSelected
+                      ? "font-bold text-[#1E2638] bg-slate-50"
+                      : "font-medium text-slate-500 hover:text-[#1E2638] hover:bg-slate-50/50"
+                  }`}
+                >
+                  <span className="flex items-center gap-2.5 truncate">
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        CLASS_DOT_COLORS[prog.slug] ?? "bg-[#1E2638]"
+                      }`}
+                    />
+                    <span className="truncate">{prog.shortLabel}</span>
+                  </span>
+                  <span className="text-[11px] text-slate-400 tabular-nums">{count}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      {/* Bottom Sidebar Action */}
+      <div className="px-5 pt-6 border-t border-slate-100 space-y-2">
+        <button
+          type="button"
+          onClick={() => openCreateModal()}
+          className="w-full rounded-xl bg-[#1E2638] hover:bg-[#0E3A5D] text-white text-xs font-bold py-2.5 px-4 transition-colors shadow-sm"
+        >
+          + Input Siswa Baru
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleLogout()}
+          disabled={loggingOut}
+          className="w-full rounded-xl border border-slate-200 hover:border-red-200 hover:bg-red-50 hover:text-red-700 text-slate-600 text-xs font-semibold py-2 px-4 transition-colors"
+        >
+          {loggingOut ? "Keluar..." : "Keluar Sesi Admin"}
+        </button>
+      </div>
+    </div>
+  );
+
   return (
-    <div className="w-full bg-white">
+    <div className="min-h-screen w-full flex flex-col bg-[#F7F8FA] text-slate-800">
       {/* Toast Notification */}
       {toastMessage && (
         <div
           role="status"
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-[900] rounded-xl bg-[#0B2D4A] text-white px-5 py-3 text-sm font-semibold shadow-xl border border-[#D4AF37]/40"
+          className="fixed bottom-6 right-6 z-[950] rounded-xl bg-[#1E2638] text-white px-5 py-3 text-sm font-semibold shadow-xl border border-white/10"
         >
           {toastMessage}
         </div>
       )}
 
-      {/* 1. Seamless Editorial Summary Metrics Strip (No heavy card boxes) */}
-      <section className="w-full bg-white border-b border-slate-200 py-10">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-8 lg:gap-y-0 lg:divide-x lg:divide-slate-200">
-            <div className="pr-4 lg:pr-8">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8B0000]">
-                TOTAL SISWA TERDAFTAR
-              </p>
-              <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-[#0E3A5D] tabular-nums">
-                {summary.totalStudents}
-                <span className="text-base font-bold text-slate-500 ml-1.5">siswa</span>
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Tersebar di {programs.length} jenjang kelas resmi NASW
-              </p>
-            </div>
+      {/* TOP BAR (Pure White Minimalist Header matching reference) */}
+      <header className="sticky top-0 z-40 h-16 w-full bg-white border-b border-slate-100 flex items-center justify-between px-4 lg:px-0">
+        {/* Left Brand Slot aligned with Sidebar Width */}
+        <div className="flex items-center gap-3 lg:w-56 xl:w-60 lg:px-6 shrink-0">
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label="Buka menu navigasi admin"
+            className="lg:hidden w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+            </svg>
+          </button>
+          <button
+            type="button"
+            onClick={() => navigateSection("dashboard")}
+            className="flex items-center gap-2.5 text-left"
+          >
+            <img
+              src={SITE_CONFIG.logoPath}
+              alt="Nirwana Art Studio"
+              width={32}
+              height={32}
+              className="w-8 h-8 object-contain"
+            />
+            <span className="text-[15px] font-extrabold tracking-tight text-[#1E2638]">
+              Nirwana
+              <span className="font-semibold text-slate-400 ml-1 text-xs">Admin</span>
+            </span>
+          </button>
+        </div>
 
-            <div className="pr-4 lg:px-8">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-emerald-700">
-                STATUS PEMBAYARAN
-              </p>
-              <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-emerald-700 tabular-nums">
-                {summary.paidCount}
-                <span className="text-base font-bold text-slate-500 ml-1.5">lunas</span>
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                {summary.partialCount} cicilan • {summary.unpaidCount} belum bayar
-              </p>
-            </div>
-
-            <div className="pr-4 lg:px-8">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#B5891B]">
-                PENERIMA BEASISWA
-              </p>
-              <p className="mt-2 text-3xl sm:text-4xl font-extrabold text-[#0E3A5D] tabular-nums">
-                {summary.scholarshipCount}
-                <span className="text-base font-bold text-slate-500 ml-1.5">siswa</span>
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Total potongan {formatIDR(summary.totalScholarshipDiscountIDR)}
-              </p>
-            </div>
-
-            <div className="lg:pl-8">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#0E3A5D]">
-                TOTAL TAGIHAN &amp; TERBAYAR
-              </p>
-              <p className="mt-2 text-2xl sm:text-3xl font-extrabold text-[#0E3A5D] tabular-nums">
-                {formatIDR(summary.totalCollectedIDR)}
-              </p>
-              <p className="mt-1 text-xs text-slate-600">
-                Dari {formatIDR(summary.totalBilledIDR)} • Sisa{" "}
-                <span className="font-bold text-[#8B0000]">
-                  {formatIDR(summary.totalOutstandingIDR)}
-                </span>
-              </p>
-            </div>
+        {/* Center-Left Search Box + Solid Dark Magnifier Square Button */}
+        <div className="hidden md:flex flex-1 max-w-md lg:ml-6">
+          <div className="flex w-full items-stretch rounded-lg overflow-hidden border border-slate-200/80 bg-[#F4F5F7] focus-within:border-[#1E2638]/40 focus-within:bg-white transition-colors">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (activeNav === "dashboard" && e.target.value.trim().length > 0) {
+                  setActiveNav("students");
+                }
+              }}
+              placeholder="Cari nama siswa, kelas, sekolah, wali..."
+              aria-label="Cari informasi siswa"
+              className="flex-1 bg-transparent px-4 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                if (activeNav === "dashboard") setActiveNav("students");
+              }}
+              aria-label="Cari"
+              className="w-10 bg-[#1E2638] hover:bg-[#0E3A5D] text-white flex items-center justify-center transition-colors shrink-0"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 105.25 5.25a7.5 7.5 0 0011.4 11.4z" />
+              </svg>
+            </button>
           </div>
         </div>
-      </section>
 
-      {/* 2. Control Toolbar: View Switcher, Search, Filters & Primary Input CTA */}
-      <section className="w-full bg-slate-50/90 border-b border-slate-200 py-5 sticky top-16 z-30 backdrop-blur-md">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-            {/* View Tabs */}
-            <div className="inline-flex items-center gap-2 bg-white p-1.5 rounded-full border border-slate-200 shadow-sm self-start">
+        {/* Right Controls: Notification Bell + Profile Dropdown */}
+        <div className="flex items-center gap-4 lg:pr-7 shrink-0">
+          <button
+            type="button"
+            onClick={() => navigateSection("unpaid")}
+            title={`${unpaidAttentionCount} siswa belum lunas`}
+            aria-label={`Notifikasi ${unpaidAttentionCount} tagihan belum lunas`}
+            className="relative w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors"
+          >
+            <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+            </svg>
+            {unpaidAttentionCount > 0 && (
+              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#1E2638] text-white text-[10px] font-bold flex items-center justify-center">
+                {unpaidAttentionCount}
+              </span>
+            )}
+          </button>
+
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setProfileMenuOpen((v) => !v)}
+              className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-slate-100 transition-colors"
+            >
+              <div className="w-9 h-9 rounded-full bg-[#1E2638] text-white text-xs font-bold flex items-center justify-center">
+                {getInitials(username)}
+              </div>
+              <div className="hidden sm:block text-left leading-tight">
+                <p className="text-xs font-bold text-[#1E2638] capitalize">{username}</p>
+                <p className="text-[11px] text-slate-400">Pengurus NASW</p>
+              </div>
+              <svg className="w-3.5 h-3.5 text-slate-400 hidden sm:block" viewBox="0 0 20 20" fill="currentColor">
+                <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
+              </svg>
+            </button>
+
+            {profileMenuOpen && (
+              <div className="absolute right-0 mt-2 w-52 rounded-xl bg-white border border-slate-100 shadow-xl py-1.5 z-50 text-xs">
+                <button
+                  type="button"
+                  onClick={() => openCreateModal()}
+                  className="w-full text-left px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
+                >
+                  + Input Siswa Baru
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    window.print();
+                  }}
+                  className="w-full text-left px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Cetak Ringkasan
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    handleResetDemo();
+                  }}
+                  className="w-full text-left px-4 py-2 font-medium text-slate-500 hover:bg-slate-50"
+                >
+                  Muat Ulang Data Contoh
+                </button>
+                <div className="my-1 border-t border-slate-100" />
+                <button
+                  type="button"
+                  onClick={() => void handleLogout()}
+                  className="w-full text-left px-4 py-2 font-bold text-red-700 hover:bg-red-50"
+                >
+                  Keluar (Logout)
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Sidebar Overlay */}
+      {mobileMenuOpen && (
+        <div
+          className="fixed inset-0 z-50 lg:hidden bg-slate-950/40 backdrop-blur-sm flex"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setMobileMenuOpen(false);
+          }}
+        >
+          <aside className="w-64 max-w-[82vw] h-full bg-white shadow-2xl overflow-y-auto">
+            <div className="h-16 px-6 flex items-center justify-between border-b border-slate-100">
+              <span className="text-sm font-extrabold text-[#1E2638]">Menu Admin</span>
               <button
                 type="button"
-                onClick={() => setActiveView("table")}
-                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors ${
-                  activeView === "table"
-                    ? "bg-[#0E3A5D] text-white shadow-sm"
-                    : "text-slate-700 hover:text-[#0E3A5D]"
-                }`}
+                onClick={() => setMobileMenuOpen(false)}
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500"
               >
-                Tabel Pembayaran ({filteredStudents.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveView("cards")}
-                className={`px-4 py-2 rounded-full text-xs sm:text-sm font-bold transition-colors ${
-                  activeView === "cards"
-                    ? "bg-[#0E3A5D] text-white shadow-sm"
-                    : "text-slate-700 hover:text-[#0E3A5D]"
-                }`}
-              >
-                Kartu Siswa per Kelas
+                ✕
               </button>
             </div>
+            {renderSidebarContent()}
+          </aside>
+        </div>
+      )}
 
-            {/* Right Actions */}
-            <div className="flex flex-wrap items-center gap-3">
+      {/* 3-COLUMN WORKSPACE SHELL */}
+      <div className="flex-1 w-full flex items-stretch">
+        {/* Column 1: Left White Sidebar */}
+        <aside className="hidden lg:block w-56 xl:w-60 shrink-0 bg-white border-r border-slate-100">
+          <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
+            {renderSidebarContent()}
+          </div>
+        </aside>
+
+        {/* Column 2: Center Main Content Stage */}
+        <main className="flex-1 min-w-0 px-4 sm:px-6 xl:px-8 py-6 space-y-6">
+          {/* Mobile Search Input */}
+          <div className="md:hidden">
+            <input
+              type="search"
+              value={searchQuery}
+              onChange={(e) => {
+                setSearchQuery(e.target.value);
+                if (activeNav === "dashboard" && e.target.value.trim().length > 0) {
+                  setActiveNav("students");
+                }
+              }}
+              placeholder="Cari nama siswa, kelas, sekolah..."
+              className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-[#1E2638]"
+            />
+          </div>
+
+          {/* Section Title Row + Print & Input CTA */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#1E2638] tracking-tight">
+              {pageTitleMap[activeNav]}
+            </h1>
+
+            <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={handleResetDemo}
-                className="text-xs font-semibold text-slate-500 hover:text-[#0E3A5D] underline underline-offset-4"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#1E2638] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors"
               >
-                Muat Ulang Contoh
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
+                </svg>
+                <span>Print</span>
               </button>
+
               <button
                 type="button"
                 onClick={() => openCreateModal(classFilter !== "ALL" ? classFilter : undefined)}
-                className="inline-flex items-center gap-2 rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white font-bold px-5 py-2.5 text-sm shadow-sm transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#1E2638] hover:bg-[#0E3A5D] text-white text-xs font-bold px-4 py-2 transition-colors shadow-sm"
               >
                 <span aria-hidden="true">+</span>
-                <span>Input Siswa Baru</span>
+                <span>Input Siswa</span>
               </button>
             </div>
           </div>
 
-          {/* Search & Filter Row */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3">
-            <div className="lg:col-span-5">
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Cari nama siswa, kode, sekolah, wali, atau nomor WA..."
-                aria-label="Cari data siswa"
-                className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none focus:ring-2 focus:ring-[#0E3A5D]/15"
-              />
-            </div>
+          {/* VIEW 1: DASHBOARD OVERVIEW (Clean 1:1 PayPen-inspired Minimalist Layout) */}
+          {activeNav === "dashboard" && (
+            <div className="space-y-6">
+              {/* Welcome Dark Navy Hero Banner */}
+              {showWelcomeBanner && (
+                <div className="relative rounded-2xl bg-[#1E2638] text-white px-6 sm:px-8 py-6 sm:py-7 overflow-hidden shadow-[0_10px_30px_rgba(30,38,56,0.14)]">
+                  <button
+                    type="button"
+                    onClick={() => setShowWelcomeBanner(false)}
+                    aria-label="Tutup banner selamat datang"
+                    className="absolute top-3.5 right-4 text-white/50 hover:text-white text-sm transition-colors"
+                  >
+                    ✕
+                  </button>
 
-            <div className="lg:col-span-3">
-              <select
-                aria-label="Filter berdasarkan kelas"
-                value={classFilter}
-                onChange={(e) => setClassFilter(e.target.value)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#0E3A5D] focus:outline-none"
-              >
-                <option value="ALL">Semua Kelas ({students.length})</option>
-                {programs.map((prog) => {
-                  const count = students.filter((s) => s.classSlug === prog.slug).length;
-                  return (
-                    <option key={prog.slug} value={prog.slug}>
-                      {prog.name} ({count})
-                    </option>
-                  );
-                })}
-              </select>
-            </div>
-
-            <div className="lg:col-span-2">
-              <select
-                aria-label="Filter status pembayaran"
-                value={paymentFilter}
-                onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#0E3A5D] focus:outline-none"
-              >
-                <option value="ALL">Semua Payment</option>
-                <option value="PAID">Sudah Lunas</option>
-                <option value="PARTIAL">Cicilan / Sebagian</option>
-                <option value="UNPAID">Belum Bayar</option>
-              </select>
-            </div>
-
-            <div className="lg:col-span-2">
-              <select
-                aria-label="Filter beasiswa"
-                value={scholarshipFilter}
-                onChange={(e) => setScholarshipFilter(e.target.value as ScholarshipFilter)}
-                className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-800 focus:border-[#0E3A5D] focus:outline-none"
-              >
-                <option value="ALL">Semua Beasiswa</option>
-                <option value="SCHOLARSHIP">Dapat Beasiswa</option>
-                <option value="REGULAR">Non Beasiswa</option>
-              </select>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 3. MAIN CONTENT AREA */}
-      {activeView === "table" ? (
-        <section id="pembayaran" className="w-full py-12 bg-white">
-          <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8B0000]">
-                  REKAPITULASI SISWA &amp; KEUANGAN
-                </p>
-                <h2 className="mt-1 text-2xl font-bold text-slate-900">
-                  Daftar Siswa, Tanggal Masuk, Payment &amp; Beasiswa
-                </h2>
-              </div>
-              <p className="text-xs text-slate-500">
-                Menampilkan {filteredStudents.length} dari {students.length} siswa (data awal
-                merupakan contoh prototipe dan dapat diubah langsung).
-              </p>
-            </div>
-
-            <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
-              <table className="w-full text-left border-collapse text-sm min-w-[920px]">
-                <thead>
-                  <tr className="bg-slate-100 text-slate-800 border-b border-slate-200">
-                    <th className="py-3.5 px-4 font-bold">Nama Siswa &amp; Kelas</th>
-                    <th className="py-3.5 px-4 font-bold">Tanggal Masuk</th>
-                    <th className="py-3.5 px-4 font-bold">Status Payment</th>
-                    <th className="py-3.5 px-4 font-bold">Beasiswa</th>
-                    <th className="py-3.5 px-4 font-bold text-right">Total Harus Dibayar</th>
-                    <th className="py-3.5 px-4 font-bold text-right">Aksi</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 bg-white">
-                  {filteredStudents.length === 0 ? (
-                    <tr>
-                      <td colSpan={6} className="py-12 px-6 text-center text-slate-500">
-                        Tidak ada siswa yang sesuai dengan filter saat ini. Klik{" "}
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+                    <div className="max-w-lg space-y-2">
+                      <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
+                        Selamat Datang di Portal Admin Nirwana
+                      </h2>
+                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                        Pantau seluruh data siswa, tanggal masuk, status payment, penerima beasiswa,
+                        dan kartu identitas per kelas secara terpisah dari website publik.
+                      </p>
+                      <div className="pt-2 flex flex-wrap items-center gap-2.5">
                         <button
                           type="button"
                           onClick={() => openCreateModal()}
-                          className="font-bold text-[#0E3A5D] underline"
+                          className="rounded-lg bg-white hover:bg-slate-100 text-[#1E2638] text-xs font-bold px-4 py-2 transition-colors"
                         >
-                          Input Siswa Baru
-                        </button>{" "}
-                        untuk menambah data.
-                      </td>
-                    </tr>
-                  ) : (
-                    filteredStudents.map((student) => {
-                      const prog = programMap.get(student.classSlug);
-                      const payBadge = getPaymentBadge(student.paymentStatus);
-                      const remaining = Math.max(0, student.totalDueIDR - student.paidAmountIDR);
+                          + Input Siswa Baru
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => navigateSection("cards")}
+                          className="rounded-lg border border-white/25 hover:bg-white/10 text-white text-xs font-semibold px-4 py-2 transition-colors"
+                        >
+                          Lihat Kartu per Kelas
+                        </button>
+                      </div>
+                    </div>
 
-                      return (
-                        <tr key={student.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="py-4 px-4 align-top">
-                            <div className="flex items-start gap-3">
-                              <div
-                                className={`w-9 h-9 rounded-full shrink-0 text-white text-xs font-extrabold flex items-center justify-center ${
-                                  CLASS_ACCENT_STYLES[student.classSlug]?.softBg ?? "bg-[#0E3A5D]"
+                    <div className="hidden sm:flex items-center justify-center shrink-0 pr-4">
+                      <div className="w-24 h-24 rounded-2xl bg-white/10 border border-white/15 flex items-center justify-center p-3">
+                        <img
+                          src={SITE_CONFIG.logoPath}
+                          alt="Emblem Nirwana"
+                          width={72}
+                          height={72}
+                          className="w-full h-full object-contain drop-shadow-md"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* Mobile Compact Summary Strip (Right Rail visible on xl+) */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 xl:hidden">
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+                  <p className="text-[11px] text-slate-400 font-semibold">Terbayar</p>
+                  <p className="text-sm font-extrabold text-[#1E2638] mt-0.5 tabular-nums">
+                    {formatIDR(summary.totalCollectedIDR)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+                  <p className="text-[11px] text-slate-400 font-semibold">Sisa Tagihan</p>
+                  <p className="text-sm font-extrabold text-[#8B0000] mt-0.5 tabular-nums">
+                    {formatIDR(summary.totalOutstandingIDR)}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+                  <p className="text-[11px] text-slate-400 font-semibold">Beasiswa</p>
+                  <p className="text-sm font-extrabold text-[#1E2638] mt-0.5 tabular-nums">
+                    {summary.scholarshipCount} Siswa
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
+                  <p className="text-[11px] text-slate-400 font-semibold">Total Siswa</p>
+                  <p className="text-sm font-extrabold text-[#1E2638] mt-0.5 tabular-nums">
+                    {summary.totalStudents} Siswa
+                  </p>
+                </div>
+              </div>
+
+              {/* Row 2: Selected Student Profile Card + Scholarship Recipients Stacked Cards */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Left: Profil Siswa Terpilih (mirrors "User Profile" card) */}
+                <div className="lg:col-span-7 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-[#1E2638]">Identitas Siswa Terpilih</h2>
+                    {featuredStudent && (
+                      <button
+                        type="button"
+                        onClick={() => openEditModal(featuredStudent)}
+                        className="text-xs font-semibold text-slate-500 hover:text-[#1E2638]"
+                      >
+                        Edit Data
+                      </button>
+                    )}
+                  </div>
+
+                  {featuredStudent ? (
+                    <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-5 sm:p-6 space-y-5">
+                      <div className="flex flex-col sm:flex-row sm:items-start gap-5">
+                        <div
+                          className={`w-16 h-16 rounded-full shrink-0 text-white font-extrabold text-lg flex items-center justify-center shadow-sm ${
+                            CLASS_DOT_COLORS[featuredStudent.classSlug] ?? "bg-[#1E2638]"
+                          }`}
+                        >
+                          {getInitials(featuredStudent.fullName)}
+                        </div>
+
+                        <dl className="flex-1 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
+                          <div>
+                            <dt className="text-slate-400 font-medium">Nama Siswa</dt>
+                            <dd className="font-bold text-[#1E2638] mt-0.5">
+                              {featuredStudent.fullName}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-slate-400 font-medium">Tanggal Masuk</dt>
+                            <dd className="font-semibold text-slate-700 mt-0.5">
+                              {formatDateId(featuredStudent.enrollmentDate)}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-slate-400 font-medium">Kelas</dt>
+                            <dd className="font-semibold text-[#0E3A5D] mt-0.5">
+                              {programMap.get(featuredStudent.classSlug)?.name ??
+                                featuredStudent.classSlug}
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="text-slate-400 font-medium">Status Payment</dt>
+                            <dd className="mt-0.5">
+                              <span
+                                className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold border ${
+                                  getPaymentBadge(featuredStudent.paymentStatus).className
                                 }`}
                               >
-                                {getInitials(student.fullName)}
-                              </div>
-                              <div>
-                                <p className="font-bold text-slate-900 leading-snug">
-                                  {student.fullName}
-                                </p>
-                                <p className="text-xs text-slate-500 mt-0.5">
-                                  {student.studentCode} •{" "}
-                                  <span className="font-semibold text-[#0E3A5D]">
-                                    {prog?.name ?? student.classSlug}
-                                  </span>
-                                </p>
-                                {student.schoolName && (
-                                  <p className="text-[11px] text-slate-500 mt-0.5">
-                                    {student.schoolName}
-                                  </p>
-                                )}
-                              </div>
-                            </div>
-                          </td>
-
-                          <td className="py-4 px-4 align-top whitespace-nowrap">
-                            <p className="font-semibold text-slate-800">
-                              {formatDateId(student.enrollmentDate)}
-                            </p>
-                            {student.age !== null && (
-                              <p className="text-xs text-slate-500 mt-0.5">Usia {student.age} th</p>
-                            )}
-                          </td>
-
-                          <td className="py-4 px-4 align-top whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold border ${payBadge.className}`}
-                            >
-                              {payBadge.label}
-                            </span>
-                            {student.paymentStatus === "PARTIAL" && (
-                              <p className="text-[11px] text-amber-800 mt-1">
-                                Masuk: {formatIDR(student.paidAmountIDR)}
-                              </p>
-                            )}
-                          </td>
-
-                          <td className="py-4 px-4 align-top">
-                            {student.hasScholarship ? (
-                              <div>
-                                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#D4AF37]/20 text-[#8A650E]">
-                                  Ya ({student.scholarshipPercent}%)
-                                </span>
-                                <p className="text-xs text-slate-700 mt-1">
-                                  {student.scholarshipType ?? "Beasiswa"}
-                                </p>
-                                <p className="text-[11px] text-emerald-700 font-semibold">
-                                  Potongan {formatIDR(student.scholarshipDiscountIDR)}
-                                </p>
-                              </div>
-                            ) : (
-                              <span className="text-xs text-slate-400 font-medium">
-                                Tidak (Reguler)
+                                {getPaymentBadge(featuredStudent.paymentStatus).label}
                               </span>
-                            )}
-                          </td>
+                            </dd>
+                          </div>
+                        </dl>
+                      </div>
 
-                          <td className="py-4 px-4 align-top text-right whitespace-nowrap">
-                            {student.scholarshipDiscountIDR > 0 && (
-                              <p className="text-xs text-slate-400 line-through tabular-nums">
-                                {formatIDR(student.baseFeeIDR)}
-                              </p>
-                            )}
-                            <p className="text-base font-extrabold text-[#0E3A5D] tabular-nums">
-                              {formatIDR(student.totalDueIDR)}
-                            </p>
-                            {remaining > 0 && student.paymentStatus !== "PAID" && (
-                              <p className="text-[11px] font-semibold text-[#8B0000] tabular-nums mt-0.5">
-                                Sisa: {formatIDR(remaining)}
-                              </p>
-                            )}
-                          </td>
-
-                          <td className="py-4 px-4 align-top text-right whitespace-nowrap">
-                            <div className="inline-flex items-center justify-end gap-1.5">
-                              <button
-                                type="button"
-                                onClick={() => void handleTogglePayment(student)}
-                                className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
-                                  student.paymentStatus === "PAID"
-                                    ? "border-slate-300 text-slate-700 hover:bg-slate-100"
-                                    : "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
-                                }`}
-                              >
-                                {student.paymentStatus === "PAID" ? "Set Belum" : "Tandai Lunas"}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(student)}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:border-[#0E3A5D] hover:text-[#0E3A5D] transition-colors"
-                              >
-                                Edit
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteStudent(student)}
-                                className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-red-200 text-red-700 hover:bg-red-50 transition-colors"
-                              >
-                                Hapus
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-      ) : (
-        <section id="kartu-kelas" className="w-full py-12 bg-slate-50/50">
-          <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-12">
-            {/* Quick Class Jump Pills */}
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setClassFilter("ALL")}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
-                  classFilter === "ALL"
-                    ? "bg-[#0E3A5D] text-white border-[#0E3A5D]"
-                    : "bg-white text-slate-700 border-slate-300 hover:border-[#0E3A5D]"
-                }`}
-              >
-                Semua Kelas ({students.length})
-              </button>
-              {programs.map((prog) => {
-                const count = students.filter((s) => s.classSlug === prog.slug).length;
-                const active = classFilter === prog.slug;
-                return (
-                  <button
-                    key={prog.slug}
-                    type="button"
-                    onClick={() => setClassFilter(prog.slug)}
-                    className={`px-3.5 py-1.5 rounded-full text-xs font-bold border transition-colors ${
-                      active
-                        ? "bg-[#0E3A5D] text-white border-[#0E3A5D]"
-                        : "bg-white text-slate-700 border-slate-300 hover:border-[#0E3A5D]"
-                    }`}
-                  >
-                    {prog.shortLabel} ({count})
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Grouped Class Sections */}
-            {studentsByClass
-              .filter((group) => classFilter === "ALL" || group.program.slug === classFilter)
-              .map(({ program, members, paidInClass, scholarshipInClass }) => {
-                const accent = CLASS_ACCENT_STYLES[program.slug] ?? {
-                  bar: "bg-[#0E3A5D]",
-                  badge: "text-[#0E3A5D] bg-[#0E3A5D]/10",
-                  softBg: "bg-[#0E3A5D]"
-                };
-
-                return (
-                  <div key={program.slug} className="space-y-5">
-                    {/* Class Header */}
-                    <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-slate-200">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-2.5">
-                          <span
-                            className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider ${accent.badge}`}
-                          >
-                            {program.level}
-                          </span>
-                          <span className="text-xs text-slate-500 font-medium">
-                            {members.length} siswa • {paidInClass} lunas • {scholarshipInClass}{" "}
-                            beasiswa
+                      <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                        <div>
+                          <span className="text-slate-400 font-medium">Sekolah / Wali: </span>
+                          <span className="text-slate-700 font-semibold">
+                            {featuredStudent.schoolName ?? "-"}
+                            {featuredStudent.guardianName
+                              ? ` • ${featuredStudent.guardianName}`
+                              : ""}
                           </span>
                         </div>
-                        <h2 className="mt-1.5 text-2xl font-extrabold text-slate-900">
-                          {program.name}
-                        </h2>
-                        <p className="text-xs sm:text-sm text-slate-600 mt-0.5">
-                          {program.scheduleSummary}
+                        <div className="sm:text-right">
+                          <span className="text-slate-400 font-medium">Total Harus Dibayar: </span>
+                          <span className="text-sm font-extrabold text-[#1E2638] tabular-nums">
+                            {formatIDR(featuredStudent.totalDueIDR)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="rounded-2xl bg-white border border-slate-100 p-6 text-sm text-slate-500">
+                      Belum ada data siswa. Klik &ldquo;+ Input Siswa&rdquo; untuk memulai.
+                    </div>
+                  )}
+                </div>
+
+                {/* Right: Penerima Beasiswa (mirrors "Beneficiaries" stacked cards) */}
+                <div className="lg:col-span-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-[#1E2638]">Penerima Beasiswa</h2>
+                    <button
+                      type="button"
+                      onClick={() => navigateSection("scholarship")}
+                      className="text-xs font-semibold text-slate-400 hover:text-[#1E2638]"
+                    >
+                      Lihat Semua
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {scholarshipStudents.length === 0 ? (
+                      <div className="rounded-2xl bg-white border border-slate-100 p-5 text-xs text-slate-500">
+                        Belum ada siswa penerima beasiswa tercatat.
+                      </div>
+                    ) : (
+                      scholarshipStudents.slice(0, 2).map((s) => (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => setSelectedStudentId(s.id)}
+                          className="w-full text-left rounded-2xl bg-white border border-slate-100 hover:border-slate-200 shadow-[0_4px_20px_rgba(15,23,42,0.04)] px-5 py-4 flex items-center gap-4 transition-all"
+                        >
+                          <div className="w-11 h-11 rounded-full shrink-0 bg-[#1E2638]/10 text-[#1E2638] font-extrabold text-xs flex items-center justify-center">
+                            {getInitials(s.fullName)}
+                          </div>
+                          <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                            <span className="text-slate-400">Nama</span>
+                            <span className="font-bold text-[#1E2638] truncate">{s.fullName}</span>
+                            <span className="text-slate-400">Kelas</span>
+                            <span className="font-medium text-slate-700 truncate">
+                              {programMap.get(s.classSlug)?.shortLabel ?? s.classSlug}
+                            </span>
+                            <span className="text-slate-400">Potongan</span>
+                            <span className="font-bold text-emerald-700">
+                              {s.scholarshipPercent}% ({formatIDR(s.scholarshipDiscountIDR)})
+                            </span>
+                          </div>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Row 3: Payment History Table + Class Directory Table (mirrors bottom 2 cards) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                {/* Left: Riwayat Pembayaran Siswa */}
+                <div className="lg:col-span-7 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-[#1E2638]">Pembayaran Siswa Terbaru</h2>
+                    <button
+                      type="button"
+                      onClick={() => navigateSection("students")}
+                      className="text-xs font-semibold text-slate-400 hover:text-[#1E2638]"
+                    >
+                      Lihat Semua
+                    </button>
+                  </div>
+
+                  <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="text-slate-400 border-b border-slate-100">
+                          <th className="py-3.5 pl-5 pr-2 font-semibold">#</th>
+                          <th className="py-3.5 px-2 font-semibold">Tgl Masuk</th>
+                          <th className="py-3.5 px-2 font-semibold">Nama Siswa</th>
+                          <th className="py-3.5 px-2 font-semibold">Payment</th>
+                          <th className="py-3.5 pl-2 pr-5 font-semibold text-right">Total</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {students.slice(0, 5).map((s, idx) => {
+                          const badge = getPaymentBadge(s.paymentStatus);
+                          return (
+                            <tr
+                              key={s.id}
+                              onClick={() => setSelectedStudentId(s.id)}
+                              className={`cursor-pointer transition-colors ${
+                                featuredStudent?.id === s.id
+                                  ? "bg-slate-50"
+                                  : "hover:bg-slate-50/60"
+                              }`}
+                            >
+                              <td className="py-3 pl-5 pr-2 text-slate-400 tabular-nums">
+                                {idx + 1}
+                              </td>
+                              <td className="py-3 px-2 text-slate-500 whitespace-nowrap">
+                                {formatDateId(s.enrollmentDate)}
+                              </td>
+                              <td className="py-3 px-2 font-semibold text-[#1E2638]">
+                                {s.fullName}
+                              </td>
+                              <td className="py-3 px-2 whitespace-nowrap">
+                                <span
+                                  className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.className}`}
+                                >
+                                  {badge.label}
+                                </span>
+                              </td>
+                              <td className="py-3 pl-2 pr-5 text-right font-bold text-[#1E2638] tabular-nums whitespace-nowrap">
+                                {formatIDR(s.totalDueIDR)}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                {/* Right: Ringkasan Kartu per Kelas */}
+                <div className="lg:col-span-5 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-[#1E2638]">Kartu Siswa per Kelas</h2>
+                    <button
+                      type="button"
+                      onClick={() => navigateSection("cards")}
+                      className="text-xs font-semibold text-slate-400 hover:text-[#1E2638]"
+                    >
+                      Buka Semua
+                    </button>
+                  </div>
+
+                  <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
+                    <table className="w-full text-left border-collapse text-xs">
+                      <thead>
+                        <tr className="text-slate-400 border-b border-slate-100">
+                          <th className="py-3.5 pl-5 pr-2 font-semibold">#</th>
+                          <th className="py-3.5 px-2 font-semibold">Kelas</th>
+                          <th className="py-3.5 px-2 font-semibold">Siswa</th>
+                          <th className="py-3.5 pl-2 pr-5 font-semibold text-right">Kartu</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-50">
+                        {programs.map((prog, idx) => {
+                          const count = students.filter((s) => s.classSlug === prog.slug).length;
+                          return (
+                            <tr
+                              key={prog.slug}
+                              onClick={() => jumpToClassCards(prog.slug)}
+                              className="cursor-pointer hover:bg-slate-50/70 transition-colors"
+                            >
+                              <td className="py-3 pl-5 pr-2 text-slate-400 tabular-nums">
+                                {idx + 1}
+                              </td>
+                              <td className="py-3 px-2 font-semibold text-[#1E2638]">
+                                {prog.shortLabel}
+                              </td>
+                              <td className="py-3 px-2 text-slate-500 tabular-nums">
+                                {count} siswa
+                              </td>
+                              <td className="py-3 pl-2 pr-5 text-right font-semibold text-[#0E3A5D]">
+                                Buka →
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* VIEW 2: FULL STUDENT PAYMENT / SCHOLARSHIP / UNPAID TABLE */}
+          {(activeNav === "students" ||
+            activeNav === "scholarship" ||
+            activeNav === "unpaid") && (
+            <div className="space-y-4">
+              {/* Filter Bar */}
+              <div className="flex flex-wrap items-center gap-2.5">
+                <select
+                  aria-label="Filter kelas"
+                  value={classFilter}
+                  onChange={(e) => setClassFilter(e.target.value)}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1E2638]"
+                >
+                  <option value="ALL">Semua Kelas ({students.length})</option>
+                  {programs.map((prog) => (
+                    <option key={prog.slug} value={prog.slug}>
+                      {prog.name} ({students.filter((s) => s.classSlug === prog.slug).length})
+                    </option>
+                  ))}
+                </select>
+
+                {activeNav === "students" && (
+                  <>
+                    <select
+                      aria-label="Filter status pembayaran"
+                      value={paymentFilter}
+                      onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1E2638]"
+                    >
+                      <option value="ALL">Semua Payment</option>
+                      <option value="PAID">Lunas</option>
+                      <option value="PARTIAL">Cicilan</option>
+                      <option value="UNPAID">Belum Bayar</option>
+                    </select>
+
+                    <select
+                      aria-label="Filter beasiswa"
+                      value={scholarshipFilter}
+                      onChange={(e) => setScholarshipFilter(e.target.value as ScholarshipFilter)}
+                      className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#1E2638]"
+                    >
+                      <option value="ALL">Semua Beasiswa</option>
+                      <option value="SCHOLARSHIP">Penerima Beasiswa</option>
+                      <option value="REGULAR">Non Beasiswa</option>
+                    </select>
+                  </>
+                )}
+
+                <span className="ml-auto text-xs text-slate-400">
+                  Menampilkan {filteredStudents.length} siswa
+                </span>
+              </div>
+
+              {/* Clean White Minimalist Full Table */}
+              <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[820px]">
+                  <thead>
+                    <tr className="text-slate-400 border-b border-slate-100 text-xs">
+                      <th className="py-3.5 pl-5 pr-3 font-semibold">Nama Siswa &amp; Kelas</th>
+                      <th className="py-3.5 px-3 font-semibold">Tanggal Masuk</th>
+                      <th className="py-3.5 px-3 font-semibold">Status Payment</th>
+                      <th className="py-3.5 px-3 font-semibold">Beasiswa</th>
+                      <th className="py-3.5 px-3 font-semibold text-right">Harus Dibayar</th>
+                      <th className="py-3.5 pl-3 pr-5 font-semibold text-right">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredStudents.length === 0 ? (
+                      <tr>
+                        <td colSpan={6} className="py-12 px-6 text-center text-sm text-slate-400">
+                          Tidak ada data siswa yang cocok dengan filter ini.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredStudents.map((student) => {
+                        const prog = programMap.get(student.classSlug);
+                        const payBadge = getPaymentBadge(student.paymentStatus);
+                        const remaining = Math.max(0, student.totalDueIDR - student.paidAmountIDR);
+
+                        return (
+                          <tr key={student.id} className="hover:bg-slate-50/70 transition-colors">
+                            <td className="py-3.5 pl-5 pr-3 align-top">
+                              <div className="flex items-start gap-3">
+                                <div
+                                  className={`w-8 h-8 rounded-full shrink-0 text-white text-[11px] font-bold flex items-center justify-center ${
+                                    CLASS_DOT_COLORS[student.classSlug] ?? "bg-[#1E2638]"
+                                  }`}
+                                >
+                                  {getInitials(student.fullName)}
+                                </div>
+                                <div>
+                                  <p className="font-bold text-[#1E2638] leading-snug">
+                                    {student.fullName}
+                                  </p>
+                                  <p className="text-[11px] text-slate-400 mt-0.5">
+                                    {student.studentCode} •{" "}
+                                    <span className="font-semibold text-slate-600">
+                                      {prog?.name ?? student.classSlug}
+                                    </span>
+                                  </p>
+                                </div>
+                              </div>
+                            </td>
+
+                            <td className="py-3.5 px-3 align-top whitespace-nowrap text-xs text-slate-600">
+                              <p className="font-semibold text-slate-800">
+                                {formatDateId(student.enrollmentDate)}
+                              </p>
+                              {student.age !== null && (
+                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                  Usia {student.age} th
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                              <span
+                                className={`inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${payBadge.className}`}
+                              >
+                                {payBadge.label}
+                              </span>
+                              {student.paymentStatus === "PARTIAL" && (
+                                <p className="text-[11px] text-amber-700 mt-1">
+                                  Masuk {formatIDR(student.paidAmountIDR)}
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-3 align-top text-xs">
+                              {student.hasScholarship ? (
+                                <div>
+                                  <span className="font-bold text-emerald-700">
+                                    Ya ({student.scholarshipPercent}%)
+                                  </span>
+                                  <p className="text-[11px] text-slate-500 mt-0.5">
+                                    {student.scholarshipType}
+                                  </p>
+                                  <p className="text-[11px] text-slate-400">
+                                    Potongan {formatIDR(student.scholarshipDiscountIDR)}
+                                  </p>
+                                </div>
+                              ) : (
+                                <span className="text-slate-400">Tidak</span>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-3 align-top text-right whitespace-nowrap">
+                              {student.scholarshipDiscountIDR > 0 && (
+                                <p className="text-[11px] text-slate-400 line-through tabular-nums">
+                                  {formatIDR(student.baseFeeIDR)}
+                                </p>
+                              )}
+                              <p className="text-sm font-extrabold text-[#1E2638] tabular-nums">
+                                {formatIDR(student.totalDueIDR)}
+                              </p>
+                              {remaining > 0 && student.paymentStatus !== "PAID" && (
+                                <p className="text-[11px] font-semibold text-red-700 tabular-nums">
+                                  Sisa {formatIDR(remaining)}
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 pl-3 pr-5 align-top text-right whitespace-nowrap">
+                              <div className="inline-flex items-center gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() => void handleTogglePayment(student)}
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                                    student.paymentStatus === "PAID"
+                                      ? "border-slate-200 text-slate-600 hover:bg-slate-100"
+                                      : "border-[#1E2638] bg-[#1E2638] text-white hover:bg-[#0E3A5D]"
+                                  }`}
+                                >
+                                  {student.paymentStatus === "PAID" ? "Belum" : "Lunas"}
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => openEditModal(student)}
+                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#1E2638] hover:border-slate-300"
+                                >
+                                  Edit
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => void handleDeleteStudent(student)}
+                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50"
+                                >
+                                  Hapus
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* VIEW 3: KARTU IDENTITAS SISWA PER KELAS */}
+          {activeNav === "cards" && (
+            <div className="space-y-8">
+              {/* Class Filter Pill Bar */}
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setClassFilter("ALL")}
+                  className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                    classFilter === "ALL"
+                      ? "bg-[#1E2638] text-white border-[#1E2638]"
+                      : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                  }`}
+                >
+                  Semua Kelas ({students.length})
+                </button>
+                {programs.map((prog) => {
+                  const count = students.filter((s) => s.classSlug === prog.slug).length;
+                  const active = classFilter === prog.slug;
+                  return (
+                    <button
+                      key={prog.slug}
+                      type="button"
+                      onClick={() => setClassFilter(prog.slug)}
+                      className={`px-3.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                        active
+                          ? "bg-[#1E2638] text-white border-[#1E2638]"
+                          : "bg-white text-slate-600 border-slate-200 hover:border-slate-300"
+                      }`}
+                    >
+                      {prog.shortLabel} ({count})
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Class Groups */}
+              {studentsByClass
+                .filter((g) => classFilter === "ALL" || g.program.slug === classFilter)
+                .map(({ program, members, paidCount, scholarshipCount }) => (
+                  <div key={program.slug} className="space-y-4">
+                    <div className="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-slate-200/80">
+                      <div>
+                        <div className="flex items-center gap-2">
+                          <span
+                            className={`w-2 h-2 rounded-full ${
+                              CLASS_DOT_COLORS[program.slug] ?? "bg-[#1E2638]"
+                            }`}
+                          />
+                          <h2 className="text-base sm:text-lg font-extrabold text-[#1E2638]">
+                            {program.name}
+                          </h2>
+                          <span className="text-xs text-slate-400 font-medium">
+                            ({program.level})
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500 mt-1">
+                          {members.length} siswa • {paidCount} lunas • {scholarshipCount} beasiswa
                         </p>
                       </div>
 
                       <button
                         type="button"
                         onClick={() => openCreateModal(program.slug)}
-                        className="self-start sm:self-auto inline-flex items-center gap-1.5 rounded-full border border-[#0E3A5D] text-[#0E3A5D] hover:bg-[#0E3A5D] hover:text-white px-4 py-2 text-xs font-bold transition-colors"
+                        className="rounded-lg border border-slate-200 bg-white hover:border-[#1E2638] text-[#1E2638] text-xs font-bold px-3.5 py-1.5 transition-colors"
                       >
-                        <span aria-hidden="true">+</span>
-                        <span>Tambah ke {program.shortLabel}</span>
+                        + Tambah ke {program.shortLabel}
                       </button>
                     </div>
 
-                    {/* Student Identity Cards Grid */}
                     {members.length === 0 ? (
-                      <div className="rounded-xl border border-dashed border-slate-300 bg-white/70 py-8 px-6 text-center text-sm text-slate-500">
-                        Belum ada siswa pada {program.name} untuk filter yang dipilih.
+                      <div className="rounded-2xl bg-white border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">
+                        Belum ada siswa pada {program.name}.
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         {members.map((student) => {
-                          const payBadge = getPaymentBadge(student.paymentStatus);
+                          const badge = getPaymentBadge(student.paymentStatus);
                           const remaining = Math.max(
                             0,
                             student.totalDueIDR - student.paidAmountIDR
@@ -878,174 +1417,147 @@ export function AdminDashboardClient({
                           return (
                             <article
                               key={student.id}
-                              className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden flex flex-col justify-between"
+                              className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4"
                             >
-                              <div>
-                                {/* Top Class Accent Bar */}
-                                <div className={`h-1.5 w-full ${accent.bar}`} />
-
-                                <div className="p-5 space-y-4">
-                                  {/* Card Header: Avatar + Name + Badges */}
-                                  <div className="flex items-start justify-between gap-3">
-                                    <div className="flex items-center gap-3 min-w-0">
-                                      <div
-                                        className={`w-11 h-11 rounded-full shrink-0 text-white font-extrabold text-sm flex items-center justify-center shadow-sm ${accent.softBg}`}
-                                      >
-                                        {getInitials(student.fullName)}
-                                      </div>
-                                      <div className="min-w-0">
-                                        <h3 className="text-base font-extrabold text-slate-900 leading-snug truncate">
-                                          {student.fullName}
-                                        </h3>
-                                        <p className="text-xs font-semibold text-slate-500">
-                                          {student.studentCode}
-                                        </p>
-                                      </div>
-                                    </div>
-
-                                    <span
-                                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${payBadge.className}`}
+                              <div className="space-y-4">
+                                {/* Card Top Identity */}
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="flex items-center gap-3.5 min-w-0">
+                                    <div
+                                      className={`w-11 h-11 rounded-full shrink-0 text-white text-xs font-extrabold flex items-center justify-center ${
+                                        CLASS_DOT_COLORS[student.classSlug] ?? "bg-[#1E2638]"
+                                      }`}
                                     >
-                                      {payBadge.label}
-                                    </span>
+                                      {getInitials(student.fullName)}
+                                    </div>
+                                    <div className="min-w-0">
+                                      <h3 className="text-sm font-extrabold text-[#1E2638] truncate">
+                                        {student.fullName}
+                                      </h3>
+                                      <p className="text-[11px] text-slate-400 font-medium">
+                                        {student.studentCode} • {program.shortLabel}
+                                      </p>
+                                    </div>
                                   </div>
 
-                                  {/* Scholarship Banner if applicable */}
-                                  {student.hasScholarship && (
-                                    <div className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 flex items-center justify-between gap-2 text-xs">
-                                      <span className="font-bold text-amber-900">
-                                        Beasiswa ({student.scholarshipPercent}%)
-                                      </span>
-                                      <span className="text-amber-800 truncate">
-                                        {student.scholarshipType}
-                                      </span>
-                                    </div>
-                                  )}
+                                  <span
+                                    className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge.className}`}
+                                  >
+                                    {badge.label}
+                                  </span>
+                                </div>
 
-                                  {/* Student Identity Details */}
-                                  <dl className="space-y-2 text-xs text-slate-600 pt-2 border-t border-slate-100">
-                                    <div className="flex items-center justify-between gap-3">
-                                      <dt className="text-slate-400 font-semibold">Kelas</dt>
-                                      <dd className="font-bold text-[#0E3A5D] text-right">
-                                        {program.name}
-                                      </dd>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-3">
-                                      <dt className="text-slate-400 font-semibold">Tanggal Masuk</dt>
-                                      <dd className="font-semibold text-slate-800 text-right">
-                                        {formatDateId(student.enrollmentDate)}
-                                      </dd>
-                                    </div>
-                                    {student.age !== null && (
-                                      <div className="flex items-center justify-between gap-3">
-                                        <dt className="text-slate-400 font-semibold">Usia</dt>
-                                        <dd className="font-semibold text-slate-800 text-right">
-                                          {student.age} tahun
-                                        </dd>
-                                      </div>
-                                    )}
-                                    <div className="flex items-center justify-between gap-3">
-                                      <dt className="text-slate-400 font-semibold">
-                                        Sekolah / Instansi
-                                      </dt>
-                                      <dd className="font-semibold text-slate-800 text-right truncate max-w-[180px]">
-                                        {student.schoolName ?? "-"}
-                                      </dd>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-3">
-                                      <dt className="text-slate-400 font-semibold">
-                                        Orang Tua / Wali
-                                      </dt>
-                                      <dd className="font-semibold text-slate-800 text-right truncate max-w-[180px]">
-                                        {student.guardianName ?? "Mandiri / Dewasa"}
-                                      </dd>
-                                    </div>
-                                    <div className="flex items-center justify-between gap-3">
-                                      <dt className="text-slate-400 font-semibold">WhatsApp</dt>
-                                      <dd className="text-right">
-                                        <a
-                                          href={toWaHref(student.phone)}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          className="font-bold text-emerald-700 hover:underline"
-                                        >
-                                          {student.phone} ↗
-                                        </a>
-                                      </dd>
-                                    </div>
-                                    {student.address && (
-                                      <div className="flex items-start justify-between gap-3">
-                                        <dt className="text-slate-400 font-semibold shrink-0">
-                                          Alamat
-                                        </dt>
-                                        <dd className="text-slate-700 text-right">
-                                          {student.address}
-                                        </dd>
-                                      </div>
-                                    )}
-                                  </dl>
+                                {/* Scholarship Strip */}
+                                {student.hasScholarship && (
+                                  <div className="rounded-xl bg-amber-50/80 border border-amber-200/70 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                                    <span className="font-bold text-amber-900">
+                                      Beasiswa {student.scholarshipPercent}%
+                                    </span>
+                                    <span className="text-amber-800 truncate">
+                                      {student.scholarshipType}
+                                    </span>
+                                  </div>
+                                )}
 
-                                  {/* Billing Breakdown inside Card */}
-                                  <div className="rounded-xl bg-slate-50 border border-slate-200/80 p-3 space-y-1">
-                                    <div className="flex items-center justify-between text-[11px] text-slate-500">
-                                      <span>Biaya Dasar</span>
-                                      <span className="tabular-nums">
-                                        {formatIDR(student.baseFeeIDR)}
-                                      </span>
-                                    </div>
-                                    {student.scholarshipDiscountIDR > 0 && (
-                                      <div className="flex items-center justify-between text-[11px] text-emerald-700 font-semibold">
-                                        <span>Potongan Beasiswa</span>
-                                        <span className="tabular-nums">
-                                          - {formatIDR(student.scholarshipDiscountIDR)}
-                                        </span>
-                                      </div>
-                                    )}
-                                    <div className="pt-1.5 mt-1 border-t border-slate-200 flex items-baseline justify-between">
-                                      <span className="text-xs font-bold text-slate-700">
-                                        Total Harus Dibayar
-                                      </span>
-                                      <span className="text-base font-extrabold text-[#0E3A5D] tabular-nums">
-                                        {formatIDR(student.totalDueIDR)}
-                                      </span>
-                                    </div>
+                                {/* Identity Rows (clean PayPen Profile style) */}
+                                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs pt-2 border-t border-slate-100">
+                                  <div>
+                                    <dt className="text-slate-400 text-[11px]">Tanggal Masuk</dt>
+                                    <dd className="font-semibold text-slate-700 mt-0.5">
+                                      {formatDateId(student.enrollmentDate)}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-slate-400 text-[11px]">Usia</dt>
+                                    <dd className="font-semibold text-slate-700 mt-0.5">
+                                      {student.age !== null ? `${student.age} tahun` : "-"}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-slate-400 text-[11px]">Sekolah / Instansi</dt>
+                                    <dd className="font-semibold text-slate-700 mt-0.5 truncate">
+                                      {student.schoolName ?? "-"}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-slate-400 text-[11px]">Orang Tua / Wali</dt>
+                                    <dd className="font-semibold text-slate-700 mt-0.5 truncate">
+                                      {student.guardianName ?? "Mandiri / Dewasa"}
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-slate-400 text-[11px]">WhatsApp</dt>
+                                    <dd className="mt-0.5">
+                                      <a
+                                        href={toWaHref(student.phone)}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className="font-semibold text-emerald-700 hover:underline"
+                                      >
+                                        {student.phone} ↗
+                                      </a>
+                                    </dd>
+                                  </div>
+                                  <div>
+                                    <dt className="text-slate-400 text-[11px]">Alamat</dt>
+                                    <dd className="font-medium text-slate-600 mt-0.5 truncate">
+                                      {student.address ?? "-"}
+                                    </dd>
+                                  </div>
+                                </dl>
+
+                                {/* Compact Billing Footer inside Card */}
+                                <div className="rounded-xl bg-[#F7F8FA] px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                  <div>
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                      Total Harus Dibayar
+                                    </p>
                                     {remaining > 0 && student.paymentStatus !== "PAID" && (
-                                      <p className="text-[11px] font-semibold text-[#8B0000] text-right">
-                                        Sisa tagihan: {formatIDR(remaining)}
+                                      <p className="text-[11px] font-semibold text-red-700">
+                                        Sisa {formatIDR(remaining)}
                                       </p>
                                     )}
+                                  </div>
+                                  <div className="text-right">
+                                    {student.scholarshipDiscountIDR > 0 && (
+                                      <p className="text-[10px] text-slate-400 line-through tabular-nums">
+                                        {formatIDR(student.baseFeeIDR)}
+                                      </p>
+                                    )}
+                                    <p className="text-sm font-extrabold text-[#1E2638] tabular-nums">
+                                      {formatIDR(student.totalDueIDR)}
+                                    </p>
                                   </div>
                                 </div>
                               </div>
 
-                              {/* Card Footer Actions */}
-                              <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2">
+                              {/* Clean Actions */}
+                              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
                                 <button
                                   type="button"
                                   onClick={() => void handleTogglePayment(student)}
-                                  className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
                                     student.paymentStatus === "PAID"
-                                      ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
-                                      : "border-emerald-600 bg-emerald-600 text-white hover:bg-emerald-700"
+                                      ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                      : "border-[#1E2638] bg-[#1E2638] text-white hover:bg-[#0E3A5D]"
                                   }`}
                                 >
                                   {student.paymentStatus === "PAID"
-                                    ? "Ubah Belum Bayar"
+                                    ? "Set Belum Bayar"
                                     : "Tandai Lunas"}
                                 </button>
-
                                 <div className="flex items-center gap-1.5">
                                   <button
                                     type="button"
                                     onClick={() => openEditModal(student)}
-                                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-300 bg-white text-slate-700 hover:border-[#0E3A5D] hover:text-[#0E3A5D] transition-colors"
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#1E2638]"
                                   >
                                     Edit
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => void handleDeleteStudent(student)}
-                                    className="px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-red-200 bg-white text-red-700 hover:bg-red-50 transition-colors"
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50"
                                   >
                                     Hapus
                                   </button>
@@ -1057,13 +1569,98 @@ export function AdminDashboardClient({
                       </div>
                     )}
                   </div>
-                );
-              })}
-          </div>
-        </section>
-      )}
+                ))}
+            </div>
+          )}
+        </main>
 
-      {/* Input / Edit Student Modal */}
+        {/* Column 3: Right White Rail (mirrors "Account Balance" panel with dark icon badges) */}
+        <aside className="hidden xl:flex flex-col justify-between w-72 shrink-0 bg-white border-l border-slate-100 px-6 py-7">
+          <div className="space-y-6">
+            <h2 className="text-sm font-bold text-[#1E2638]">Ringkasan Keuangan</h2>
+
+            <div className="space-y-5">
+              {/* Balance 1: Terbayar */}
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#1E2638] text-white font-bold text-xs flex items-center justify-center shrink-0">
+                  Rp
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#1E2638]">Sudah Terbayar</p>
+                  <p className="text-sm font-semibold text-emerald-700 tabular-nums mt-0.5">
+                    {formatIDR(summary.totalCollectedIDR)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Balance 2: Sisa Tagihan */}
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#1E2638] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                  !
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#1E2638]">Sisa Tagihan</p>
+                  <p className="text-sm font-semibold text-[#8B0000] tabular-nums mt-0.5">
+                    {formatIDR(summary.totalOutstandingIDR)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Balance 3: Total Beasiswa */}
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#1E2638] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                  %
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#1E2638]">Potongan Beasiswa</p>
+                  <p className="text-sm font-semibold text-slate-600 tabular-nums mt-0.5">
+                    {formatIDR(summary.totalScholarshipDiscountIDR)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Balance 4: Total Siswa */}
+              <div className="flex items-center gap-3.5">
+                <div className="w-11 h-11 rounded-xl bg-[#1E2638] text-white font-bold text-sm flex items-center justify-center shrink-0">
+                  #
+                </div>
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-[#1E2638]">Siswa Aktif</p>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    <span className="font-bold text-[#1E2638]">{summary.totalStudents}</span> total
+                    • {summary.paidCount} lunas
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="pt-5 border-t border-slate-100 space-y-2.5">
+              <p className="text-[11px] font-semibold text-slate-400">Aksi Cepat</p>
+              <button
+                type="button"
+                onClick={() => openCreateModal()}
+                className="w-full rounded-xl bg-[#F4F5F7] hover:bg-[#1E2638] hover:text-white text-[#1E2638] text-xs font-bold py-2.5 px-3 transition-colors"
+              >
+                + Input Siswa Baru
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateSection("cards")}
+                className="w-full rounded-xl bg-[#F4F5F7] hover:bg-[#1E2638] hover:text-white text-[#1E2638] text-xs font-bold py-2.5 px-3 transition-colors"
+              >
+                Buka Kartu per Kelas
+              </button>
+            </div>
+          </div>
+
+          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
+            <span>Portal Internal</span>
+            <span className="font-semibold text-slate-500">NASW 2026</span>
+          </div>
+        </aside>
+      </div>
+
+      {/* Input / Edit Modal */}
       <StudentFormModal
         open={modalOpen}
         programs={programs}

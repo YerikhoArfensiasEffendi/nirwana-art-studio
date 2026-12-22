@@ -4,7 +4,6 @@ import { getActivePrograms } from "@/modules/programs";
 import { listStudentsUseCase } from "@/modules/students/application/use-cases/manage-students";
 import { createStudentRepository } from "@/modules/students/infrastructure/repositories/create-student-repository";
 import { AdminDashboardClient } from "@/modules/students/presentation/components/AdminDashboardClient";
-import { AdminPortalShell } from "@/modules/students/presentation/components/AdminPortalShell";
 
 export const dynamic = "force-dynamic";
 
@@ -20,8 +19,10 @@ export default async function AdminDashboardPage() {
   const programs = getActivePrograms();
 
   return (
-    <AdminPortalShell username={session.username}>
-      <AdminDashboardClient initialStudents={students} programs={programs} />
-    </AdminPortalShell>
+    <AdminDashboardClient
+      username={session.username}
+      initialStudents={students}
+      programs={programs}
+    />
   );
 }
