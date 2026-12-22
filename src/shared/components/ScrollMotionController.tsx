@@ -191,6 +191,107 @@ export function ScrollMotionController() {
     };
   }, [pathname]);
 
+  // 1B. Delegated 3D Perspective Tilt + Cursor Glare ([data-tilt]) & Magnetic Pull ([data-magnetic])
+  // Works seamlessly even on dynamically swapped tab panels with minimal listener overhead.
+  useEffect(() => {
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const isCoarsePointer =
+      typeof window !== "undefined" &&
+      window.matchMedia("(pointer: coarse)").matches;
+
+    if (prefersReducedMotion || isCoarsePointer) return;
+
+    let activeTilt: HTMLElement | null = null;
+    let activeMagnetic: HTMLElement | null = null;
+
+    const resetTilt = (el: HTMLElement | null) => {
+      if (!el) return;
+      el.style.setProperty("--glare-opacity", "0");
+      el.style.transition = "transform 520ms cubic-bezier(0.16, 1, 0.3, 1)";
+      el.style.transform = "";
+    };
+
+    const resetMagnetic = (el: HTMLElement | null) => {
+      if (!el) return;
+      el.style.transition = "transform 540ms cubic-bezier(0.34, 1.56, 0.64, 1)";
+      el.style.transform = "";
+    };
+
+    const onPointerMove = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+
+      // 3D Tilt + radial light glare
+      const tiltEl = target?.closest<HTMLElement>("[data-tilt]") ?? null;
+      if (activeTilt && activeTilt !== tiltEl) {
+        resetTilt(activeTilt);
+        activeTilt = null;
+      }
+      if (
+        tiltEl &&
+        tiltEl.dataset.scrollReveal !== "hidden" &&
+        tiltEl.dataset.scrollReveal !== "visible"
+      ) {
+        activeTilt = tiltEl;
+        const maxDeg = Number(tiltEl.dataset.tilt) || 5;
+        const rect = tiltEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const px = (e.clientX - rect.left) / rect.width;
+          const py = (e.clientY - rect.top) / rect.height;
+          const rotY = (px - 0.5) * maxDeg * 2;
+          const rotX = (0.5 - py) * maxDeg * 2;
+          tiltEl.style.setProperty("--glare-x", `${(px * 100).toFixed(1)}%`);
+          tiltEl.style.setProperty("--glare-y", `${(py * 100).toFixed(1)}%`);
+          tiltEl.style.setProperty("--glare-opacity", "1");
+          tiltEl.style.transition = "transform 160ms cubic-bezier(0.22, 1, 0.36, 1)";
+          tiltEl.style.transform = `perspective(920px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) translate3d(0, -4px, 0)`;
+        }
+      }
+
+      // Subtle Magnetic Attraction on primary buttons & icons
+      const magEl = target?.closest<HTMLElement>("[data-magnetic]") ?? null;
+      if (activeMagnetic && activeMagnetic !== magEl) {
+        resetMagnetic(activeMagnetic);
+        activeMagnetic = null;
+      }
+      if (
+        magEl &&
+        magEl.dataset.scrollReveal !== "hidden" &&
+        magEl.dataset.scrollReveal !== "visible"
+      ) {
+        activeMagnetic = magEl;
+        const strength = Number(magEl.dataset.magnetic) || 6;
+        const rect = magEl.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          const dx = (e.clientX - (rect.left + rect.width / 2)) / (rect.width / 2);
+          const dy = (e.clientY - (rect.top + rect.height / 2)) / (rect.height / 2);
+          const tx = Math.max(-strength, Math.min(strength, dx * strength));
+          const ty = Math.max(-strength, Math.min(strength, dy * strength));
+          magEl.style.transition = "transform 180ms cubic-bezier(0.22, 1, 0.36, 1)";
+          magEl.style.transform = `translate3d(${tx.toFixed(2)}px, ${ty.toFixed(2)}px, 0)`;
+        }
+      }
+    };
+
+    const onWindowLeave = () => {
+      resetTilt(activeTilt);
+      resetMagnetic(activeMagnetic);
+      activeTilt = null;
+      activeMagnetic = null;
+    };
+
+    document.addEventListener("pointermove", onPointerMove, { passive: true });
+    document.addEventListener("pointerleave", onWindowLeave, { passive: true });
+
+    return () => {
+      document.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerleave", onWindowLeave);
+      resetTilt(activeTilt);
+      resetMagnetic(activeMagnetic);
+    };
+  }, [pathname]);
+
   // 2. Logical Reading-Order Sequential Reveal with Mass-Tiered Spring Physics
   useEffect(() => {
     const prefersReducedMotion =

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { SITE_CONFIG } from "@/config/site";
 import { getStudioProfile } from "@/modules/profile";
 import { PageBanner } from "@/shared/components/PageBanner";
+import { MorphingBlob } from "@/shared/components/KineticMotion";
 
 export const metadata: Metadata = {
   title: "Tentang Kami",
@@ -29,14 +30,18 @@ export default function AboutPage() {
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div
               data-reveal="left"
-              className="lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-left"
+              className="relative lg:col-span-5 flex flex-col items-center lg:items-start text-center lg:text-left"
             >
+              <MorphingBlob
+                color="rgba(11, 59, 102, 0.12)"
+                className="absolute -left-6 -top-4 w-56 h-56"
+              />
               <img
                 src={SITE_CONFIG.logoPath}
                 alt={`Logo Resmi ${SITE_CONFIG.name}`}
                 width={260}
                 height={260}
-                className="w-52 h-52 sm:w-64 sm:h-64 object-contain drop-shadow-sm transition-transform duration-500 ease-out hover:scale-[1.03]"
+                className="relative z-10 nirwana-float w-52 h-52 sm:w-64 sm:h-64 object-contain drop-shadow-[0_14px_28px_rgba(11,59,102,0.18)]"
               />
               <div className="mt-5 max-w-sm">
                 <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#0E3A5D]">
@@ -141,12 +146,13 @@ export default function AboutPage() {
       <section id="pendiri" className="w-full py-16 lg:py-24 bg-slate-50/70 border-y border-slate-200">
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <div data-reveal="left" className="lg:col-span-4 space-y-5">
-              <div className="overflow-hidden aspect-[4/3] bg-slate-900">
+            <div data-reveal="left" data-blur-reveal="true" className="lg:col-span-4 space-y-5">
+              <div className="overflow-hidden aspect-[4/3] bg-slate-900 rounded-xl">
                 <img
                   src={profile.founder.image}
                   alt={profile.founder.name}
                   loading="lazy"
+                  data-parallax="10"
                   className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-105"
                 />
               </div>

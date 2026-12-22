@@ -57,7 +57,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
               alt={slide.imageAlt}
               fetchPriority={index === 0 ? "high" : "auto"}
               className={`absolute inset-0 w-full h-full object-cover object-center ${
-                isActive ? "hero-ken-burns" : ""
+                isActive ? (index % 2 === 0 ? "hero-ken-burns" : "hero-ken-burns-alt") : ""
               }`}
             />
             {/* Clean neutral cinema vignette so photography colors stay authentic while header & pagination stay legible */}

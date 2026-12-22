@@ -1,4 +1,9 @@
 import Link from "next/link";
+import {
+  MorphingBlob,
+  ScrambleText,
+  SplitRevealText
+} from "@/shared/components/KineticMotion";
 
 interface PageBannerProps {
   readonly eyebrow: string;
@@ -21,6 +26,7 @@ export function PageBanner({
         src={image}
         alt=""
         aria-hidden="true"
+        data-parallax="14"
         className="absolute inset-0 w-full h-full object-cover opacity-25"
       />
       <div
@@ -30,6 +36,10 @@ export function PageBanner({
             "linear-gradient(135deg, rgba(7, 38, 69, 0.94) 0%, rgba(11, 59, 102, 0.86) 100%)"
         }}
       />
+      <MorphingBlob
+        color="rgba(212, 175, 55, 0.14)"
+        className="absolute -right-16 -top-12 w-72 h-72"
+      />
       <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8">
         <nav aria-label="Breadcrumb" className="text-xs text-slate-300 mb-4 flex items-center gap-2">
           <Link href="/" className="hover:text-white hover:underline">
@@ -38,12 +48,17 @@ export function PageBanner({
           <span aria-hidden="true">/</span>
           <span className="text-[#F5C542] font-semibold">{breadcrumbLabel}</span>
         </nav>
-        <p data-reveal="true" className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542] mb-2">
-          {eyebrow}
-        </p>
-        <h1 data-reveal="true" className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight max-w-3xl">
-          {title}
-        </h1>
+        <ScrambleText
+          text={eyebrow}
+          className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542] mb-2"
+        />
+        <SplitRevealText
+          as="h1"
+          text={title}
+          immediate
+          staggerMs={45}
+          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight max-w-3xl"
+        />
         <p data-reveal="true" className="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
           {subtitle}
         </p>

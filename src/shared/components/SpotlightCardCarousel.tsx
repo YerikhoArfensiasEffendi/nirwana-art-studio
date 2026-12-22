@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { ScrambleText, SplitRevealText } from "@/shared/components/KineticMotion";
 
 export interface SpotlightCard {
   readonly id: string;
@@ -44,12 +45,14 @@ export function SpotlightCardCarousel({
         {/* Top split heading */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-12">
           <div className="lg:col-span-5">
-            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2">
-              {eyebrow}
-            </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66] leading-tight">
-              {heading}
-            </h2>
+            <ScrambleText
+              text={eyebrow}
+              className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2"
+            />
+            <SplitRevealText
+              text={heading}
+              className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66] leading-tight"
+            />
           </div>
           <div className="lg:col-span-5">
             <p className="text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -59,6 +62,7 @@ export function SpotlightCardCarousel({
           <div className="lg:col-span-2 flex lg:justify-end">
             <Link
               href={moreHref}
+              data-magnetic="5"
               className="inline-flex items-center gap-2 hover:gap-3 rounded-full border border-[#0B3B66]/45 px-5 py-2.5 text-sm font-semibold text-[#0B3B66] hover:border-[#960E23] hover:bg-[#960E23] hover:text-white transition-all"
             >
               <span>{moreLabel}</span>
@@ -71,6 +75,7 @@ export function SpotlightCardCarousel({
         <div className="relative grid grid-cols-1 md:grid-cols-12 items-center gap-6">
           <div
             data-reveal="left"
+            data-blur-reveal="true"
             className="md:col-span-6 lg:col-span-5 h-[360px] sm:h-[440px] lg:h-[480px] rounded-xl overflow-hidden shadow-lg bg-slate-900"
           >
             <img
@@ -98,6 +103,7 @@ export function SpotlightCardCarousel({
                 return (
                   <article
                     key={card.id}
+                    data-tilt="5"
                     onClick={() => setActiveIndex(index)}
                     className={`relative shrink-0 w-[288px] h-[348px] rounded-lg p-8 shadow-lg border transition-colors duration-300 flex flex-col justify-between group cursor-pointer ${
                       isActive
@@ -106,7 +112,7 @@ export function SpotlightCardCarousel({
                     }`}
                   >
                     <div>
-                      <h3 className="text-xl font-bold leading-snug">{card.title}</h3>
+                      <h3 className="var-font-morph text-xl leading-snug">{card.title}</h3>
                       <div
                         className={`w-10 h-1 rounded mt-4 transition-colors ${
                           isActive
@@ -154,6 +160,7 @@ export function SpotlightCardCarousel({
             <div className="flex items-center justify-end gap-2.5 mt-4 pr-2">
               <button
                 type="button"
+                data-magnetic="5"
                 onClick={handlePrev}
                 disabled={activeIndex === 0}
                 aria-label="Kartu sebelumnya"
@@ -163,6 +170,7 @@ export function SpotlightCardCarousel({
               </button>
               <button
                 type="button"
+                data-magnetic="5"
                 onClick={handleNext}
                 disabled={activeIndex >= maxIndex}
                 aria-label="Kartu berikutnya"

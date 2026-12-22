@@ -95,16 +95,159 @@ dialog.mobile-nav-dialog:not([open]) {
 
 @keyframes heroKenBurns {
   0% {
-    transform: scale(1.065) translate3d(0, 0, 0);
+    transform: scale(1.075) translate3d(-1.2%, 0, 0);
   }
   100% {
-    transform: scale(1) translate3d(0, 0, 0);
+    transform: scale(1) translate3d(0.6%, 0, 0);
+  }
+}
+
+@keyframes heroKenBurnsAlt {
+  0% {
+    transform: scale(1.075) translate3d(1.2%, -0.5%, 0);
+  }
+  100% {
+    transform: scale(1) translate3d(-0.6%, 0.4%, 0);
   }
 }
 
 .hero-ken-burns {
   animation: heroKenBurns 7600ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
   will-change: transform;
+}
+
+.hero-ken-burns-alt {
+  animation: heroKenBurnsAlt 7600ms cubic-bezier(0.22, 0.61, 0.36, 1) forwards;
+  will-change: transform;
+}
+
+/* Typewriter Blinking Caret */
+@keyframes typewriterBlink {
+  0%,
+  49% {
+    opacity: 1;
+  }
+  50%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.typewriter-caret {
+  animation: typewriterBlink 920ms steps(2, start) infinite;
+}
+
+/* Kinetic Infinite Marquee Track */
+@keyframes kineticMarquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.kinetic-marquee-track {
+  animation: kineticMarquee 36s linear infinite;
+  will-change: transform;
+}
+
+/* Text Stroke Outline Utility */
+.text-stroke-crimson {
+  color: transparent;
+  -webkit-text-stroke: 1.15px #960e23;
+}
+
+/* Variable Font Weight Morphing (Plus Jakarta Sans Variable 200..800) */
+.var-font-morph {
+  font-variation-settings: "wght" 600;
+  transition:
+    font-variation-settings 360ms var(--ease-inertial),
+    letter-spacing 360ms var(--ease-inertial),
+    color 260ms ease;
+}
+
+.var-font-morph:hover,
+.group:hover .var-font-morph {
+  font-variation-settings: "wght" 800;
+  letter-spacing: -0.01em;
+}
+
+/* Gentle Levitation / Floating Asset */
+@keyframes nirwanaFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0);
+  }
+}
+
+.nirwana-float {
+  animation: nirwanaFloat 5.6s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Organic Morphing Liquid Blob */
+@keyframes nirwanaBlobMorph {
+  0%,
+  100% {
+    border-radius: 58% 42% 62% 38% / 44% 56% 44% 56%;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  33% {
+    border-radius: 42% 58% 46% 54% / 58% 42% 58% 42%;
+    transform: translate3d(8px, -10px, 0) scale(1.05);
+  }
+  66% {
+    border-radius: 64% 36% 52% 48% / 46% 62% 38% 54%;
+    transform: translate3d(-8px, 6px, 0) scale(0.96);
+  }
+}
+
+.nirwana-morph-blob {
+  animation: nirwanaBlobMorph 14s ease-in-out infinite;
+  filter: blur(36px);
+  will-change: border-radius, transform;
+}
+
+/* 3D Perspective Tilt Glare Layer */
+[data-tilt] {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+[data-tilt]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: var(--glare-opacity, 0);
+  background: radial-gradient(
+    260px circle at var(--glare-x, 50%) var(--glare-y, 50%),
+    rgba(255, 255, 255, 0.22),
+    rgba(245, 197, 66, 0.08) 42%,
+    transparent 72%
+  );
+  transition: opacity 280ms ease;
+}
+
+/* Glassmorphism Blur-to-Sharp Asset Reveal */
+[data-blur-reveal="true"][data-scroll-reveal="hidden"] {
+  filter: blur(11px);
+  transform: translate3d(0, 26px, 0) scale(1.04);
+}
+
+[data-blur-reveal="true"][data-scroll-reveal="visible"] {
+  filter: blur(0px);
+  transition-property: opacity, transform, filter;
+}
+
+[data-blur-reveal="true"][data-scroll-reveal="settled"] {
+  filter: none;
 }
 
 /* Exact Integer-Pixel 1200px-Period 3-Layer Wave Motion (Zero Sub-Pixel Jump or Seam) */
@@ -492,6 +635,11 @@ main article:hover {
     width: 100%;
   }
   .hero-ken-burns,
+  .hero-ken-burns-alt,
+  .typewriter-caret,
+  .kinetic-marquee-track,
+  .nirwana-float,
+  .nirwana-morph-blob,
   .footer-wave-slow,
   .footer-wave-mid,
   .footer-wave-front,
