@@ -209,7 +209,12 @@ export function StudentFormModal({
     >
       <div className="relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl bg-white shadow-2xl border border-slate-200">
         {/* Sticky Header */}
-        <div className="sticky top-0 z-10 flex items-center justify-between gap-4 bg-[#0E3A5D] text-white px-6 py-4">
+        <div
+          className="sticky top-0 z-10 flex items-center justify-between gap-4 text-white px-6 py-4"
+          style={{
+            background: "linear-gradient(125deg, #560812 0%, #7F101D 100%)"
+          }}
+        >
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5C542]">
               DASHBOARD ADMIN SISWA
@@ -363,7 +368,7 @@ export function StudentFormModal({
 
           {/* 2. Komponen Biaya, Beasiswa & Status Pembayaran */}
           <div className="space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#0E3A5D] border-b border-slate-200 pb-2">
+            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#7F101D] border-b border-slate-200 pb-2">
               2. Tagihan, Beasiswa &amp; Status Pembayaran
             </h3>
 
@@ -474,8 +479,8 @@ export function StudentFormModal({
                             }}
                             className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
                               scholarshipPercent === pct && Number(customDiscountIDR) === 0
-                                ? "bg-[#0E3A5D] text-white border-[#0E3A5D]"
-                                : "bg-white text-slate-700 border-slate-300 hover:border-[#0E3A5D]"
+                                ? "bg-[#7F101D] text-white border-[#7F101D]"
+                                : "bg-white text-slate-700 border-slate-300 hover:border-[#7F101D]"
                             }`}
                           >
                             {pct}%
@@ -557,7 +562,12 @@ export function StudentFormModal({
             </div>
 
             {/* Live Calculation Banner */}
-            <div className="rounded-xl bg-[#0B2D4A] text-white p-4 sm:p-5 space-y-2">
+            <div
+              className="rounded-xl text-white p-4 sm:p-5 space-y-2"
+              style={{
+                background: "linear-gradient(125deg, #4D0610 0%, #7F101D 100%)"
+              }}
+            >
               <div className="flex items-center justify-between text-xs text-slate-300">
                 <span>Biaya Dasar (Pendaftaran + SPP + Seragam + Tambahan)</span>
                 <span className="font-semibold tabular-nums">{formatIDR(billing.baseFeeIDR)}</span>
@@ -601,7 +611,7 @@ export function StudentFormModal({
             <button
               type="submit"
               disabled={submitting}
-              className="rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] disabled:opacity-60 text-white font-bold px-6 py-2.5 text-sm transition-colors shadow-sm"
+              className="rounded-full bg-[#7F101D] hover:bg-[#5E0A14] disabled:opacity-60 text-white font-bold px-6 py-2.5 text-sm transition-colors shadow-sm"
             >
               {submitting
                 ? "Menyimpan..."

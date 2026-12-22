@@ -48,7 +48,7 @@ export function AdminLoginForm() {
         className="hidden lg:flex lg:col-span-5 flex-col justify-between p-12 text-white relative overflow-hidden"
         style={{
           background:
-            "linear-gradient(145deg, #071A2B 0%, #0B2D4A 52%, #0E3A5D 82%, #3A0A12 100%)"
+            "linear-gradient(145deg, #3B040B 0%, #680A16 52%, #7F101D 84%, #9E1A2A 100%)"
         }}
       >
         <div className="relative z-10 flex items-center gap-3.5">
@@ -109,8 +109,8 @@ export function AdminLoginForm() {
               className="w-11 h-11 object-contain"
             />
             <div>
-              <p className="text-sm font-extrabold text-[#0E3A5D]">NIRWANA ART STUDIO</p>
-              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#8B0000]">
+              <p className="text-sm font-extrabold text-[#5E0A14]">NIRWANA ART STUDIO</p>
+              <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#7F101D]">
                 Portal Admin Internal
               </p>
             </div>
@@ -155,7 +155,7 @@ export function AdminLoginForm() {
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
                 placeholder="Masukkan username admin"
-                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none focus:ring-2 focus:ring-[#0E3A5D]/20"
+                className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-[#7F101D] focus:outline-none focus:ring-2 focus:ring-[#7F101D]/20"
               />
             </div>
 
@@ -173,12 +173,12 @@ export function AdminLoginForm() {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan password admin"
-                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 pr-16 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none focus:ring-2 focus:ring-[#0E3A5D]/20"
+                  className="w-full rounded-xl border border-slate-300 px-4 py-2.5 pr-16 text-sm text-slate-900 focus:border-[#7F101D] focus:outline-none focus:ring-2 focus:ring-[#7F101D]/20"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 hover:text-[#0E3A5D]"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 hover:text-[#7F101D]"
                 >
                   {showPassword ? "Tutup" : "Lihat"}
                 </button>
@@ -188,7 +188,7 @@ export function AdminLoginForm() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] disabled:opacity-60 text-white font-bold py-3 text-sm transition-colors shadow-sm"
+              className="w-full rounded-full bg-[#7F101D] hover:bg-[#5E0A14] disabled:opacity-60 text-white font-bold py-3 text-sm transition-colors shadow-sm"
             >
               {submitting ? "Memverifikasi Sesi..." : "Masuk ke Dashboard Admin →"}
             </button>
@@ -197,7 +197,7 @@ export function AdminLoginForm() {
           <div className="flex items-center justify-between text-xs text-slate-500">
             <Link
               href="/"
-              className="font-semibold text-[#0E3A5D] hover:text-[#8B0000] hover:underline"
+              className="font-semibold text-[#7F101D] hover:text-[#5E0A14] hover:underline"
             >
               ← Kembali ke Website Publik
             </Link>
