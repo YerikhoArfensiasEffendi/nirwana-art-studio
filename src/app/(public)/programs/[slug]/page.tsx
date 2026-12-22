@@ -113,7 +113,7 @@ export default async function ProgramDetailPage({ params }: ProgramDetailPagePro
               </dl>
               <Link
                 href={`/registration?program=${program.slug}`}
-                className="block w-full text-center rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white font-bold py-3.5 text-sm transition-colors"
+                className="block w-full text-center rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white font-bold py-3.5 text-sm transition-colors"
               >
                 Daftar {program.name} →
               </Link>

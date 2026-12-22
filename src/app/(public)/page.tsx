@@ -80,11 +80,18 @@ export default function HomePage() {
       {/* 2. Key Studio Metrics Strip (seamless typography + scroll count-up) */}
       <MetricsCounterStrip metrics={profile.metrics} />
 
-      {/* 3. Two-Column Full-Bleed Highlight Banners */}
+      {/* 3. News Room & Video Tabs (Ruang Kabar & Prestasi Nirwana — posisi ke-3 dari atas) */}
+      <NewsRoomTabs
+        events={events}
+        achievements={achievements}
+        videos={gallery.videos}
+      />
+
+      {/* 4. Two-Column Full-Bleed Highlight Banners (Logo Blue & Logo Crimson) */}
       <section aria-label="Sorotan Cepat" className="w-full grid grid-cols-1 md:grid-cols-2">
         <Link
           href="/about"
-          className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#0E3A5D]"
+          className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#0B3B66]"
         >
           <img
             src="/images/gallery/peresmian-allure.jpg"
@@ -96,7 +103,7 @@ export default function HomePage() {
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(to top, rgba(14, 58, 93, 0.92) 0%, rgba(14, 58, 93, 0.45) 60%, rgba(14, 58, 93, 0.15) 100%)"
+                "linear-gradient(to top, rgba(11, 59, 102, 0.93) 0%, rgba(18, 78, 130, 0.52) 58%, rgba(11, 59, 102, 0.16) 100%)"
             }}
           />
           <div className="relative z-10 text-white max-w-md">
@@ -106,7 +113,7 @@ export default function HomePage() {
             <h2 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug">
               Disahkan Disparbud Kabupaten Wonosobo 2026
             </h2>
-            <span className="mt-5 inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/60 text-white group-hover:bg-white group-hover:text-[#0E3A5D] transition-colors">
+            <span className="mt-5 inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/60 text-white group-hover:bg-white group-hover:text-[#0B3B66] transition-colors">
               →
             </span>
           </div>
@@ -114,7 +121,7 @@ export default function HomePage() {
 
         <Link
           href="/registration"
-          className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#1A0B0E]"
+          className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#960E23]"
         >
           <img
             src="/images/sanggar/poster-pendaftaran.jpeg"
@@ -126,7 +133,7 @@ export default function HomePage() {
             className="absolute inset-0"
             style={{
               background:
-                "linear-gradient(to top, rgba(26, 11, 14, 0.94) 0%, rgba(139, 0, 0, 0.5) 60%, rgba(26, 11, 14, 0.2) 100%)"
+                "linear-gradient(to top, rgba(150, 14, 35, 0.93) 0%, rgba(179, 20, 46, 0.54) 58%, rgba(118, 9, 26, 0.18) 100%)"
             }}
           />
           <div className="relative z-10 text-white max-w-md">
@@ -136,14 +143,14 @@ export default function HomePage() {
             <h2 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug">
               Bergabung Bersama Siswa Nirwana Art Studio
             </h2>
-            <span className="mt-5 inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/60 text-white group-hover:bg-white group-hover:text-[#8B0000] transition-colors">
+            <span className="mt-5 inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/60 text-white group-hover:bg-white group-hover:text-[#960E23] transition-colors">
               →
             </span>
           </div>
         </Link>
       </section>
 
-      {/* 4. Spotlight Card Carousel */}
+      {/* 5. Spotlight Card Carousel */}
       <SpotlightCardCarousel
         eyebrow="INFORMASI & AKSES CEPAT"
         heading="Ruang Belajar & Ekosistem Sanggar"
@@ -155,8 +162,14 @@ export default function HomePage() {
         cards={SPOTLIGHT_CARDS}
       />
 
-      {/* 5. Cultural Preservation & Synergy Banner */}
-      <section className="w-full bg-[#0E3A5D] text-white py-16 lg:py-20">
+      {/* 6. Cultural Preservation & Synergy Banner (Logo Blue -> Crimson Red) */}
+      <section
+        className="w-full text-white py-16 lg:py-20"
+        style={{
+          background:
+            "linear-gradient(120deg, #0B3B66 0%, #15457A 36%, #6F1333 74%, #960E23 100%)"
+        }}
+      >
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
           <div className="lg:col-span-6">
             <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542] mb-2">
@@ -228,7 +241,7 @@ export default function HomePage() {
                 href={SITE_CONFIG.locations.trainingCenter.mapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white text-[#0E3A5D] hover:bg-[#FFF8EC] px-4 py-2 text-xs font-bold transition-colors"
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white text-[#960E23] hover:bg-[#FFF8EC] px-4 py-2 text-xs font-bold transition-colors"
               >
                 <span>Buka Google Maps</span>
                 <span aria-hidden="true">↗</span>
@@ -238,22 +251,15 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* 6. Programs & Studio Services Tabs */}
+      {/* 7. Programs & Studio Services Tabs */}
       <ProgramsAndServicesTabs programs={programs} services={services} />
-
-      {/* 7. News Room & Video Tabs */}
-      <NewsRoomTabs
-        events={events}
-        achievements={achievements}
-        videos={gallery.videos}
-      />
 
       {/* 8. Partner Schools Strip */}
       <section className="w-full bg-white border-t border-slate-100 py-14">
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
             <div>
-              <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
+              <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23]">
                 JEJARING PENDIDIKAN &amp; BUDAYA
               </p>
               <h2 className="mt-1 text-xl sm:text-2xl font-bold text-slate-900">
@@ -262,7 +268,7 @@ export default function HomePage() {
             </div>
             <Link
               href="/about#mitra"
-              className="text-sm font-semibold text-[#0E3A5D] hover:underline"
+              className="text-sm font-semibold text-[#0B3B66] hover:text-[#960E23] hover:underline"
             >
               Lihat seluruh mitra &amp; dukungan tokoh →
             </Link>
@@ -272,7 +278,7 @@ export default function HomePage() {
               <div
                 key={school.name}
                 data-reveal="true"
-                className="border-t border-slate-200 pt-3.5 transition-colors duration-300 hover:border-[#0E3A5D]"
+                className="border-t border-slate-200 pt-3.5 transition-colors duration-300 hover:border-[#960E23]"
               >
                 <p className="text-sm font-bold text-slate-900">{school.name}</p>
                 <p className="text-xs text-slate-600 mt-1">{school.category}</p>

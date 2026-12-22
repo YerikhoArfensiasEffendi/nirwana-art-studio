@@ -110,10 +110,16 @@ export function SiteHeader() {
     <>
       <header
         className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
-          isTransparentTop
-            ? "bg-gradient-to-b from-slate-950/75 via-slate-950/35 to-transparent text-white"
-            : "bg-white text-slate-900"
+          isTransparentTop ? "text-white" : "bg-white text-slate-900"
         }`}
+        style={
+          isTransparentTop
+            ? {
+                background:
+                  "linear-gradient(180deg, rgba(11, 59, 102, 0.80) 0%, rgba(122, 14, 34, 0.36) 56%, rgba(11, 59, 102, 0) 100%)"
+              }
+            : undefined
+        }
       >
         <div className="relative z-10 w-full mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-6 xl:px-8 flex items-center justify-between gap-3 xl:gap-4 py-3.5 lg:py-4">
           {/* Left: Brand Logo */}
@@ -132,14 +138,14 @@ export function SiteHeader() {
             <div className="flex flex-col leading-tight">
               <span
                 className={`text-sm sm:text-[15px] font-extrabold tracking-wide ${
-                  isTransparentTop ? "text-white" : "text-[#0E3A5D]"
+                  isTransparentTop ? "text-white" : "text-[#0B3B66]"
                 }`}
               >
                 NIRWANA ART STUDIO
               </span>
               <span
                 className={`text-[10px] font-semibold tracking-[0.2em] uppercase ${
-                  isTransparentTop ? "text-[#F5C542]" : "text-[#8B0000]"
+                  isTransparentTop ? "text-[#F5C542]" : "text-[#960E23]"
                 }`}
               >
                 Wonosobo
@@ -168,8 +174,8 @@ export function SiteHeader() {
                             ? "text-[#F5C542]"
                             : "text-white/95 hover:text-[#F5C542]"
                           : isActive
-                            ? "text-[#8B0000]"
-                            : "text-slate-800 hover:text-[#0E3A5D]"
+                            ? "text-[#960E23]"
+                            : "text-slate-800 hover:text-[#0B3B66]"
                       }`}
                     >
                       <span>{lang === "EN" ? item.labelEn : item.label}</span>
@@ -195,7 +201,7 @@ export function SiteHeader() {
                           <li key={sub.href}>
                             <Link
                               href={sub.href}
-                              className="block px-5 py-2 text-sm font-normal text-slate-700 border-l-4 border-transparent hover:border-[#8B0000] hover:bg-slate-50 hover:text-[#0E3A5D] transition-all"
+                              className="block px-5 py-2 text-sm font-normal text-slate-700 border-l-4 border-transparent hover:border-[#960E23] hover:bg-[#FDF2F4] hover:text-[#0B3B66] transition-all"
                             >
                               {sub.label}
                             </Link>
@@ -275,8 +281,8 @@ export function SiteHeader() {
               href="/registration"
               className={`inline-flex items-center gap-1.5 rounded-full px-3.5 xl:px-4 py-2 text-xs font-bold border transition-all whitespace-nowrap ${
                 isTransparentTop
-                  ? "border-[#D4AF37]/80 bg-[#0E3A5D]/60 backdrop-blur-sm text-white hover:bg-[#D4AF37] hover:text-slate-950 hover:border-[#D4AF37]"
-                  : "border-[#0E3A5D] bg-[#0E3A5D] text-white hover:bg-[#8B0000] hover:border-[#8B0000]"
+                  ? "border-[#F5C542]/80 bg-[#960E23]/80 backdrop-blur-sm text-white hover:bg-[#0B3B66] hover:text-white hover:border-[#F5C542]"
+                  : "border-[#960E23] bg-[#960E23] text-white hover:bg-[#0B3B66] hover:border-[#0B3B66]"
               }`}
             >
               <span>{lang === "EN" ? "Register Now" : "Daftar Siswa"}</span>
@@ -324,9 +330,9 @@ export function SiteHeader() {
           className={`pointer-events-none absolute left-0 right-0 top-[calc(100%-1px)] h-4 sm:h-5 overflow-hidden leading-none select-none transition-opacity duration-500 ${
             isTransparentTop ? "opacity-0" : "opacity-100"
           }`}
-          style={{ filter: "drop-shadow(0 4px 6px rgba(14, 58, 93, 0.08))" }}
+          style={{ filter: "drop-shadow(0 4px 8px rgba(150, 14, 35, 0.10))" }}
         >
-          {/* Subtle warm gold accent wave trailing underneath */}
+          {/* Subtle Nirwana Crimson accent wave trailing underneath */}
           <svg
             className="footer-wave-mid absolute top-0 left-0 w-[200%] h-full block"
             viewBox="0 0 2400 40"
@@ -334,7 +340,7 @@ export function SiteHeader() {
             shapeRendering="geometricPrecision"
           >
             <path
-              fill="rgba(212, 175, 55, 0.28)"
+              fill="rgba(150, 14, 35, 0.24)"
               d="M0,0 L2400,0 L2400,22 Q2100,40 1800,22 T1200,22 T600,22 T0,22 Z"
             />
           </svg>
@@ -441,7 +447,7 @@ export function SiteHeader() {
                 height={38}
                 className="h-9 w-9 object-contain"
               />
-              <span className="text-sm font-extrabold text-[#0E3A5D]">NIRWANA ART STUDIO</span>
+              <span className="text-sm font-extrabold text-[#0B3B66]">NIRWANA ART STUDIO</span>
             </Link>
             <button
               type="button"
@@ -513,7 +519,7 @@ export function SiteHeader() {
               <Link
                 href="/registration"
                 onClick={closeMobileDrawer}
-                className="w-full text-center rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white font-semibold py-3 text-sm transition-colors"
+                className="w-full text-center rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white font-semibold py-3 text-sm transition-colors"
               >
                 Pendaftaran Siswa Baru
               </Link>

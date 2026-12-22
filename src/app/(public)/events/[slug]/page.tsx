@@ -66,7 +66,7 @@ export default async function EventDetailPage({ params }: EventDetailPageProps) 
             </Link>
             <Link
               href="/registration"
-              className="rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white px-5 py-2.5 text-sm font-semibold transition-colors"
+              className="rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white px-5 py-2.5 text-sm font-semibold transition-colors"
             >
               Daftar Siswa Baru
             </Link>

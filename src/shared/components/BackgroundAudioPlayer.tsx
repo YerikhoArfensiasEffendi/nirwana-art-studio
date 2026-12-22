@@ -332,11 +332,19 @@ export function BackgroundAudioPlayer() {
               : "Nyalakan musik latar Nirwana Art Studio"
           }
           title={isOn ? "Matikan Musik Latar" : "Nyalakan Musik Latar"}
-          className={`group inline-flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-xs font-bold border shadow-[0_10px_28px_rgba(7,26,43,0.28)] backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
+          className={`group inline-flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-xs font-bold border shadow-[0_10px_28px_rgba(11,59,102,0.28)] backdrop-blur-md transition-all duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
             isOn
-              ? "bg-[#0B2D4A]/92 border-[#D4AF37]/50 text-white hover:bg-[#0E3A5D]"
-              : "bg-white/92 border-slate-300/90 text-slate-700 hover:border-[#0E3A5D] hover:text-[#0E3A5D]"
+              ? "border-[#F5C542]/60 text-white"
+              : "bg-white/95 border-slate-300 text-slate-700 hover:border-[#960E23] hover:text-[#960E23]"
           }`}
+          style={
+            isOn
+              ? {
+                  background:
+                    "linear-gradient(135deg, rgba(11, 59, 102, 0.94) 0%, rgba(150, 14, 35, 0.94) 100%)"
+                }
+              : undefined
+          }
         >
           <span className="inline-flex items-center gap-1.5" aria-hidden="true">
             {isOn ? (
@@ -360,7 +368,7 @@ export function BackgroundAudioPlayer() {
               </svg>
             ) : (
               <svg
-                className="w-4 h-4 text-slate-500 group-hover:text-[#0E3A5D] shrink-0 transition-colors"
+                className="w-4 h-4 text-slate-500 group-hover:text-[#960E23] shrink-0 transition-colors"
                 fill="none"
                 stroke="currentColor"
                 strokeWidth={2}

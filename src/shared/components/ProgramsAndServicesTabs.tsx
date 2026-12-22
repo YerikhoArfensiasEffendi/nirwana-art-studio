@@ -68,8 +68,10 @@ export function ProgramsAndServicesTabs({
                   onClick={() => setActiveTab(tab.id)}
                   className={`group/dock lg:absolute lg:left-0 lg:top-0 h-12 rounded-full border shadow-sm inline-flex items-center overflow-hidden transition-all duration-300 ease-out px-3.5 focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                     isActive
-                      ? "bg-[#0E3A5D] text-white border-[#0E3A5D] shadow-md"
-                      : "bg-white text-slate-700 border-slate-200 hover:bg-[#8B0000] hover:text-white hover:border-[#8B0000] hover:shadow-lg"
+                      ? tab.id === "classes"
+                        ? "bg-[#0B3B66] text-white border-[#0B3B66] shadow-md"
+                        : "bg-[#960E23] text-white border-[#960E23] shadow-md"
+                      : "bg-white text-slate-700 border-slate-200 hover:bg-[#960E23] hover:text-white hover:border-[#960E23] hover:shadow-lg"
                   }`}
                 >
                   {tab.icon}
@@ -91,10 +93,10 @@ export function ProgramsAndServicesTabs({
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:pl-20 lg:pr-8 xl:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl">
-              <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000] mb-2">
+              <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2">
                 PROGRAM &amp; EKOSISTEM STUDIO
               </p>
-              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900">
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66]">
                 Jenjang Kelas &amp; Layanan Kami
               </h2>
               <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
@@ -105,7 +107,7 @@ export function ProgramsAndServicesTabs({
             </div>
             <Link
               href="/programs"
-              className="inline-flex items-center gap-2 hover:gap-3 self-start md:self-auto rounded-full border border-slate-500 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0E3A5D] hover:bg-[#0E3A5D] hover:text-white transition-all"
+              className="inline-flex items-center gap-2 hover:gap-3 self-start md:self-auto rounded-full border border-[#0B3B66]/45 px-5 py-2.5 text-sm font-semibold text-[#0B3B66] hover:border-[#960E23] hover:bg-[#960E23] hover:text-white transition-all"
             >
               <span>Selengkapnya</span>
               <span aria-hidden="true">→</span>
@@ -138,7 +140,7 @@ export function ProgramsAndServicesTabs({
                   className="absolute inset-0 transition-opacity duration-500"
                   style={{
                     background:
-                      "linear-gradient(to top, rgba(9, 39, 64, 0.94) 0%, rgba(14, 58, 93, 0.42) 55%, rgba(0, 0, 0, 0.1) 100%)"
+                      "linear-gradient(to top, rgba(11, 59, 102, 0.93) 0%, rgba(18, 78, 130, 0.44) 55%, rgba(11, 59, 102, 0.08) 100%)"
                   }}
                 />
                 <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
@@ -178,7 +180,7 @@ export function ProgramsAndServicesTabs({
                   className="absolute inset-0 transition-opacity duration-500"
                   style={{
                     background:
-                      "linear-gradient(to top, rgba(26, 11, 14, 0.94) 0%, rgba(139, 0, 0, 0.42) 55%, rgba(0, 0, 0, 0.12) 100%)"
+                      "linear-gradient(to top, rgba(150, 14, 35, 0.93) 0%, rgba(150, 14, 35, 0.44) 55%, rgba(11, 59, 102, 0.10) 100%)"
                   }}
                 />
                 <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">

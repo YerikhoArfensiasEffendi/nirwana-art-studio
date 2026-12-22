@@ -9,7 +9,7 @@ export function SiteFooter() {
         aria-hidden="true"
         className="footer-wave-stage relative w-full h-[92px] sm:h-[116px] overflow-hidden leading-none select-none bg-transparent -mb-[2px]"
       >
-        {/* Back wave — warm translucent gold */}
+        {/* Back wave — warm translucent gold (Gunungan accent) */}
         <svg
           className="footer-wave-slow absolute bottom-[2px] left-0 h-full block"
           viewBox="0 0 3600 120"
@@ -17,12 +17,12 @@ export function SiteFooter() {
           shapeRendering="geometricPrecision"
         >
           <path
-            fill="rgba(212, 175, 55, 0.24)"
+            fill="rgba(212, 175, 55, 0.30)"
             d="M0,56 Q300,18 600,56 T1200,56 T1800,56 T2400,56 T3000,56 T3600,56 L3600,120 L0,120 Z"
           />
         </svg>
 
-        {/* Middle wave — translucent deep navy */}
+        {/* Middle wave — vibrant Nirwana Logo Crimson Red */}
         <svg
           className="footer-wave-mid absolute bottom-[2px] left-0 h-full block"
           viewBox="0 0 3600 120"
@@ -30,12 +30,12 @@ export function SiteFooter() {
           shapeRendering="geometricPrecision"
         >
           <path
-            fill="rgba(14, 58, 93, 0.46)"
+            fill="rgba(166, 16, 40, 0.72)"
             d="M0,66 Q300,102 600,66 T1200,66 T1800,66 T2400,66 T3000,66 T3600,66 L3600,120 L0,120 Z"
           />
         </svg>
 
-        {/* Front wave — seamless solid Nirwana Deep Navy (#0B2D4A) */}
+        {/* Front wave — seamless solid Nirwana Logo Royal Blue (#0B3B66) */}
         <svg
           className="footer-wave-front absolute bottom-[2px] left-0 h-full block"
           viewBox="0 0 3600 120"
@@ -43,21 +43,21 @@ export function SiteFooter() {
           shapeRendering="geometricPrecision"
         >
           <path
-            fill="#0B2D4A"
+            fill="#0B3B66"
             d="M0,76 Q300,40 600,76 T1200,76 T1800,76 T2400,76 T3000,76 T3600,76 L3600,120 L0,120 Z"
           />
         </svg>
 
         {/* Solid 4px floor seal prevents any 1px sub-pixel gap between SVG and footer body */}
-        <div className="absolute bottom-0 inset-x-0 h-[4px] bg-[#0B2D4A]" />
+        <div className="absolute bottom-0 inset-x-0 h-[4px] bg-[#0B3B66]" />
       </div>
 
-      {/* Original Nirwana Editorial Statement-First Wavy Footer */}
+      {/* Original Nirwana Editorial Statement-First Wavy Footer (Logo Royal Blue -> Crimson Red) */}
       <div
         className="relative w-full"
         style={{
           background:
-            "linear-gradient(180deg, #0B2D4A 0%, #09233A 68%, #071A2B 100%)"
+            "linear-gradient(180deg, #0B3B66 0%, #153967 28%, #631334 68%, #960E23 100%)"
         }}
       >
         <div className="w-full px-6 sm:px-10 lg:px-14 xl:px-16 pt-10 pb-12 space-y-12">

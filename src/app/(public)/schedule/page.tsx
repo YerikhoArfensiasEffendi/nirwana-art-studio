@@ -28,10 +28,10 @@ export default function SchedulePage() {
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-8">
           <div className="pb-8 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div>
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8B0000]">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#960E23]">
                 JADWAL LATIHAN REGULER
               </p>
-              <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold text-[#0E3A5D]">
+              <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold text-[#0B3B66]">
                 {schedule.regularSchedule.day} • {schedule.regularSchedule.time}
               </h2>
               <p className="mt-2 text-sm sm:text-base text-slate-600">
@@ -40,7 +40,7 @@ export default function SchedulePage() {
             </div>
             <Link
               href="/registration"
-              className="shrink-0 inline-flex items-center justify-center rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white font-bold px-6 py-3 text-sm transition-colors"
+              className="shrink-0 inline-flex items-center justify-center rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white font-bold px-6 py-3 text-sm transition-colors"
             >
               Daftar Siswa Baru →
             </Link>
@@ -134,10 +134,10 @@ export default function SchedulePage() {
                 className="group flex flex-col justify-between pr-4 lg:px-8 first:lg:pl-0 last:lg:pr-0 transition-transform duration-300 ease-out hover:-translate-y-1"
               >
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#8B0000]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#960E23]">
                     {price.item}
                   </p>
-                  <p className="mt-2.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0E3A5D]">
+                  <p className="mt-2.5 text-2xl sm:text-3xl font-extrabold tracking-tight text-[#0B3B66]">
                     <CountUpNumber
                       target={price.amountIDR}
                       prefix="Rp "
@@ -180,7 +180,7 @@ export default function SchedulePage() {
               href={SITE_CONFIG.locations.trainingCenter.mapsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="self-start inline-flex items-center gap-2 rounded-full bg-[#0E3A5D] hover:bg-[#8B0000] text-white px-5 py-2.5 text-xs font-semibold transition-colors"
+              className="self-start inline-flex items-center gap-2 rounded-full bg-[#0B3B66] hover:bg-[#960E23] text-white px-5 py-2.5 text-xs font-semibold transition-colors"
             >
               <span>Buka Lokasi Latihan di Google Maps</span>
               <span aria-hidden="true">↗</span>

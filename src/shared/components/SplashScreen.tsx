@@ -229,15 +229,15 @@ export function SplashScreen() {
         isExiting ? "pointer-events-none" : ""
       }`}
       style={{
-        backgroundColor: isExiting
-          ? "rgba(11, 45, 74, 0)"
-          : "rgba(11, 45, 74, 0.46)",
+        background: isExiting
+          ? "linear-gradient(135deg, rgba(11, 59, 102, 0) 0%, rgba(150, 14, 35, 0) 100%)"
+          : "linear-gradient(135deg, rgba(11, 59, 102, 0.44) 0%, rgba(150, 14, 35, 0.42) 100%)",
         backdropFilter: isExiting ? "blur(0px)" : "blur(26px)",
         WebkitBackdropFilter: isExiting ? "blur(0px)" : "blur(26px)",
         opacity: isExiting ? 0 : 1,
         transition: isExiting
-          ? "backdrop-filter 740ms cubic-bezier(0.16, 1, 0.3, 1) 240ms, -webkit-backdrop-filter 740ms cubic-bezier(0.16, 1, 0.3, 1) 240ms, background-color 740ms ease-out 240ms, opacity 740ms ease-out 240ms"
-          : "backdrop-filter 420ms ease-out, -webkit-backdrop-filter 420ms ease-out, background-color 420ms ease-out"
+          ? "backdrop-filter 740ms cubic-bezier(0.16, 1, 0.3, 1) 240ms, -webkit-backdrop-filter 740ms cubic-bezier(0.16, 1, 0.3, 1) 240ms, background 740ms ease-out 240ms, opacity 740ms ease-out 240ms"
+          : "backdrop-filter 420ms ease-out, -webkit-backdrop-filter 420ms ease-out, background 420ms ease-out"
       }}
     >
       <img

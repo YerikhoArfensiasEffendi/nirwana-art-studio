@@ -68,8 +68,8 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
                   onClick={() => setSelectedCategory(cat)}
                   className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
                     selectedCategory === cat
-                      ? "bg-[#0E3A5D] border-[#0E3A5D] text-white"
-                      : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-slate-200"
+                      ? "bg-[#960E23] border-[#960E23] text-white"
+                      : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-[#0B3B66] hover:text-white hover:border-[#0B3B66]"
                   }`}
                 >
                   {cat}
@@ -192,7 +192,10 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
             data-no-scroll-reveal="true"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            className="relative w-full h-[460px] sm:h-[540px] lg:h-[620px] bg-[#0B1926] overflow-hidden"
+            className="relative w-full h-[460px] sm:h-[540px] lg:h-[620px] overflow-hidden"
+            style={{
+              background: "linear-gradient(125deg, #0B3B66 0%, #631334 60%, #960E23 100%)"
+            }}
           >
             {photos.map((photo, idx) => {
               const isCurrent = idx === photoIndex;
@@ -234,7 +237,7 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
                     className="absolute inset-0 z-20 pointer-events-none"
                     style={{
                       background:
-                        "linear-gradient(to top, rgba(9, 25, 42, 0.92) 0%, rgba(9, 25, 42, 0.3) 34%, rgba(9, 25, 42, 0.04) 65%, transparent 100%)"
+                        "linear-gradient(to top, rgba(11, 59, 102, 0.90) 0%, rgba(150, 14, 35, 0.34) 36%, rgba(11, 59, 102, 0.04) 68%, transparent 100%)"
                     }}
                   />
 

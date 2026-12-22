@@ -44,10 +44,10 @@ export function SpotlightCardCarousel({
         {/* Top split heading */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-12">
           <div className="lg:col-span-5">
-            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#0E3A5D] mb-2">
+            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2">
               {eyebrow}
             </p>
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 leading-tight">
+            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66] leading-tight">
               {heading}
             </h2>
           </div>
@@ -59,7 +59,7 @@ export function SpotlightCardCarousel({
           <div className="lg:col-span-2 flex lg:justify-end">
             <Link
               href={moreHref}
-              className="inline-flex items-center gap-2 hover:gap-3 rounded-full border border-slate-500 px-5 py-2.5 text-sm font-semibold text-slate-700 hover:border-[#0E3A5D] hover:bg-[#0E3A5D] hover:text-white transition-all"
+              className="inline-flex items-center gap-2 hover:gap-3 rounded-full border border-[#0B3B66]/45 px-5 py-2.5 text-sm font-semibold text-[#0B3B66] hover:border-[#960E23] hover:bg-[#960E23] hover:text-white transition-all"
             >
               <span>{moreLabel}</span>
               <span aria-hidden="true">→</span>
@@ -100,17 +100,25 @@ export function SpotlightCardCarousel({
                     onClick={() => setActiveIndex(index)}
                     className={`relative shrink-0 w-[288px] h-[348px] rounded-lg p-8 shadow-lg border transition-colors duration-300 flex flex-col justify-between group cursor-pointer ${
                       isActive
-                        ? "bg-[#0E3A5D] text-white border-[#0E3A5D]"
-                        : "bg-white text-slate-900 border-slate-100 hover:bg-[#0E3A5D] hover:text-white hover:border-[#0E3A5D]"
+                        ? "text-white border-[#960E23]"
+                        : "bg-white text-slate-900 border-slate-100 hover:bg-[#0B3B66] hover:text-white hover:border-[#0B3B66]"
                     }`}
+                    style={
+                      isActive
+                        ? {
+                            background:
+                              "linear-gradient(145deg, #0B3B66 0%, #5F1435 60%, #960E23 100%)"
+                          }
+                        : undefined
+                    }
                   >
                     <div>
                       <h3 className="text-xl font-bold leading-snug">{card.title}</h3>
                       <div
                         className={`w-10 h-1 rounded mt-4 transition-colors ${
                           isActive
-                            ? "bg-[#D4AF37]"
-                            : "bg-[#8B0000] group-hover:bg-[#D4AF37]"
+                            ? "bg-[#F5C542]"
+                            : "bg-[#960E23] group-hover:bg-[#F5C542]"
                         }`}
                       />
                       <p
@@ -129,7 +137,7 @@ export function SpotlightCardCarousel({
                         className={`text-xs font-semibold uppercase tracking-wider ${
                           isActive
                             ? "text-[#F5C542]"
-                            : "text-[#0E3A5D] group-hover:text-[#F5C542]"
+                            : "text-[#0B3B66] group-hover:text-[#F5C542]"
                         }`}
                       >
                         {card.ctaLabel}
@@ -156,7 +164,7 @@ export function SpotlightCardCarousel({
                 onClick={handlePrev}
                 disabled={activeIndex === 0}
                 aria-label="Kartu sebelumnya"
-                className="w-11 h-11 rounded-lg bg-white border border-slate-300 shadow-sm flex items-center justify-center text-slate-700 hover:bg-[#0E3A5D] hover:text-white hover:border-[#0E3A5D] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                className="w-11 h-11 rounded-lg bg-white border border-slate-300 shadow-sm flex items-center justify-center text-[#0B3B66] hover:bg-[#960E23] hover:text-white hover:border-[#960E23] disabled:opacity-40 disabled:pointer-events-none transition-colors"
               >
                 ←
               </button>
@@ -165,7 +173,7 @@ export function SpotlightCardCarousel({
                 onClick={handleNext}
                 disabled={activeIndex >= maxIndex}
                 aria-label="Kartu berikutnya"
-                className="w-11 h-11 rounded-lg bg-white border border-slate-300 shadow-sm flex items-center justify-center text-slate-700 hover:bg-[#0E3A5D] hover:text-white hover:border-[#0E3A5D] disabled:opacity-40 disabled:pointer-events-none transition-colors"
+                className="w-11 h-11 rounded-lg bg-white border border-slate-300 shadow-sm flex items-center justify-center text-[#0B3B66] hover:bg-[#960E23] hover:text-white hover:border-[#960E23] disabled:opacity-40 disabled:pointer-events-none transition-colors"
               >
                 →
               </button>
