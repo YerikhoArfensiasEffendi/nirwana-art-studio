@@ -25,7 +25,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
       <PageBanner
         eyebrow="PENDAFTARAN SISWA BARU"
         title="Bergabung Bersama Nirwana Art Studio Wonosobo"
-        subtitle="Isi formulir pendaftaran resmi di bawah ini. Tersedia 5 tingkatan kelas reguler dan kelas privat dengan latihan rutin setiap Sabtu pukul 13.30 WIB di Training Center Don Bosco Wonosobo."
+        subtitle="Isi formulir pendaftaran resmi di bawah ini. Tersedia 6 tingkatan kelas (Ngrayung hingga Nikelwarti serta Kelas Kunthi Ibu-Ibu) dengan latihan rutin setiap Sabtu pukul 13.30 WIB di Training Center Don Bosco Wonosobo."
         breadcrumbLabel="Pendaftaran"
         image="/images/sanggar/poster-pendaftaran.jpeg"
       />

@@ -10,7 +10,7 @@ import { PageBanner } from "@/shared/components/PageBanner";
 export const metadata: Metadata = {
   title: "Program & Kelas",
   description:
-    "3 bidang seni (Tari, Karawitan, Drama & Teater), 5 tingkatan kelas reguler (Ngrayung, Tawing, Sindhet, Lumaksono, Nikelwarti), kelas privat, dan 6 layanan profesional."
+    "3 bidang seni (Tari, Karawitan, Drama & Teater), 6 tingkatan kelas (Ngrayung, Tawing, Sindhet, Lumaksono, Nikelwarti, Kunthi Ibu-Ibu), dan 6 layanan profesional."
 };
 
 export default function ProgramsPage() {
@@ -75,7 +75,7 @@ export default function ProgramsPage() {
                 PEMBAGIAN JENJANG KELAS
               </p>
               <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">
-                5 Kelas Reguler &amp; Kelas Privat Tari
+                6 Tingkatan Kelas Tari Nirwana Art Studio
               </h2>
             </div>
             <Link
@@ -98,6 +98,7 @@ export default function ProgramsPage() {
                     src={program.image}
                     alt={program.name}
                     loading="lazy"
+                    decoding="async"
                     className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
                   />
                 </div>
@@ -151,17 +152,18 @@ export default function ProgramsPage() {
                 src={service.image}
                 alt={service.title}
                 loading="lazy"
+                decoding="async"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
               />
               <div
                 className="absolute inset-0"
                 style={{
                   background:
-                    "linear-gradient(to top, rgba(150, 14, 35, 0.93) 0%, rgba(150, 14, 35, 0.42) 55%, rgba(11, 59, 102, 0.12) 100%)"
+                    "linear-gradient(to top, rgba(112, 9, 26, 0.93) 0%, rgba(150, 14, 35, 0.44) 55%, rgba(112, 9, 26, 0.10) 100%)"
                 }}
               />
               <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
-                <span className="h-[3px] w-8 group-hover:w-16 bg-[#D4AF37] rounded-full mb-3 transition-all duration-500 ease-out" />
+                <span className="h-[3px] w-8 origin-left group-hover:scale-x-[2] bg-[#D4AF37] rounded-full mb-3 transition-transform duration-500 ease-out" />
                 <h3 className="text-xl font-bold leading-snug">{service.title}</h3>
                 <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed max-w-md">
                   {service.subtitle}

@@ -95,11 +95,11 @@ export const SITE_CONFIG = {
       labelEn: "About Us",
       href: "/about",
       children: [
-        { label: "Profil & Filosofi Nirwana", href: "/about#profil" },
+        { label: "Filosofi, Visi & Misi", href: "/about#profil" },
         { label: "Sejarah & Legalitas Disparbud", href: "/about#sejarah" },
         { label: "Pendiri & Instruktur Utama", href: "/about#pendiri" },
         { label: "Struktur & Pengurus", href: "/pengurus" },
-        { label: "Sekolah Mitra & Dukungan Tokoh", href: "/about#mitra" }
+        { label: "Program Kemitraan & Tokoh", href: "/about#mitra" }
       ]
     },
     {
@@ -113,7 +113,8 @@ export const SITE_CONFIG = {
         { label: "Kelas Sindhet (SD Kelas 3–4)", href: "/programs/kelas-sindhet" },
         { label: "Kelas Lumaksono (SD Kelas 5–6)", href: "/programs/kelas-lumaksono" },
         { label: "Kelas Nikelwarti (SMP–Umum)", href: "/programs/kelas-nikelwarti" },
-        { label: "Kelas Privat & Layanan Studio", href: "/programs#layanan" }
+        { label: "Kelas Kunthi (Ibu-Ibu)", href: "/programs/kelas-privat-tari" },
+        { label: "Layanan Profesional Studio", href: "/programs#layanan" }
       ]
     },
     {
@@ -131,9 +132,8 @@ export const SITE_CONFIG = {
       labelEn: "Events & Awards",
       href: "/events",
       children: [
-        { label: "Agenda & Pementasan", href: "/events" },
-        { label: "Road to Exhibition 2026", href: "/events/road-to-exhibition-2026" },
-        { label: "Grand Launching Allure Square", href: "/events/grand-launching-2026" },
+        { label: "Agenda Rutin", href: "/events#agenda-rutin" },
+        { label: "Extravaganza", href: "/events#extravaganza" },
         { label: "Prestasi Murid & Binaan", href: "/events#prestasi" }
       ]
     },

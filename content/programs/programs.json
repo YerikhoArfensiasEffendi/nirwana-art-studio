@@ -3,12 +3,13 @@
     {
       "id": "seni-tari",
       "name": "Seni Tari",
-      "summary": "Tari Tradisional, Tari Kreasi Nusantara, serta Tari Kerakyatan (Jathilan, Ganong, Topeng Soiling, dan repertoar khas Wonosobo).",
+      "summary": "Pembelajaran seni tari yang berorientasi pada tingkatan usia, tahap perkembangan motorik, dan karakter peserta didik secara terstruktur dan berjenjang.",
       "repertoire": [
-        "Tari Topeng Soiling",
-        "Tari Jathilan & Ganong Dance",
-        "Koreografi Puspita Sakanti",
-        "Tari Kreasi Nusantara & Batik Khas Wonosobo"
+        "Tari Klasik",
+        "Tari Tradisional Kerakyatan",
+        "Tari Kreasi",
+        "Tari Nusantara",
+        "Tari Mancanegara"
       ]
     },
     {
@@ -16,8 +17,9 @@
       "name": "Karawitan",
       "summary": "Pembelajaran seni musik tradisional Jawa dan pengenalan instrumen tradisi daerah yang selaras dengan pementasan tari.",
       "repertoire": [
-        "Iringan tari tradisional Jawa",
-        "Pengenalan seni musik tradisi lokal Wonosobo"
+        "Pengenalan dan pembelajaran musik tradisional Jawa Tengah",
+        "Pengenalan dan pembelajaran musik khas Wonosobo",
+        "Pembuatan iringan musik tari"
       ]
     },
     {
@@ -25,8 +27,11 @@
       "name": "Drama & Teater",
       "summary": "Pengembangan olah tubuh, ekspresi panggung, dan pementasan sendratari/opera budaya lintas usia.",
       "repertoire": [
-        "Dasar ekspresi & olah panggung",
-        "Persiapan pementasan sendratari & kolaborasi budaya"
+        "Wayang Orang",
+        "Kethoprak",
+        "Drama Tari",
+        "Opera",
+        "Monolog"
       ]
     }
   ],
@@ -84,7 +89,7 @@
       "category": "reguler",
       "isActive": true,
       "scheduleSummary": "Setiap Sabtu, 13.30 WIB — Training Center Don Bosco Wonosobo",
-      "image": "/images/gallery/teaser-utama.jpg",
+      "image": "/images/gallery/kolaborasi.jpg",
       "summary": "Pendalaman teknik gerak, transisi tari kreasi Nusantara, serta penguatan ekspresi untuk kompetisi maupun pementasan panggung.",
       "highlights": [
         "Penguasaan ragam gerak tari tradisi Jawa dan Kreasi Nusantara",
@@ -143,13 +148,13 @@
     },
     {
       "slug": "kelas-privat-tari",
-      "name": "Kelas Privat Tari",
-      "shortLabel": "Kelas Privat",
-      "level": "Semua Usia (Sesuai Kebutuhan)",
-      "ageGroup": "Individu / Kelompok Kecil",
-      "category": "privat",
+      "name": "Kelas Kunthi",
+      "shortLabel": "Kunthi (Ibu-Ibu)",
+      "level": "Kelas Ibu-Ibu",
+      "ageGroup": "Ibu-Ibu & Dewasa",
+      "category": "reguler",
       "isActive": true,
-      "scheduleSummary": "Jadwal fleksibel sesuai kesepakatan dengan tim instruktur",
+      "scheduleSummary": "Setiap Sabtu, 13.30 WIB / Jadwal sesuai kesepakatan — Training Center Don Bosco Wonosobo",
       "image": "/images/gallery/instruktur-2.jpg",
       "summary": "Pendampingan intensif satu-lawan-satu atau kelompok kecil untuk persiapan lomba FLS2N, pentas khusus, atau pendalaman repertoar tertentu.",
       "highlights": [
@@ -167,7 +172,7 @@
     {
       "id": "svc-kelas",
       "title": "Kelas Tari Reguler & Privat",
-      "subtitle": "Pelatihan berjenjang dari usia dini (KB/TK) hingga remaja, mahasiswa, dan umum.",
+      "subtitle": "Dengan pembelajaran reguler di kelas atau pembelajaran privat mandiri.",
       "image": "/images/gallery/siswa-latihan.jpg",
       "href": "/programs"
     },
@@ -201,8 +206,8 @@
     },
     {
       "id": "svc-entertainment",
-      "title": "Entertainment Aneka Tari",
-      "subtitle": "Pengisi acara seremonial, pementasan budaya, event instansi, maupun hiburan umum.",
+      "title": "Event Tari",
+      "subtitle": "Pengisi acara profesional untuk penyambutan tamu, acara hiburan, cucuk lampah, serta berbagai acara seremonial dan instansi.",
       "image": "/images/gallery/peresmian-allure.jpg",
       "href": "/events"
     }

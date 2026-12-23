@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { SITE_CONFIG } from "@/config/site";
 import { getStudioProfile } from "@/modules/profile";
 import { getActivePrograms, getStudioServices } from "@/modules/programs";
 import { getAchievements, getPublishedEvents } from "@/modules/events";
@@ -14,12 +13,8 @@ import { ProgramsAndServicesTabs } from "@/shared/components/ProgramsAndServices
 import { NewsRoomTabs } from "@/shared/components/NewsRoomTabs";
 import {
   CulturalMarquee,
-  MorphingBlob,
   ScrambleText,
-  ScrollScrubGunungan,
-  SplitRevealText,
-  StrokeFillHeading,
-  TypewriterMotto
+  SplitRevealText
 } from "@/shared/components/KineticMotion";
 
 const MARQUEE_ITEMS: readonly string[] = [
@@ -36,7 +31,7 @@ const SPOTLIGHT_CARDS: readonly SpotlightCard[] = [
     id: "card-pendaftaran",
     title: "Pendaftaran Siswa Baru",
     description:
-      "Biaya pendaftaran Rp 50.000 dan SPP Rp 75.000/bulan. Terbuka untuk 5 kelas reguler (KB/TK hingga umum) maupun kelas privat.",
+      "Biaya pendaftaran Rp 50.000 dan SPP Rp 75.000/bulan. Terbuka untuk 6 tingkatan kelas mulai jenjang KB/TK hingga umum dan Kelas Kunthi (Ibu-Ibu).",
     href: "/registration",
     ctaLabel: "Daftar Online"
   },
@@ -52,25 +47,25 @@ const SPOTLIGHT_CARDS: readonly SpotlightCard[] = [
     id: "card-pendiri",
     title: "Pendiri & Koreografer",
     description:
-      "Dipimpin Waket Prasudi Puger, S.Pd., instruktur nasional BBPPMPV Yogyakarta dengan misi budaya ke Singapura dan Korea Selatan.",
+      "Dipimpin Waket Prasudi Puger, S.Pd., instruktur nasional BBPPMPV Yogyakarta dengan pengalaman pembinaan nasional dan internasional.",
     href: "/about#pendiri",
     ctaLabel: "Profil Pendiri"
   },
   {
     id: "card-kostum",
-    title: "Sewa Kostum & MUA",
+    title: "Layanan Profesional Nirwana Art Studio",
     description:
-      "Layanan penyewaan kostum tari tradisional/daerah (@nirwana_art_costum), wardrobe, dan tata rias panggung profesional.",
+      "Layanan penyewaan kostum tari tradisional/daerah (@nirwana_art_costum), wardrobe, tata rias panggung (MUA), pelatih, juri, dan Event Tari.",
     href: "/programs#layanan",
     ctaLabel: "Lihat Layanan"
   },
   {
     id: "card-mitra",
-    title: "Sekolah & Sanggar Mitra",
+    title: "Program Kemitraan Sekolah dan Sanggar",
     description:
-      "Bekerja sama dengan 6+ sekolah mitra di Kabupaten Wonosobo dan jejaring sanggar tari se-Jawa Tengah.",
+      "Bekerja sama dengan 5+ sekolah mitra di Kabupaten Wonosobo, jaringan sanggar tari lintas daerah, dan dukungan tokoh budaya.",
     href: "/about#mitra",
-    ctaLabel: "Jejaring Mitra"
+    ctaLabel: "Program Kemitraan"
   },
   {
     id: "card-galeri",
@@ -90,25 +85,32 @@ export default function HomePage() {
   const achievements = getAchievements();
   const gallery = getGalleryCollection();
 
+  const featuredSchools = profile.partnerSchools.slice(0, 4);
+  const featuredStudios = profile.endorsements.partnerStudios.slice(0, 4);
+  const featuredFigures = [
+    ...profile.endorsements.government.slice(0, 2),
+    ...profile.endorsements.nationalArtists
+  ];
+
   return (
     <div className="w-full overflow-x-hidden">
       {/* 1. Full-Bleed Hero Slider */}
       <HeroCarousel slides={profile.heroSlides} />
 
-      {/* 2. Key Studio Metrics Strip (seamless typography + scroll count-up) */}
+      {/* 2. Key Studio Metrics Strip */}
       <MetricsCounterStrip metrics={profile.metrics} />
 
-      {/* 3. News Room & Video Tabs (Ruang Kabar & Prestasi Nirwana — posisi ke-3 dari atas) */}
+      {/* 3. News Room & Video Tabs */}
       <NewsRoomTabs
         events={events}
         achievements={achievements}
         videos={gallery.videos}
       />
 
-      {/* Rhythmic Kinetic Marquee Divider (Solid Royal Blue + Outlined Crimson) */}
+      {/* Rhythmic Kinetic Marquee Divider */}
       <CulturalMarquee items={MARQUEE_ITEMS} />
 
-      {/* 4. Two-Column Full-Bleed Highlight Banners (Pure Royal Blue & Pure Crimson Split — Logo Duality) */}
+      {/* 4. Two-Column Full-Bleed Highlight Banners */}
       <section aria-label="Sorotan Cepat" className="w-full grid grid-cols-1 md:grid-cols-2">
         <Link
           href="/about"
@@ -119,7 +121,7 @@ export default function HomePage() {
         >
           <img
             src="/images/gallery/peresmian-allure.jpg"
-            alt="Legalitas dan Profil Nirwana Art Studio Wonosobo"
+            alt="Profil Nirwana Art Studio Wonosobo"
             loading="lazy"
             decoding="async"
             data-parallax="10"
@@ -134,10 +136,10 @@ export default function HomePage() {
           />
           <div className="relative z-10 text-white max-w-md">
             <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542]">
-              LEGALITAS &amp; FILOSOFI
+              PROFIL SANGGAR
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug">
-              Disahkan Disparbud Kabupaten Wonosobo 2026
+              Profil Nirwana Art Studio Wonosobo
             </h2>
             <span className="mt-5 inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/60 text-white group-hover:bg-white group-hover:text-[#0B3B66] transition-colors">
               →
@@ -154,7 +156,7 @@ export default function HomePage() {
         >
           <img
             src="/images/sanggar/poster-pendaftaran.jpeg"
-            alt="Pendaftaran Siswa Baru Nirwana Art Studio Wonosobo"
+            alt="Pendaftaran Siswa Baru 6 Kelas Nirwana Art Studio Wonosobo"
             loading="lazy"
             decoding="async"
             data-parallax="10"
@@ -169,10 +171,10 @@ export default function HomePage() {
           />
           <div className="relative z-10 text-white max-w-md">
             <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542]">
-              PENDAFTARAN TERBUKA
+              PENDAFTARAN TERBUKA • 6 KELAS
             </p>
             <h2 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug">
-              Bergabung Bersama Siswa Nirwana Art Studio
+              Pendaftaran Siswa Baru 6 Kelas Nirwana Art Studio
             </h2>
             <span className="mt-5 inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/60 text-white group-hover:bg-white group-hover:text-[#960E23] transition-colors">
               →
@@ -193,139 +195,21 @@ export default function HomePage() {
         cards={SPOTLIGHT_CARDS}
       />
 
-      {/* 6. Cultural Preservation & Synergy Banner (Pure Deep Royal Blue + Scroll-Scrubbed Gunungan + Stroke Fill + Typewriter) */}
-      <section
-        className="relative w-full overflow-hidden text-white py-16 lg:py-20 border-t-[4px] border-[#960E23]"
-        style={{
-          background:
-            "linear-gradient(135deg, #072645 0%, #0B3B66 56%, #0F477A 100%)"
-        }}
-      >
-        <MorphingBlob
-          color="rgba(212, 175, 55, 0.12)"
-          className="absolute -left-24 top-10 w-80 h-80"
-        />
-        <ScrollScrubGunungan className="hidden lg:block absolute right-6 top-6 w-48 h-48 opacity-40" />
-
-        <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-          <div className="lg:col-span-6">
-            <ScrambleText
-              text="PELESTARIAN & KOLABORASI"
-              className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542] mb-2"
-            />
-            <StrokeFillHeading
-              text="Melangkah Bersama, Menjaga Budaya Bangsa"
-              className="text-2xl sm:text-3xl lg:text-4xl font-extrabold leading-tight"
-            />
-            <TypewriterMotto
-              phrases={SITE_CONFIG.subTaglines}
-              className="mt-3 text-xs sm:text-sm font-semibold tracking-wide text-[#F5C542]/95"
-            />
-            <p className="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed">
-              {profile.philosophy.meaning}
-            </p>
-            <ul className="mt-6 space-y-2.5 text-sm text-slate-100">
-              {profile.philosophy.goals.map((goal) => (
-                <li key={goal} className="flex items-start gap-2.5">
-                  <span className="mt-1.5 w-2 h-2 rounded-full bg-[#D4AF37] shrink-0" />
-                  <span>{goal}</span>
-                </li>
-              ))}
-            </ul>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/about"
-                data-magnetic="6"
-                className="inline-flex items-center gap-2 rounded-full bg-[#D4AF37] hover:bg-[#F5C542] text-slate-950 font-bold px-6 py-3 text-sm transition-colors"
-              >
-                <span>Kenali Nirwana Lebih Dekat</span>
-                <span aria-hidden="true">→</span>
-              </Link>
-              <a
-                href={SITE_CONFIG.contacts.admin1.waHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-magnetic="6"
-                className="inline-flex items-center gap-2 rounded-full border border-white/40 hover:bg-white/10 text-white font-semibold px-6 py-3 text-sm transition-colors"
-              >
-                <span>Konsultasi via WhatsApp</span>
-              </a>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6 grid grid-cols-2 gap-4">
-            <div
-              data-reveal="asset"
-              data-blur-reveal="true"
-              data-tilt="4"
-              className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg"
-            >
-              <img
-                src="/images/gallery/instruktur-1.jpg"
-                alt="Instruktur Nirwana Art Studio Wonosobo"
-                loading="lazy"
-                decoding="async"
-                data-parallax="10"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div
-              data-reveal="asset"
-              data-blur-reveal="true"
-              data-tilt="4"
-              className="rounded-xl overflow-hidden aspect-[4/3] shadow-lg"
-            >
-              <img
-                src="/images/gallery/kolaborasi.jpg"
-                alt="Kolaborasi seni budaya lintas daerah"
-                loading="lazy"
-                decoding="async"
-                data-parallax="10"
-                className="w-full h-full object-cover"
-              />
-            </div>
-            <div data-reveal="true" className="col-span-2 pt-4 border-t border-white/15 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-bold uppercase tracking-wider text-[#F5C542]">
-                  Training Center Resmi
-                </p>
-                <p className="text-sm font-semibold text-white mt-1">
-                  {SITE_CONFIG.locations.trainingCenter.name}
-                </p>
-                <p className="text-xs text-slate-300 mt-0.5">
-                  Setiap Sabtu, 13.30 WIB • Wonosobo Barat
-                </p>
-              </div>
-              <a
-                href={SITE_CONFIG.locations.trainingCenter.mapsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                data-magnetic="5"
-                className="shrink-0 inline-flex items-center gap-1.5 rounded-full bg-white text-[#960E23] hover:bg-[#FFF8EC] px-4 py-2 text-xs font-bold transition-colors"
-              >
-                <span>Buka Google Maps</span>
-                <span aria-hidden="true">↗</span>
-              </a>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* 7. Programs & Studio Services Tabs */}
+      {/* 6. Programs & Studio Services Tabs */}
       <ProgramsAndServicesTabs programs={programs} services={services} />
 
-      {/* 8. Partner Schools Strip (Variable Font Morphing on Hover) */}
-      <section className="w-full bg-white border-t border-slate-100 py-14">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+      {/* 7. Program Kemitraan Sekolah, Sanggar & Dukungan Tokoh */}
+      <section className="w-full bg-white border-t border-slate-100 py-16">
+        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-10">
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <ScrambleText
                 text="JEJARING PENDIDIKAN & BUDAYA"
                 className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23]"
               />
               <SplitRevealText
-                text="Sekolah Mitra & Kolaborasi Pembinaan"
-                className="mt-1 text-xl sm:text-2xl font-bold text-[#0B3B66]"
+                text="Program Kemitraan Sekolah dan Sanggar"
+                className="mt-1 text-xl sm:text-2xl lg:text-3xl font-bold text-[#0B3B66]"
               />
             </div>
             <Link
@@ -335,19 +219,68 @@ export default function HomePage() {
               Lihat seluruh mitra &amp; dukungan tokoh →
             </Link>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-8 gap-y-6">
-            {profile.partnerSchools.map((school) => (
-              <div
-                key={school.name}
-                data-reveal="true"
-                className="group border-t border-slate-200 pt-3.5 transition-colors duration-300 hover:border-[#960E23]"
-              >
-                <p className="var-font-morph text-sm text-slate-900 group-hover:text-[#0B3B66]">
-                  {school.name}
-                </p>
-                <p className="text-xs text-slate-600 mt-1">{school.category}</p>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 lg:gap-10">
+            {/* Sekolah Mitra (diringkas) */}
+            <div data-reveal="true" className="space-y-4">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#960E23]">
+                Sekolah Mitra
+              </p>
+              <div className="divide-y divide-slate-200 border-t border-slate-200">
+                {featuredSchools.map((school) => (
+                  <div
+                    key={school.name}
+                    className="group py-3 transition-colors duration-300"
+                  >
+                    <p className="var-font-morph text-sm text-slate-900 group-hover:text-[#0B3B66]">
+                      {school.name}
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5">{school.category}</p>
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
+
+            {/* Jaringan Sanggar Mitra */}
+            <div data-reveal="true" className="space-y-4">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0B3B66]">
+                Sanggar Mitra
+              </p>
+              <div className="divide-y divide-slate-200 border-t border-slate-200">
+                {featuredStudios.map((studio) => (
+                  <div
+                    key={studio}
+                    className="group py-3 transition-colors duration-300"
+                  >
+                    <p className="var-font-morph text-sm text-slate-900 group-hover:text-[#0B3B66]">
+                      {studio}
+                    </p>
+                    <p className="text-xs text-slate-600 mt-0.5">
+                      Kolaborasi &amp; Jejaring Sanggar Budaya
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Dukungan Tokoh & Seniman */}
+            <div data-reveal="true" className="space-y-4">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#960E23]">
+                Dukungan Tokoh &amp; Seniman
+              </p>
+              <div className="divide-y divide-slate-200 border-t border-slate-200">
+                {featuredFigures.map((figure) => (
+                  <div
+                    key={figure}
+                    className="group py-3 transition-colors duration-300"
+                  >
+                    <p className="text-sm font-semibold text-slate-900 leading-snug group-hover:text-[#0B3B66] transition-colors">
+                      {figure}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
           </div>
         </div>
       </section>

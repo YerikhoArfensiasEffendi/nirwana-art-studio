@@ -24,13 +24,13 @@
         },
         {
           "role": "Sekretaris",
-          "name": "[Menunggu Konfirmasi Pihak Sanggar]",
+          "name": "Pengurus Harian (Dalam Pembaruan)",
           "detail": "Administrasi surat, jadwal & kemitraan sekolah",
           "verified": false
         },
         {
           "role": "Bendahara",
-          "name": "[Menunggu Konfirmasi Pihak Sanggar]",
+          "name": "Pengurus Harian (Dalam Pembaruan)",
           "detail": "Pengelolaan pendaftaran, SPP & perlengkapan",
           "verified": false
         }
@@ -55,7 +55,7 @@
         {
           "role": "Divisi Kostum, Wardrobe & MUA",
           "name": "Tim @nirwana_art_costum",
-          "detail": "[Nama koordinator menunggu konfirmasi pihak sanggar]",
+          "detail": "Pengelolaan kostum tari, wardrobe, dan tata rias panggung",
           "verified": false
         }
       ]
@@ -67,7 +67,7 @@
       "name": "Waket Prasudi Puger, S.Pd.",
       "role": "Pendiri, Ketua, Koreografer & Sutradara",
       "division": "Pimpinan & Instruktur Utama",
-      "photo": "/images/gallery/instruktur-2.jpg",
+      "photo": "/images/sanggar/waket-prasudi-puger.jpg",
       "hasRealPhoto": true,
       "contact": "WA: 0813-1817-8580",
       "socialLabel": "@waket_prasudi_puger",
@@ -108,28 +108,28 @@
       "contact": "Latihan Rutin Sabtu, 13.30 WIB",
       "socialLabel": "@nirwana_art_studio_wonosobo",
       "socialUrl": "https://www.instagram.com/nirwana_art_studio_wonosobo",
-      "bio": "Mendampingi latihan 5 jenjang kelas reguler (Ngrayung hingga Nikelwarti) dan pementasan murid. Instruktur aktif di kanal resmi antara lain @khairina.hy, @kynananaa, @ennaa_az, @sekarrrr_ayuuw, dan @pus_pitaadewii."
+      "bio": "Mendampingi latihan 6 jenjang kelas reguler (Ngrayung hingga Kunthi) dan pementasan murid. Instruktur aktif di kanal resmi antara lain @khairina.hy, @kynananaa, @ennaa_az, @sekarrrr_ayuuw, dan @pus_pitaadewii."
     },
     {
       "id": "member-sekretaris",
-      "name": "[Nama Sekretaris — Menyusul]",
-      "role": "Sekretaris Sanggar",
+      "name": "Sekretaris Sanggar",
+      "role": "Sekretaris Nirwana Art Studio",
       "division": "Pengurus Harian",
       "photo": "/images/sanggar/logo-nirwana.png",
       "hasRealPhoto": false,
-      "contact": "[Data kontak resmi menyusul]",
-      "bio": "Slot profil dan foto Sekretaris resmi Nirwana Art Studio Wonosobo. Data dapat diperbarui langsung melalui content/profile/organization.json."
+      "contact": "Melalui Admin Resmi NASW",
+      "bio": "Menangani surat-menyurat, dokumentasi jadwal latihan, dan koordinasi administrasi kemitraan sekolah. Profil lengkap pengurus akan diperbarui secara berkala."
     },
     {
       "id": "member-bendahara",
-      "name": "[Nama Bendahara — Menyusul]",
-      "role": "Bendahara Sanggar",
+      "name": "Bendahara Sanggar",
+      "role": "Bendahara Nirwana Art Studio",
       "division": "Pengurus Harian",
       "photo": "/images/sanggar/logo-nirwana.png",
       "hasRealPhoto": false,
-      "contact": "[Data kontak resmi menyusul]",
-      "bio": "Slot profil dan foto Bendahara resmi Nirwana Art Studio Wonosobo. Data dapat diperbarui langsung melalui content/profile/organization.json."
+      "contact": "Melalui Admin Resmi NASW",
+      "bio": "Mengelola administrasi biaya pendaftaran, SPP bulanan, perlengkapan seragam, serta pelaporan keuangan sanggar."
     }
   ],
-  "updateNote": "Sebagian nama jabatan dan foto potret pengurus harian (di luar Waket Prasudi Puger, S.Pd., Dinta, Damar, dan Tim Instruktur Muda) masih berupa placeholder terverifikasi hingga foto & SK pengurus resmi diserahkan oleh pihak sanggar."
+  "updateNote": "Profil potret beberapa pengurus harian akan dilengkapi secara bertahap mengikuti pembaruan resmi dari manajemen Nirwana Art Studio Wonosobo."
 }

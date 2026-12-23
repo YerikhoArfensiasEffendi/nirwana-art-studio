@@ -59,13 +59,13 @@
       "availability": "Pendaftaran Terbuka"
     },
     {
-      "className": "Kelas Privat Tari",
+      "className": "Kelas Kunthi",
       "programSlug": "kelas-privat-tari",
-      "level": "Individu / Kelompok Kecil",
-      "day": "Fleksibel",
-      "time": "Sesuai Kesepakatan",
-      "location": "Training Center / Lokasi Kesepakatan",
-      "availability": "Konsultasi Admin"
+      "level": "Kelas Ibu-Ibu",
+      "day": "Sabtu / Fleksibel",
+      "time": "13.30 WIB / Sesuai Kesepakatan",
+      "location": "Training Center Don Bosco Wonosobo",
+      "availability": "Pendaftaran Terbuka"
     }
   ],
   "pricing": [

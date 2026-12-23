@@ -57,7 +57,6 @@ export default function PengurusPage() {
                       {node.role}
                     </p>
                     <p className="mt-1.5 text-xl font-extrabold text-slate-900">{node.name}</p>
-                    <p className="mt-1 text-xs text-slate-600">{node.detail}</p>
                   </div>
                 ))}
               </div>
@@ -90,7 +89,6 @@ export default function PengurusPage() {
                       >
                         {node.name}
                       </p>
-                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">{node.detail}</p>
                     </div>
                   ))}
                 </div>
@@ -124,7 +122,6 @@ export default function PengurusPage() {
                       >
                         {node.name}
                       </p>
-                      <p className="mt-1 text-xs text-slate-600 leading-relaxed">{node.detail}</p>
                     </div>
                   ))}
                 </div>

@@ -44,10 +44,17 @@ export interface PartnerSchool {
   readonly category: string;
 }
 
+export interface MissionItem {
+  readonly title: string;
+  readonly detail: string;
+}
+
 export interface StudioProfile {
   readonly heroSlides: readonly HeroSlide[];
   readonly philosophy: {
     readonly meaning: string;
+    readonly vision: string;
+    readonly missions: readonly MissionItem[];
     readonly foundedDate: string;
     readonly legalStatus: string;
     readonly grandLaunching: string;

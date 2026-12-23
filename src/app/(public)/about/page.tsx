@@ -59,7 +59,7 @@ export default function AboutPage() {
             <div className="lg:col-span-7 space-y-6">
               <div>
                 <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
-                  FILOSOFI NAMA &amp; VISI
+                  FILOSOFI, VISI &amp; MISI
                 </p>
                 <h2 className="mt-2 text-3xl sm:text-4xl font-bold text-slate-900 leading-tight">
                   Makna &ldquo;Nirwana&rdquo; dan Semangat Berkesenian
@@ -72,18 +72,32 @@ export default function AboutPage() {
                 </p>
               </div>
 
-              <div className="pt-6 border-t border-slate-200">
-                <h3 className="text-base font-bold text-[#0E3A5D] uppercase tracking-wider mb-4">
-                  Tujuan &amp; Nilai Sanggar
-                </h3>
-                <ul className="space-y-3 text-sm sm:text-base text-slate-700">
-                  {profile.philosophy.goals.map((goal) => (
-                    <li key={goal} className="flex items-start gap-3">
-                      <span className="mt-2 w-2 h-2 rounded-full bg-[#8B0000] shrink-0" />
-                      <span className="leading-relaxed">{goal}</span>
-                    </li>
-                  ))}
-                </ul>
+              <div className="pt-6 border-t border-slate-200 space-y-6">
+                <div>
+                  <h3 className="text-base font-bold text-[#0E3A5D] uppercase tracking-wider mb-2.5">
+                    Visi
+                  </h3>
+                  <p className="text-sm sm:text-base text-slate-800 leading-relaxed font-medium">
+                    {profile.philosophy.vision}
+                  </p>
+                </div>
+
+                <div>
+                  <h3 className="text-base font-bold text-[#0E3A5D] uppercase tracking-wider mb-3.5">
+                    Misi
+                  </h3>
+                  <ul className="space-y-3 text-sm sm:text-base text-slate-700">
+                    {profile.philosophy.missions.map((mission) => (
+                      <li key={mission.title} className="flex items-start gap-3">
+                        <span className="mt-2 w-2 h-2 rounded-full bg-[#8B0000] shrink-0" />
+                        <span className="leading-relaxed">
+                          <strong className="text-slate-900">{mission.title}:</strong>{" "}
+                          {mission.detail}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               </div>
             </div>
           </div>
@@ -91,17 +105,31 @@ export default function AboutPage() {
           {/* Row 2: Sejarah, Legalitas & Tonggak Perjalanan (Editorial Rows — Tanpa Card) */}
           <div id="sejarah" className="pt-14 border-t border-slate-200">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
-              <div className="lg:col-span-4">
-                <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
-                  LEGALITAS &amp; PERJALANAN
-                </p>
-                <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
-                  Sejarah, Legalitas, &amp; Tonggak Perjalanan
-                </h2>
-                <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                  Jejak pendirian resmi dan pengesahan lembaga sebagai wadah pembinaan seni
-                  budaya di Kabupaten Wonosobo.
-                </p>
+              <div className="lg:col-span-4 space-y-5">
+                <div>
+                  <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
+                    LEGALITAS &amp; PERJALANAN
+                  </p>
+                  <h2 className="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 leading-tight">
+                    Sejarah, Legalitas, &amp; Tonggak Perjalanan
+                  </h2>
+                  <p className="mt-3 text-sm text-slate-600 leading-relaxed">
+                    Jejak pendirian resmi dan pengesahan lembaga sebagai wadah pembinaan seni
+                    budaya di Kabupaten Wonosobo.
+                  </p>
+                </div>
+                <figure data-reveal="left" className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                  <img
+                    src="/images/gallery/peresmian-allure.jpg"
+                    alt="Dokumentasi Legalitas dan Pengesahan Nirwana Art Studio Wonosobo"
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full aspect-[4/3] object-cover"
+                  />
+                  <figcaption className="px-3.5 py-2.5 text-xs font-medium text-slate-600">
+                    Dokumentasi Legalitas &amp; Pengesahan Disparbud Kab. Wonosobo 2026
+                  </figcaption>
+                </figure>
               </div>
 
               <dl className="lg:col-span-8 divide-y divide-slate-200 border-t border-b border-slate-200">
@@ -183,25 +211,27 @@ export default function AboutPage() {
             <div className="lg:col-span-8 space-y-10">
               <div>
                 <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#0E3A5D]">
-                  REKAM JEJAK &amp; KREDENSIAL
+                  PENGALAMAN DALAM BIDANG SENI &amp; BUDAYA
                 </p>
                 <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">
-                  Pengalaman Nasional &amp; Misi Budaya Internasional
+                  Rekam Jejak Nasional &amp; Internasional (2016–2025)
                 </h2>
                 <p className="mt-3 text-base text-slate-700 leading-relaxed">
                   {profile.founder.summary}
                 </p>
-                <ul className="mt-6 divide-y divide-slate-200 border-t border-b border-slate-200">
-                  {profile.founder.credentials.map((cred) => (
+                <ol className="mt-6 divide-y divide-slate-200 border-t border-b border-slate-200">
+                  {profile.founder.credentials.map((cred, idx) => (
                     <li
                       key={cred}
-                      className="py-4 text-sm sm:text-base text-slate-700 flex items-start gap-3"
+                      className="py-3.5 text-sm text-slate-700 flex items-start gap-3"
                     >
-                      <span className="mt-2 w-2 h-2 rounded-full bg-[#8B0000] shrink-0" />
+                      <span className="mt-0.5 text-xs font-extrabold text-[#960E23] tabular-nums w-6 shrink-0">
+                        {String(idx + 1).padStart(2, "0")}.
+                      </span>
                       <span className="leading-relaxed">{cred}</span>
                     </li>
                   ))}
-                </ul>
+                </ol>
               </div>
 
               <div>

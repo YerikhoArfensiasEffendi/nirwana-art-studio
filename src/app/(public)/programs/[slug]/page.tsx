@@ -51,6 +51,7 @@ export default async function ProgramDetailPage({ params }: ProgramDetailPagePro
               <img
                 src={program.image}
                 alt={program.name}
+                decoding="async"
                 className="w-full aspect-video object-cover"
               />
             </div>
@@ -61,23 +62,6 @@ export default async function ProgramDetailPage({ params }: ProgramDetailPagePro
             </div>
 
             <div className="pt-6 border-t border-slate-200">
-              <h3 className="text-lg font-bold text-[#0E3A5D] mb-4">
-                Fokus Materi &amp; Pembinaan
-              </h3>
-              <ul className="divide-y divide-slate-200 border-t border-b border-slate-200">
-                {program.highlights.map((item) => (
-                  <li
-                    key={item}
-                    className="py-3.5 text-sm sm:text-base text-slate-700 flex items-start gap-3"
-                  >
-                    <span className="mt-2 w-2 h-2 rounded-full bg-[#8B0000] shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div>
               <h3 className="text-lg font-bold text-[#0E3A5D] mb-4">Persyaratan Peserta</h3>
               <ul className="space-y-2.5 text-sm sm:text-base text-slate-700">
                 {program.requirements.map((req) => (
