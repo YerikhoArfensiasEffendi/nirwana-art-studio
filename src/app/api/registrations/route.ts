@@ -1,64 +1,76 @@
-import { NextRequest, NextResponse } from "next/server";
-import { getEnv } from "@/config/env";
+import { NextRequest } from "next/server";
 import { SECURITY_CONFIG } from "@/config/security";
 import { SITE_CONFIG } from "@/config/site";
 import { SafeRegistrationNotifier } from "@/infrastructure/email/registration-notifier";
+import { getAdminSession } from "@/infrastructure/security/admin-auth";
 import { MemoryRateLimiter } from "@/infrastructure/security/rate-limiter";
+import {
+  getClientIp,
+  isOriginAllowed,
+  noStoreJson,
+  readJsonBodyWithLimit
+} from "@/infrastructure/security/request-guard";
 import { isActiveProgramSlug } from "@/modules/programs";
+import { listRegistrationsUseCase } from "@/modules/registration/application/use-cases/manage-registrations";
 import { submitRegistrationUseCase } from "@/modules/registration/application/use-cases/submit-registration";
 import { createRegistrationRepository } from "@/modules/registration/infrastructure/repositories/create-registration-repository";
 
-const rateLimiter = new MemoryRateLimiter(
+export const dynamic = "force-dynamic";
+
+const publicPostRateLimiter = new MemoryRateLimiter(
   SECURITY_CONFIG.rateLimitWindowMs,
   SECURITY_CONFIG.rateLimitMaxRequests
 );
 
-function getClientKey(request: NextRequest): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstIp = forwarded.split(",")[0]?.trim();
-    if (firstIp) return firstIp;
-  }
-  return request.headers.get("x-real-ip") ?? "local-client";
-}
+const adminGetRateLimiter = new MemoryRateLimiter(
+  SECURITY_CONFIG.adminApiWindowMs,
+  SECURITY_CONFIG.adminApiMaxRequests
+);
 
-function isOriginAllowed(request: NextRequest): boolean {
-  const origin = request.headers.get("origin");
-  if (!origin) return true; // non-browser or same-origin navigation without Origin header
-  const allowed = new Set<string>([
-    ...SECURITY_CONFIG.allowedOrigins,
-    getEnv().APP_URL.replace(/\/$/, "")
-  ]);
-  const host = request.headers.get("host");
-  if (host) {
-    allowed.add(`http://${host}`);
-    allowed.add(`https://${host}`);
+export async function GET(request: NextRequest) {
+  const session = await getAdminSession();
+  if (!session) {
+    return noStoreJson(
+      { error: "Akses ditolak. Login admin diperlukan." },
+      { status: 401 }
+    );
   }
-  return allowed.has(origin.replace(/\/$/, ""));
+
+  const limit = adminGetRateLimiter.check(`reg-list:${getClientIp(request)}`);
+  if (!limit.allowed) {
+    return noStoreJson(
+      { error: "Terlalu banyak permintaan. Coba beberapa saat lagi." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  try {
+    const repository = createRegistrationRepository();
+    const data = await listRegistrationsUseCase(repository);
+    return noStoreJson(data, { status: 200 });
+  } catch (error) {
+    console.error(
+      "[GET /api/registrations] Failed:",
+      error instanceof Error ? error.message : "unknown"
+    );
+    return noStoreJson(
+      { error: "Gagal memuat data pendaftaran online." },
+      { status: 500 }
+    );
+  }
 }
 
 export async function POST(request: NextRequest) {
   if (!isOriginAllowed(request)) {
-    return NextResponse.json(
+    return noStoreJson(
       { ok: false, message: "Origin permintaan tidak diizinkan." },
       { status: 403 }
     );
   }
 
-  const contentLengthHeader = request.headers.get("content-length");
-  if (
-    contentLengthHeader &&
-    Number(contentLengthHeader) > SECURITY_CONFIG.registrationMaxBodyBytes
-  ) {
-    return NextResponse.json(
-      { ok: false, message: "Ukuran data permintaan terlalu besar." },
-      { status: 413 }
-    );
-  }
-
-  const rateDecision = rateLimiter.check(getClientKey(request));
+  const rateDecision = publicPostRateLimiter.check(getClientIp(request));
   if (!rateDecision.allowed) {
-    return NextResponse.json(
+    return noStoreJson(
       {
         ok: false,
         message: "Terlalu banyak percobaan pendaftaran. Silakan tunggu beberapa menit."
@@ -70,34 +82,18 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  let rawBody: string;
-  try {
-    rawBody = await request.text();
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: "Body permintaan tidak dapat dibaca." },
-      { status: 400 }
+  const bodyResult = await readJsonBodyWithLimit(
+    request,
+    SECURITY_CONFIG.registrationMaxBodyBytes
+  );
+  if (!bodyResult.ok) {
+    return noStoreJson(
+      { ok: false, message: bodyResult.error },
+      { status: bodyResult.status }
     );
   }
 
-  if (Buffer.byteLength(rawBody, "utf8") > SECURITY_CONFIG.registrationMaxBodyBytes) {
-    return NextResponse.json(
-      { ok: false, message: "Ukuran data permintaan melebihi batas." },
-      { status: 413 }
-    );
-  }
-
-  let parsedJson: unknown;
-  try {
-    parsedJson = JSON.parse(rawBody);
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: "Format JSON tidak valid." },
-      { status: 400 }
-    );
-  }
-
-  const result = await submitRegistrationUseCase(parsedJson, {
+  const result = await submitRegistrationUseCase(bodyResult.data, {
     repository: createRegistrationRepository(),
     notifier: new SafeRegistrationNotifier(),
     isActiveProgramSlug,
@@ -114,7 +110,7 @@ export async function POST(request: NextRequest) {
       STORAGE_ERROR: 500
     } as const;
 
-    return NextResponse.json(
+    return noStoreJson(
       {
         ok: false,
         code: result.code,
@@ -125,7 +121,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  return NextResponse.json(
+  return noStoreJson(
     {
       ok: true,
       registrationNo: result.registration.registrationNo,

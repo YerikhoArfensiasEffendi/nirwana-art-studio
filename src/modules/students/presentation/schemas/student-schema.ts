@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  isValidIndonesianPhone,
+  normalizeIndonesianPhone
+} from "@/modules/registration/domain/value-objects/phone";
 
 export const VALID_CLASS_SLUGS = [
   "kelas-ngrayung",
@@ -8,6 +12,21 @@ export const VALID_CLASS_SLUGS = [
   "kelas-nikelwarti",
   "kelas-privat-tari"
 ] as const;
+
+function isValidIsoCalendarDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [yStr, mStr, dStr] = value.split("-");
+  const y = Number(yStr);
+  const m = Number(mStr);
+  const d = Number(dStr);
+  if (y < 2000 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
 
 export const studentInputSchema = z
   .object({
@@ -21,7 +40,7 @@ export const studentInputSchema = z
     }),
     enrollmentDate: z
       .string()
-      .regex(/^\d{4}-\d{2}-\d{2}$/, "Format tanggal masuk harus YYYY-MM-DD."),
+      .refine(isValidIsoCalendarDate, "Format tanggal masuk harus tanggal valid YYYY-MM-DD."),
     age: z.preprocess(
       (val) => (val === "" || val === null || val === undefined ? null : Number(val)),
       z
@@ -47,7 +66,10 @@ export const studentInputSchema = z
       .string()
       .trim()
       .min(9, "Nomor WhatsApp minimal 9 digit.")
-      .max(25, "Nomor WhatsApp terlalu panjang."),
+      .max(25, "Nomor WhatsApp terlalu panjang.")
+      .refine((val) => isValidIndonesianPhone(normalizeIndonesianPhone(val)), {
+        message: "Gunakan nomor WhatsApp Indonesia yang valid (contoh: 0812xxxx atau +62812xxxx)."
+      }),
     address: z
       .string()
       .trim()
@@ -101,6 +123,13 @@ export const studentInputSchema = z
         code: z.ZodIssueCode.custom,
         path: ["scholarshipPercent"],
         message: "Tentukan persentase atau nominal potongan beasiswa."
+      });
+    }
+    if (data.paymentStatus === "PARTIAL" && data.paidAmountIDR <= 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["paidAmountIDR"],
+        message: "Isi nominal yang sudah dibayar untuk status cicilan."
       });
     }
   });

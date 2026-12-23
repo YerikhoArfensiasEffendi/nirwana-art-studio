@@ -1,6 +1,7 @@
 import type {
   CreateRegistrationData,
-  RegistrationRecord
+  RegistrationRecord,
+  RegistrationStatus
 } from "@/modules/registration/domain/entities/registration";
 
 export interface RegistrationRepository {
@@ -11,6 +12,10 @@ export interface RegistrationRepository {
     since: Date;
   }): Promise<RegistrationRecord | null>;
   create(data: CreateRegistrationData): Promise<RegistrationRecord>;
+  listAll(): Promise<RegistrationRecord[]>;
+  findById(id: string): Promise<RegistrationRecord | null>;
+  updateStatus(id: string, status: RegistrationStatus): Promise<RegistrationRecord | null>;
+  remove(id: string): Promise<boolean>;
 }
 
 export interface RegistrationNotificationPayload {

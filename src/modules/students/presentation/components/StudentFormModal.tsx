@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import type { DanceProgram } from "@/modules/programs";
 import {
+  isValidIndonesianPhone,
+  normalizeIndonesianPhone
+} from "@/modules/registration/domain/value-objects/phone";
+import {
   calculateStudentBilling,
   formatIDR,
   OFFICIAL_FEES_IDR,
@@ -81,11 +85,20 @@ export function StudentFormModal({
       setExtraFeeIDR(String(initialStudent.extraFeeIDR));
       setHasScholarship(initialStudent.hasScholarship);
       setScholarshipType(initialStudent.scholarshipType ?? "");
-      setScholarshipPercent(initialStudent.scholarshipPercent);
+
+      // Preserve exact custom nominal discount if it doesn't match exact percentage calculation
+      const percentDiscount = Math.round(
+        (initialStudent.baseFeeIDR * initialStudent.scholarshipPercent) / 100
+      );
+      const isCustomNominal =
+        initialStudent.hasScholarship &&
+        initialStudent.scholarshipDiscountIDR > 0 &&
+        (initialStudent.scholarshipPercent === 0 ||
+          percentDiscount !== initialStudent.scholarshipDiscountIDR);
+
+      setScholarshipPercent(isCustomNominal ? 0 : initialStudent.scholarshipPercent);
       setCustomDiscountIDR(
-        initialStudent.hasScholarship && initialStudent.scholarshipPercent === 0
-          ? String(initialStudent.scholarshipDiscountIDR)
-          : "0"
+        isCustomNominal ? String(initialStudent.scholarshipDiscountIDR) : "0"
       );
       setPaymentStatus(initialStudent.paymentStatus);
       setPaidAmountIDR(String(initialStudent.paidAmountIDR));
@@ -163,12 +176,22 @@ export function StudentFormModal({
       setLocalError("Nama lengkap siswa minimal 2 karakter.");
       return;
     }
-    if (phone.trim().length < 9) {
-      setLocalError("Nomor WhatsApp minimal 9 digit.");
+    if (!isValidIndonesianPhone(normalizeIndonesianPhone(phone))) {
+      setLocalError(
+        "Nomor WhatsApp tidak valid. Gunakan format Indonesia, contoh: 0812xxxx atau +62812xxxx."
+      );
       return;
     }
     if (hasScholarship && !scholarshipType.trim()) {
       setLocalError("Isi keterangan jenis beasiswa (mis. Beasiswa Prestasi 50%).");
+      return;
+    }
+    if (hasScholarship && scholarshipPercent <= 0 && (Number(customDiscountIDR) || 0) <= 0) {
+      setLocalError("Tentukan persentase atau nominal potongan beasiswa.");
+      return;
+    }
+    if (paymentStatus === "PARTIAL" && (Number(paidAmountIDR) || 0) <= 0) {
+      setLocalError("Isi nominal yang sudah dibayar untuk status cicilan.");
       return;
     }
 
@@ -202,7 +225,7 @@ export function StudentFormModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="student-modal-title"
-      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-[1000] flex items-center justify-center bg-slate-950/65 backdrop-blur-sm p-4 sm:p-6 overflow-y-auto print:hidden"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -251,10 +274,12 @@ export function StudentFormModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-fullName" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Nama Lengkap Siswa <span className="text-[#8B0000]">*</span>
                 </label>
                 <input
+                  id="student-fullName"
+                  name="fullName"
                   type="text"
                   required
                   value={fullName}
@@ -265,10 +290,12 @@ export function StudentFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-classSlug" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Kelas Resmi <span className="text-[#8B0000]">*</span>
                 </label>
                 <select
+                  id="student-classSlug"
+                  name="classSlug"
                   value={classSlug}
                   onChange={(e) =>
                     setClassSlug(e.target.value as StudentInputPayload["classSlug"])
@@ -284,10 +311,12 @@ export function StudentFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-enrollmentDate" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Tanggal Masuk Siswa <span className="text-[#8B0000]">*</span>
                 </label>
                 <input
+                  id="student-enrollmentDate"
+                  name="enrollmentDate"
                   type="date"
                   required
                   value={enrollmentDate}
@@ -297,10 +326,12 @@ export function StudentFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-age" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Usia (Tahun)
                 </label>
                 <input
+                  id="student-age"
+                  name="age"
                   type="number"
                   min={3}
                   max={80}
@@ -312,10 +343,12 @@ export function StudentFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-phone" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Nomor WhatsApp <span className="text-[#8B0000]">*</span>
                 </label>
                 <input
+                  id="student-phone"
+                  name="phone"
                   type="tel"
                   required
                   value={phone}
@@ -326,10 +359,12 @@ export function StudentFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-schoolName" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Asal Sekolah / Instansi
                 </label>
                 <input
+                  id="student-schoolName"
+                  name="schoolName"
                   type="text"
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
@@ -339,10 +374,12 @@ export function StudentFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-guardianName" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Nama Orang Tua / Wali
                 </label>
                 <input
+                  id="student-guardianName"
+                  name="guardianName"
                   type="text"
                   value={guardianName}
                   onChange={(e) => setGuardianName(e.target.value)}
@@ -352,10 +389,12 @@ export function StudentFormModal({
               </div>
 
               <div className="sm:col-span-2">
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-address" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Alamat Singkat
                 </label>
                 <input
+                  id="student-address"
+                  name="address"
                   type="text"
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
@@ -375,6 +414,8 @@ export function StudentFormModal({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 cursor-pointer hover:bg-slate-50">
                 <input
+                  id="student-includeRegistrationFee"
+                  name="includeRegistrationFee"
                   type="checkbox"
                   checked={includeRegistrationFee}
                   onChange={(e) => setIncludeRegistrationFee(e.target.checked)}
@@ -387,6 +428,8 @@ export function StudentFormModal({
 
               <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 cursor-pointer hover:bg-slate-50">
                 <input
+                  id="student-includeMonthlySpp"
+                  name="includeMonthlySpp"
                   type="checkbox"
                   checked={includeMonthlySpp}
                   onChange={(e) => setIncludeMonthlySpp(e.target.checked)}
@@ -400,10 +443,12 @@ export function StudentFormModal({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-uniformType" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Kaos Seragam Latihan
                 </label>
                 <select
+                  id="student-uniformType"
+                  name="uniformType"
                   value={uniformType}
                   onChange={(e) => setUniformType(e.target.value as UniformType)}
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:border-[#0E3A5D] focus:outline-none"
@@ -415,13 +460,15 @@ export function StudentFormModal({
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-extraFeeIDR" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Biaya Tambahan (Opsional, Rp)
                 </label>
                 <input
+                  id="student-extraFeeIDR"
+                  name="extraFeeIDR"
                   type="number"
                   min={0}
-                  step={5000}
+                  step={1}
                   value={extraFeeIDR}
                   onChange={(e) => setExtraFeeIDR(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none"
@@ -441,6 +488,8 @@ export function StudentFormModal({
                   </p>
                 </div>
                 <input
+                  id="student-hasScholarship"
+                  name="hasScholarship"
                   type="checkbox"
                   checked={hasScholarship}
                   onChange={(e) => setHasScholarship(e.target.checked)}
@@ -451,10 +500,12 @@ export function StudentFormModal({
               {hasScholarship && (
                 <div className="pt-3 border-t border-amber-200/80 space-y-3">
                   <div>
-                    <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                    <label htmlFor="student-scholarshipType" className="block text-xs font-bold text-slate-700 mb-1.5">
                       Jenis / Keterangan Beasiswa <span className="text-[#8B0000]">*</span>
                     </label>
                     <input
+                      id="student-scholarshipType"
+                      name="scholarshipType"
                       type="text"
                       value={scholarshipType}
                       onChange={(e) => setScholarshipType(e.target.value)}
@@ -490,13 +541,15 @@ export function StudentFormModal({
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                      <label htmlFor="student-customDiscountIDR" className="block text-xs font-bold text-slate-700 mb-1.5">
                         Atau Nominal Potongan Manual (Rp)
                       </label>
                       <input
+                        id="student-customDiscountIDR"
+                        name="customDiscountIDR"
                         type="number"
                         min={0}
-                        step={5000}
+                        step={1}
                         value={customDiscountIDR}
                         onChange={(e) => {
                           setCustomDiscountIDR(e.target.value);
@@ -516,10 +569,12 @@ export function StudentFormModal({
             {/* Status Pembayaran */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                <label htmlFor="student-paymentStatus" className="block text-xs font-bold text-slate-700 mb-1.5">
                   Status Pembayaran (Payment)
                 </label>
                 <select
+                  id="student-paymentStatus"
+                  name="paymentStatus"
                   value={paymentStatus}
                   onChange={(e) => setPaymentStatus(e.target.value as PaymentStatus)}
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:border-[#0E3A5D] focus:outline-none"
@@ -532,14 +587,16 @@ export function StudentFormModal({
 
               {paymentStatus === "PARTIAL" && (
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  <label htmlFor="student-paidAmountIDR" className="block text-xs font-bold text-slate-700 mb-1.5">
                     Nominal Sudah Dibayar (Rp)
                   </label>
                   <input
+                    id="student-paidAmountIDR"
+                    name="paidAmountIDR"
                     type="number"
                     min={0}
                     max={billing.totalDueIDR}
-                    step={5000}
+                    step={1}
                     value={paidAmountIDR}
                     onChange={(e) => setPaidAmountIDR(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none"
@@ -549,10 +606,12 @@ export function StudentFormModal({
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1.5">
+              <label htmlFor="student-notes" className="block text-xs font-bold text-slate-700 mb-1.5">
                 Catatan Admin (Opsional)
               </label>
               <input
+                id="student-notes"
+                name="notes"
                 type="text"
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}

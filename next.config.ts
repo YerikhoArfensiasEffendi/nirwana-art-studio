@@ -9,6 +9,8 @@ const scriptSrc = isDev
   ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
   : "script-src 'self' 'unsafe-inline'";
 
+const connectSrc = isDev ? "connect-src 'self' ws: wss:" : "connect-src 'self'";
+
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
@@ -30,13 +32,25 @@ const securityHeaders = [
       "img-src 'self' data: https://i.ytimg.com",
       "media-src 'self'",
       "font-src 'self' data:",
+      "object-src 'none'",
       "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://www.google.com",
-      "connect-src 'self' ws: wss:",
+      connectSrc,
       "frame-ancestors 'self'",
       "base-uri 'self'",
       "form-action 'self'"
     ].join("; ")
   }
+];
+
+const adminNoCacheHeaders = [
+  { key: "Cache-Control", value: "no-store, no-cache, must-revalidate, private" },
+  { key: "Pragma", value: "no-cache" },
+  { key: "X-Robots-Tag", value: "noindex, nofollow" },
+  { key: "X-Frame-Options", value: "DENY" }
+];
+
+const staticAssetCacheHeaders = [
+  { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }
 ];
 
 const nextConfig: NextConfig = {
@@ -51,6 +65,36 @@ const nextConfig: NextConfig = {
       {
         source: "/(.*)",
         headers: securityHeaders
+      },
+      {
+        source: "/images/:path*",
+        headers: staticAssetCacheHeaders
+      },
+      {
+        source: "/fonts/:path*",
+        headers: [
+          { key: "Cache-Control", value: "public, max-age=31536000, immutable" }
+        ]
+      },
+      {
+        source: "/audio/:path*",
+        headers: staticAssetCacheHeaders
+      },
+      {
+        source: "/admin/:path*",
+        headers: adminNoCacheHeaders
+      },
+      {
+        source: "/api/admin/:path*",
+        headers: adminNoCacheHeaders
+      },
+      {
+        source: "/api/students/:path*",
+        headers: adminNoCacheHeaders
+      },
+      {
+        source: "/api/registrations/:path*",
+        headers: adminNoCacheHeaders
       }
     ];
   }

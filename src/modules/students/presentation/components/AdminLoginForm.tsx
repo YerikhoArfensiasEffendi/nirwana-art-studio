@@ -32,6 +32,13 @@ export function AdminLoginForm() {
         return;
       }
 
+      // Scrub any legacy browser-cached student data before entering fresh server-synced session
+      try {
+        window.localStorage.removeItem("nasw_admin_students_v1");
+      } catch {
+        // Ignore storage errors
+      }
+
       router.replace("/admin");
       router.refresh();
     } catch {
@@ -42,7 +49,7 @@ export function AdminLoginForm() {
   };
 
   return (
-    <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-slate-50">
+    <main className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-12 bg-slate-50">
       {/* Left Brand Panel */}
       <div
         className="hidden lg:flex lg:col-span-5 flex-col justify-between p-12 text-white relative overflow-hidden"
@@ -75,18 +82,18 @@ export function AdminLoginForm() {
             Panel Khusus Pengurus &amp; Keuangan Siswa.
           </h1>
           <p className="text-sm text-slate-300 leading-relaxed">
-            Area ini terpisah sepenuhnya dari halaman landing publik. Seluruh data identitas siswa,
-            status pembayaran, penerima beasiswa, dan rekapitulasi per kelas hanya dapat diakses
-            melalui sesi autentikasi admin resmi.
+            Area ini terpisah sepenuhnya dari halaman landing publik. Seluruh data pendaftar online,
+            identitas siswa, status pembayaran, penerima beasiswa, dan rekapitulasi per kelas hanya
+            dapat diakses melalui sesi autentikasi admin resmi.
           </p>
           <div className="pt-4 border-t border-white/15 grid grid-cols-2 gap-4 text-xs text-slate-300">
             <div>
-              <p className="font-bold text-white">Sesi Terenkripsi</p>
-              <p className="mt-0.5 text-slate-400">Cookie HttpOnly &amp; proteksi API</p>
+              <p className="font-bold text-white">Sesi Terproteksi</p>
+              <p className="mt-0.5 text-slate-400">Cookie HttpOnly, CSRF Guard &amp; Rate Limit</p>
             </div>
             <div>
               <p className="font-bold text-white">Terpisah dari Publik</p>
-              <p className="mt-0.5 text-slate-400">Tidak terindeks mesin pencari</p>
+              <p className="mt-0.5 text-slate-400">No-cache &amp; tidak terindeks mesin pencari</p>
             </div>
           </div>
         </div>
@@ -124,8 +131,8 @@ export function AdminLoginForm() {
               Masuk ke Dashboard Admin
             </h2>
             <p className="mt-2 text-sm text-slate-600">
-              Masukkan kredensial admin sanggar untuk mengelola data siswa, pembayaran, dan
-              beasiswa.
+              Masukkan kredensial admin sanggar untuk mengelola pendaftar online, data siswa,
+              pembayaran, dan beasiswa.
             </p>
           </div>
 
@@ -178,7 +185,7 @@ export function AdminLoginForm() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-500 hover:text-[#7F101D]"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 min-h-[32px] min-w-[44px] px-2.5 rounded-lg text-xs font-bold text-slate-600 hover:text-[#7F101D] hover:bg-slate-100"
                 >
                   {showPassword ? "Tutup" : "Lihat"}
                 </button>
@@ -194,7 +201,7 @@ export function AdminLoginForm() {
             </button>
           </form>
 
-          <div className="flex items-center justify-between text-xs text-slate-500">
+          <div className="flex items-center justify-between text-xs text-slate-600">
             <Link
               href="/"
               className="font-semibold text-[#7F101D] hover:text-[#5E0A14] hover:underline"
@@ -205,6 +212,6 @@ export function AdminLoginForm() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

@@ -44,6 +44,36 @@ class InMemoryRegistrationRepository implements RegistrationRepository {
     this.items.push(record);
     return record;
   }
+
+  async listAll(): Promise<RegistrationRecord[]> {
+    return [...this.items];
+  }
+
+  async findById(id: string): Promise<RegistrationRecord | null> {
+    return this.items.find((i) => i.id === id) ?? null;
+  }
+
+  async updateStatus(
+    id: string,
+    status: RegistrationRecord["status"]
+  ): Promise<RegistrationRecord | null> {
+    const idx = this.items.findIndex((i) => i.id === id);
+    if (idx === -1) return null;
+    const updated: RegistrationRecord = {
+      ...this.items[idx]!,
+      status,
+      updatedAt: new Date()
+    };
+    this.items[idx] = updated;
+    return updated;
+  }
+
+  async remove(id: string): Promise<boolean> {
+    const idx = this.items.findIndex((i) => i.id === id);
+    if (idx === -1) return false;
+    this.items.splice(idx, 1);
+    return true;
+  }
 }
 
 describe("submitRegistrationUseCase", () => {

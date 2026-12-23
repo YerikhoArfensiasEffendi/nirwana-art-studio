@@ -1,30 +1,44 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SITE_CONFIG } from "@/config/site";
 import type { DanceProgram } from "@/modules/programs";
+import type { SerializedRegistration } from "@/modules/registration/application/use-cases/manage-registrations";
+import type { RegistrationStatus } from "@/modules/registration/domain/entities/registration";
 import {
-  calculateStudentBilling,
   formatIDR,
   summarizeStudents,
   type PaymentStatus,
   type StudentRecord
 } from "@/modules/students/domain/entities/student";
-import type { StudentInputPayload } from "@/modules/students/presentation/schemas/student-schema";
 import { StudentFormModal } from "@/modules/students/presentation/components/StudentFormModal";
+import type { StudentInputPayload } from "@/modules/students/presentation/schemas/student-schema";
+import { buildCsvContent } from "@/shared/utils/csv";
 
-const STORAGE_KEY = "nasw_admin_students_v1";
+const LEGACY_STORAGE_KEY = "nasw_admin_students_v1";
 
 interface AdminDashboardClientProps {
   readonly username: string;
   readonly initialStudents: readonly StudentRecord[];
+  readonly initialRegistrations: readonly SerializedRegistration[];
   readonly programs: readonly DanceProgram[];
+  readonly storageMode: "postgresql" | "vercel-blob" | "json-file";
+  readonly usingDefaultSecurity: boolean;
 }
 
-type NavSection = "dashboard" | "students" | "cards" | "scholarship" | "unpaid";
+type NavSection =
+  | "dashboard"
+  | "registrations"
+  | "students"
+  | "cards"
+  | "scholarship"
+  | "unpaid";
+
 type PaymentFilter = "ALL" | PaymentStatus;
 type ScholarshipFilter = "ALL" | "SCHOLARSHIP" | "REGULAR";
+type RegistrationFilter = "ALL" | RegistrationStatus;
+type StudentSort = "date_desc" | "date_asc" | "name_asc" | "due_desc";
 
 const CLASS_DOT_COLORS: Record<string, string> = {
   "kelas-ngrayung": "bg-[#0E3A5D]",
@@ -36,7 +50,8 @@ const CLASS_DOT_COLORS: Record<string, string> = {
 };
 
 function formatDateId(isoDate: string): string {
-  const parts = isoDate.split("-");
+  const datePart = isoDate.slice(0, 10);
+  const parts = datePart.split("-");
   if (parts.length !== 3) return isoDate;
   const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
   if (Number.isNaN(dt.getTime())) return isoDate;
@@ -54,9 +69,12 @@ function getInitials(name: string): string {
   return `${words[0]?.[0] ?? ""}${words[1]?.[0] ?? ""}`.toUpperCase();
 }
 
-function toWaHref(phone: string): string {
+function toWaHref(phone: string, text?: string): string {
   const digits = phone.replace(/\D/g, "");
-  return `https://wa.me/${digits.startsWith("0") ? `62${digits.slice(1)}` : digits}`;
+  const normalized = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  return text
+    ? `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`
+    : `https://wa.me/${normalized}`;
 }
 
 function getPaymentBadge(status: PaymentStatus): { label: string; className: string } {
@@ -69,8 +87,33 @@ function getPaymentBadge(status: PaymentStatus): { label: string; className: str
   return { label: "Belum Bayar", className: "bg-red-50 text-red-700 border-red-200" };
 }
 
+function getRegistrationBadge(status: RegistrationStatus): {
+  label: string;
+  className: string;
+} {
+  if (status === "ACCEPTED") {
+    return { label: "Diterima", className: "bg-emerald-50 text-emerald-700 border-emerald-200" };
+  }
+  if (status === "CONTACTED") {
+    return { label: "Dihubungi", className: "bg-sky-50 text-sky-700 border-sky-200" };
+  }
+  if (status === "REJECTED") {
+    return { label: "Ditolak", className: "bg-slate-100 text-slate-600 border-slate-200" };
+  }
+  return { label: "Menunggu", className: "bg-amber-50 text-amber-800 border-amber-200" };
+}
+
 function studentToPayload(student: StudentRecord, nextStatus?: PaymentStatus): StudentInputPayload {
   const targetStatus = nextStatus ?? student.paymentStatus;
+  const percentDiscount = Math.round(
+    (student.baseFeeIDR * student.scholarshipPercent) / 100
+  );
+  const isCustomNominal =
+    student.hasScholarship &&
+    student.scholarshipDiscountIDR > 0 &&
+    (student.scholarshipPercent === 0 ||
+      percentDiscount !== student.scholarshipDiscountIDR);
+
   return {
     fullName: student.fullName,
     classSlug: student.classSlug as StudentInputPayload["classSlug"],
@@ -86,24 +129,33 @@ function studentToPayload(student: StudentRecord, nextStatus?: PaymentStatus): S
     extraFeeIDR: student.extraFeeIDR,
     hasScholarship: student.hasScholarship,
     scholarshipType: student.scholarshipType ?? "",
-    scholarshipPercent: student.scholarshipPercent,
-    customDiscountIDR:
-      student.hasScholarship && student.scholarshipPercent === 0
-        ? student.scholarshipDiscountIDR
-        : 0,
+    scholarshipPercent: isCustomNominal ? 0 : student.scholarshipPercent,
+    customDiscountIDR: isCustomNominal ? student.scholarshipDiscountIDR : 0,
     paymentStatus: targetStatus,
     paidAmountIDR: targetStatus === "PARTIAL" ? student.paidAmountIDR : 0,
     notes: student.notes ?? ""
   };
 }
 
+function formatFieldErrors(fieldErrors?: Record<string, string[]>): string | null {
+  if (!fieldErrors) return null;
+  const messages = Object.values(fieldErrors).flat().filter(Boolean);
+  return messages.length > 0 ? messages.join(" ") : null;
+}
+
 export function AdminDashboardClient({
   username,
   initialStudents,
-  programs
+  initialRegistrations,
+  programs,
+  storageMode,
+  usingDefaultSecurity
 }: AdminDashboardClientProps) {
   const router = useRouter();
   const [students, setStudents] = useState<StudentRecord[]>([...initialStudents]);
+  const [registrations, setRegistrations] = useState<SerializedRegistration[]>([
+    ...initialRegistrations
+  ]);
   const [activeNav, setActiveNav] = useState<NavSection>("dashboard");
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
     initialStudents[0]?.id ?? null
@@ -112,18 +164,28 @@ export function AdminDashboardClient({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [busyRecordId, setBusyRecordId] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [classFilter, setClassFilter] = useState<string>("ALL");
   const [paymentFilter, setPaymentFilter] = useState<PaymentFilter>("ALL");
   const [scholarshipFilter, setScholarshipFilter] = useState<ScholarshipFilter>("ALL");
+  const [registrationFilter, setRegistrationFilter] = useState<RegistrationFilter>("ALL");
+  const [studentSort, setStudentSort] = useState<StudentSort>("date_desc");
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editingStudent, setEditingStudent] = useState<StudentRecord | null>(null);
   const [defaultModalClass, setDefaultModalClass] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
-  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [toast, setToast] = useState<{ message: string; variant: "info" | "error" } | null>(
+    null
+  );
+
+  const profileMenuRef = useRef<HTMLDivElement | null>(null);
+  const syncInFlightRef = useRef(false);
 
   const programMap = useMemo(() => {
     const map = new Map<string, DanceProgram>();
@@ -131,38 +193,62 @@ export function AdminDashboardClient({
     return map;
   }, [programs]);
 
+  // Scrub any legacy unencrypted student PII from browser localStorage
   useEffect(() => {
     try {
-      const raw = window.localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as unknown;
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          const list = parsed as StudentRecord[];
-          setStudents(list);
-          setSelectedStudentId((curr) => curr ?? list[0]?.id ?? null);
-        }
-      }
+      window.localStorage.removeItem(LEGACY_STORAGE_KEY);
     } catch {
-      // Ignore storage read failures
+      // Ignore storage access errors
     }
   }, []);
 
-  const persistLocalBackup = (nextList: StudentRecord[]) => {
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(nextList));
-    } catch {
-      // Ignore storage quota errors
-    }
-  };
+  // Close profile dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    const onPointerDown = (e: PointerEvent) => {
+      if (profileMenuRef.current && !profileMenuRef.current.contains(e.target as Node)) {
+        setProfileMenuOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setProfileMenuOpen(false);
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [profileMenuOpen]);
 
-  const showToast = (msg: string) => {
-    setToastMessage(msg);
+  const showToast = useCallback((message: string, variant: "info" | "error" = "info") => {
+    setToast({ message, variant });
     window.setTimeout(() => {
-      setToastMessage((curr) => (curr === msg ? null : curr));
-    }, 3400);
-  };
+      setToast((curr) => (curr?.message === message ? null : curr));
+    }, 3600);
+  }, []);
 
   const summary = useMemo(() => summarizeStudents(students), [students]);
+
+  const registrationSummary = useMemo(() => {
+    let pendingCount = 0;
+    let contactedCount = 0;
+    let acceptedCount = 0;
+    let rejectedCount = 0;
+    for (const r of registrations) {
+      if (r.status === "PENDING") pendingCount++;
+      else if (r.status === "CONTACTED") contactedCount++;
+      else if (r.status === "ACCEPTED") acceptedCount++;
+      else if (r.status === "REJECTED") rejectedCount++;
+    }
+    return {
+      total: registrations.length,
+      pendingCount,
+      contactedCount,
+      acceptedCount,
+      rejectedCount
+    };
+  }, [registrations]);
 
   const featuredStudent = useMemo(() => {
     return students.find((s) => s.id === selectedStudentId) ?? students[0] ?? null;
@@ -175,7 +261,7 @@ export function AdminDashboardClient({
 
   const filteredStudents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return students.filter((s) => {
+    const matched = students.filter((s) => {
       if (activeNav === "scholarship" && !s.hasScholarship) return false;
       if (activeNav === "unpaid" && s.paymentStatus === "PAID") return false;
       if (classFilter !== "ALL" && s.classSlug !== classFilter) return false;
@@ -193,7 +279,49 @@ export function AdminDashboardClient({
         s.phone.toLowerCase().includes(q)
       );
     });
-  }, [students, activeNav, searchQuery, classFilter, paymentFilter, scholarshipFilter, programMap]);
+
+    return [...matched].sort((a, b) => {
+      if (studentSort === "date_asc") {
+        return a.enrollmentDate.localeCompare(b.enrollmentDate);
+      }
+      if (studentSort === "name_asc") {
+        return a.fullName.localeCompare(b.fullName, "id");
+      }
+      if (studentSort === "due_desc") {
+        const remA = Math.max(0, a.totalDueIDR - a.paidAmountIDR);
+        const remB = Math.max(0, b.totalDueIDR - b.paidAmountIDR);
+        return remB - remA || b.totalDueIDR - a.totalDueIDR;
+      }
+      return b.enrollmentDate.localeCompare(a.enrollmentDate);
+    });
+  }, [
+    students,
+    activeNav,
+    searchQuery,
+    classFilter,
+    paymentFilter,
+    scholarshipFilter,
+    studentSort,
+    programMap
+  ]);
+
+  const filteredRegistrations = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return registrations.filter((r) => {
+      if (registrationFilter !== "ALL" && r.status !== registrationFilter) return false;
+      if (classFilter !== "ALL" && r.programSlug !== classFilter) return false;
+      if (!q) return true;
+      const clsName = programMap.get(r.programSlug)?.name.toLowerCase() ?? "";
+      return (
+        r.fullName.toLowerCase().includes(q) ||
+        r.registrationNo.toLowerCase().includes(q) ||
+        r.email.toLowerCase().includes(q) ||
+        r.phone.toLowerCase().includes(q) ||
+        clsName.includes(q) ||
+        (r.guardianName ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [registrations, registrationFilter, classFilter, searchQuery, programMap]);
 
   const studentsByClass = useMemo(() => {
     return programs.map((program) => {
@@ -226,6 +354,7 @@ export function AdminDashboardClient({
       setClassFilter("ALL");
       setPaymentFilter("ALL");
       setScholarshipFilter("ALL");
+      setRegistrationFilter("ALL");
     }
     setMobileMenuOpen(false);
   };
@@ -238,9 +367,101 @@ export function AdminDashboardClient({
     setMobileMenuOpen(false);
   };
 
+  const handleSyncFromServer = useCallback(
+    async (options?: { silent?: boolean }) => {
+      if (syncInFlightRef.current) return;
+      syncInFlightRef.current = true;
+      const silent = options?.silent ?? false;
+      if (!silent) setSyncing(true);
+
+      try {
+        const [studentsRes, regsRes] = await Promise.all([
+          fetch("/api/students", { cache: "no-store" }),
+          fetch("/api/registrations", { cache: "no-store" })
+        ]);
+
+        if (studentsRes.status === 401 || regsRes.status === 401) {
+          router.replace("/admin/login");
+          return;
+        }
+
+        if (!studentsRes.ok || !regsRes.ok) {
+          if (!silent) showToast("Gagal menyinkronkan data dari server.", "error");
+          return;
+        }
+
+        const [studentsData, regsData] = (await Promise.all([
+          studentsRes.json(),
+          regsRes.json()
+        ])) as [
+          { students?: StudentRecord[] },
+          { registrations?: SerializedRegistration[] }
+        ];
+
+        if (Array.isArray(studentsData.students)) {
+          const latestStudents = studentsData.students;
+          setStudents(latestStudents);
+          setSelectedStudentId((curr) =>
+            latestStudents.some((s) => s.id === curr)
+              ? curr
+              : (latestStudents[0]?.id ?? null)
+          );
+        }
+        if (Array.isArray(regsData.registrations)) {
+          setRegistrations(regsData.registrations);
+        }
+        setLastSyncedAt(
+          new Intl.DateTimeFormat("id-ID", {
+            hour: "2-digit",
+            minute: "2-digit",
+            second: "2-digit"
+          }).format(new Date())
+        );
+        if (!silent) {
+          showToast("Data siswa dan pendaftar berhasil disinkronkan.");
+        }
+      } catch {
+        if (!silent) showToast("Gangguan jaringan saat menyinkronkan data.", "error");
+      } finally {
+        syncInFlightRef.current = false;
+        if (!silent) setSyncing(false);
+      }
+    },
+    [router, showToast]
+  );
+
+  // Live background sync every 15s + on tab focus/visibility restore
+  useEffect(() => {
+    const triggerSilentSync = () => {
+      if (
+        document.visibilityState === "visible" &&
+        !modalOpen &&
+        !submitting &&
+        busyRecordId === null
+      ) {
+        void handleSyncFromServer({ silent: true });
+      }
+    };
+
+    const intervalId = window.setInterval(triggerSilentSync, 15000);
+    window.addEventListener("focus", triggerSilentSync);
+    document.addEventListener("visibilitychange", triggerSilentSync);
+
+    return () => {
+      window.clearInterval(intervalId);
+      window.removeEventListener("focus", triggerSilentSync);
+      document.removeEventListener("visibilitychange", triggerSilentSync);
+    };
+  }, [handleSyncFromServer, modalOpen, submitting, busyRecordId]);
+
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
+      try {
+        window.localStorage.removeItem(LEGACY_STORAGE_KEY);
+      } catch {
+        // Ignore storage errors
+      }
       await fetch("/api/admin/auth/logout", { method: "POST" });
     } finally {
       router.replace("/admin/login");
@@ -263,61 +484,26 @@ export function AdminDashboardClient({
           router.replace("/admin/login");
           return;
         }
-        const data = (await res.json()) as { student?: StudentRecord; error?: string };
+        const data = (await res.json()) as {
+          student?: StudentRecord;
+          error?: string;
+          fieldErrors?: Record<string, string[]>;
+        };
 
-        if (res.ok && data.student) {
-          const updated = data.student;
-          setStudents((prev) => {
-            const next = prev.map((s) => (s.id === updated.id ? updated : s));
-            persistLocalBackup(next);
-            return next;
-          });
-          setSelectedStudentId(updated.id);
-          setModalOpen(false);
-          showToast(`Data ${updated.fullName} berhasil diperbarui.`);
+        if (!res.ok || !data.student) {
+          setServerError(
+            formatFieldErrors(data.fieldErrors) ??
+              data.error ??
+              "Gagal memperbarui data siswa."
+          );
           return;
         }
 
-        if (res.status === 404) {
-          const billing = calculateStudentBilling({
-            includeRegistrationFee: payload.includeRegistrationFee,
-            includeMonthlySpp: payload.includeMonthlySpp,
-            uniformType: payload.uniformType,
-            extraFeeIDR: payload.extraFeeIDR,
-            hasScholarship: payload.hasScholarship,
-            scholarshipPercent: payload.scholarshipPercent,
-            customDiscountIDR: payload.customDiscountIDR,
-            paymentStatus: payload.paymentStatus,
-            paidAmountIDR: payload.paidAmountIDR
-          });
-          const localUpdated: StudentRecord = {
-            ...editingStudent,
-            ...payload,
-            schoolName: payload.schoolName || null,
-            guardianName: payload.guardianName || null,
-            address: payload.address || null,
-            scholarshipType: payload.hasScholarship ? payload.scholarshipType || "Beasiswa" : null,
-            notes: payload.notes || null,
-            baseFeeIDR: billing.baseFeeIDR,
-            scholarshipPercent: billing.scholarshipPercent,
-            scholarshipDiscountIDR: billing.scholarshipDiscountIDR,
-            totalDueIDR: billing.totalDueIDR,
-            paymentStatus: billing.paymentStatus,
-            paidAmountIDR: billing.paidAmountIDR,
-            updatedAt: new Date().toISOString()
-          };
-          setStudents((prev) => {
-            const next = prev.map((s) => (s.id === localUpdated.id ? localUpdated : s));
-            persistLocalBackup(next);
-            return next;
-          });
-          setSelectedStudentId(localUpdated.id);
-          setModalOpen(false);
-          showToast(`Data ${localUpdated.fullName} diperbarui.`);
-          return;
-        }
-
-        setServerError(data.error ?? "Gagal memperbarui data siswa.");
+        const updated = data.student;
+        setStudents((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
+        setSelectedStudentId(updated.id);
+        setModalOpen(false);
+        showToast(`Data ${updated.fullName} berhasil diperbarui.`);
       } else {
         const res = await fetch("/api/students", {
           method: "POST",
@@ -328,19 +514,23 @@ export function AdminDashboardClient({
           router.replace("/admin/login");
           return;
         }
-        const data = (await res.json()) as { student?: StudentRecord; error?: string };
+        const data = (await res.json()) as {
+          student?: StudentRecord;
+          error?: string;
+          fieldErrors?: Record<string, string[]>;
+        };
 
         if (!res.ok || !data.student) {
-          setServerError(data.error ?? "Gagal menyimpan data siswa baru.");
+          setServerError(
+            formatFieldErrors(data.fieldErrors) ??
+              data.error ??
+              "Gagal menyimpan data siswa baru."
+          );
           return;
         }
 
         const created = data.student;
-        setStudents((prev) => {
-          const next = [created, ...prev];
-          persistLocalBackup(next);
-          return next;
-        });
+        setStudents((prev) => [created, ...prev]);
         setSelectedStudentId(created.id);
         setModalOpen(false);
         showToast(`${created.fullName} (${created.studentCode}) berhasil ditambahkan.`);
@@ -355,33 +545,7 @@ export function AdminDashboardClient({
   const handleTogglePayment = async (student: StudentRecord) => {
     const nextStatus: PaymentStatus = student.paymentStatus === "PAID" ? "UNPAID" : "PAID";
     const payload = studentToPayload(student, nextStatus);
-
-    const billing = calculateStudentBilling({
-      includeRegistrationFee: student.includeRegistrationFee,
-      includeMonthlySpp: student.includeMonthlySpp,
-      uniformType: student.uniformType,
-      extraFeeIDR: student.extraFeeIDR,
-      hasScholarship: student.hasScholarship,
-      scholarshipPercent: student.scholarshipPercent,
-      customDiscountIDR:
-        student.hasScholarship && student.scholarshipPercent === 0
-          ? student.scholarshipDiscountIDR
-          : 0,
-      paymentStatus: nextStatus
-    });
-
-    const optimistic: StudentRecord = {
-      ...student,
-      paymentStatus: billing.paymentStatus,
-      paidAmountIDR: billing.paidAmountIDR,
-      updatedAt: new Date().toISOString()
-    };
-
-    setStudents((prev) => {
-      const next = prev.map((s) => (s.id === student.id ? optimistic : s));
-      persistLocalBackup(next);
-      return next;
-    });
+    setBusyRecordId(student.id);
 
     try {
       const res = await fetch(`/api/students/${student.id}`, {
@@ -393,11 +557,21 @@ export function AdminDashboardClient({
         router.replace("/admin/login");
         return;
       }
+      const data = (await res.json()) as { student?: StudentRecord; error?: string };
+      if (!res.ok || !data.student) {
+        showToast(data.error ?? "Gagal mengubah status pembayaran.", "error");
+        return;
+      }
+
+      const updated = data.student;
+      setStudents((prev) => prev.map((s) => (s.id === updated.id ? updated : s)));
       showToast(
-        `${student.fullName} ditandai ${nextStatus === "PAID" ? "Lunas" : "Belum Bayar"}.`
+        `${updated.fullName} ditandai ${updated.paymentStatus === "PAID" ? "Lunas" : "Belum Bayar"}.`
       );
     } catch {
-      // Retain local optimistic update on ephemeral demo host
+      showToast("Gangguan jaringan saat memperbarui status pembayaran.", "error");
+    } finally {
+      setBusyRecordId(null);
     }
   };
 
@@ -407,55 +581,269 @@ export function AdminDashboardClient({
     );
     if (!confirmed) return;
 
-    setStudents((prev) => {
-      const next = prev.filter((s) => s.id !== student.id);
-      persistLocalBackup(next);
-      return next;
-    });
-
+    setBusyRecordId(student.id);
     try {
       const res = await fetch(`/api/students/${student.id}`, { method: "DELETE" });
       if (res.status === 401) {
         router.replace("/admin/login");
         return;
       }
+      const data = (await res.json()) as { deleted?: boolean; error?: string };
+      if (!res.ok || !data.deleted) {
+        showToast(data.error ?? "Gagal menghapus data siswa.", "error");
+        return;
+      }
+
+      const remainingStudents = students.filter((s) => s.id !== student.id);
+      setStudents(remainingStudents);
+      if (selectedStudentId === student.id) {
+        setSelectedStudentId(remainingStudents[0]?.id ?? null);
+      }
       showToast(`Data ${student.fullName} berhasil dihapus.`);
     } catch {
-      // Retain local deletion on ephemeral demo host
+      showToast("Gangguan jaringan saat menghapus data siswa.", "error");
+    } finally {
+      setBusyRecordId(null);
     }
   };
 
-  const handleResetDemo = () => {
-    window.localStorage.removeItem(STORAGE_KEY);
-    setStudents([...initialStudents]);
-    setSelectedStudentId(initialStudents[0]?.id ?? null);
-    showToast("Data contoh awal telah dimuat ulang.");
+  const handleRegistrationStatusChange = async (
+    reg: SerializedRegistration,
+    nextStatus: RegistrationStatus
+  ) => {
+    if (reg.status === nextStatus) return;
+    setBusyRecordId(reg.id);
+
+    try {
+      const res = await fetch(`/api/registrations/${reg.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus })
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = (await res.json()) as {
+        registration?: SerializedRegistration;
+        error?: string;
+      };
+      if (!res.ok || !data.registration) {
+        showToast(data.error ?? "Gagal memperbarui status pendaftaran.", "error");
+        return;
+      }
+
+      const updated = data.registration;
+      setRegistrations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      showToast(`Status ${updated.registrationNo} diperbarui ke ${getRegistrationBadge(updated.status).label}.`);
+    } catch {
+      showToast("Gangguan jaringan saat memperbarui pendaftaran.", "error");
+    } finally {
+      setBusyRecordId(null);
+    }
+  };
+
+  const handleEnrollRegistration = async (reg: SerializedRegistration) => {
+    const progName = programMap.get(reg.programSlug)?.name ?? reg.programSlug;
+    const confirmed = window.confirm(
+      `Terima pendaftar "${reg.fullName}" (${reg.registrationNo}) dan masukkan langsung sebagai siswa aktif pada ${progName}?`
+    );
+    if (!confirmed) return;
+
+    setBusyRecordId(reg.id);
+    try {
+      const res = await fetch(`/api/registrations/${reg.id}/enroll`, {
+        method: "POST"
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = (await res.json()) as {
+        student?: StudentRecord;
+        registration?: SerializedRegistration;
+        error?: string;
+      };
+
+      if (!res.ok || !data.student || !data.registration) {
+        showToast(data.error ?? "Gagal menerima pendaftar menjadi siswa.", "error");
+        return;
+      }
+
+      const createdStudent = data.student;
+      const updatedReg = data.registration;
+      setStudents((prev) => [createdStudent, ...prev]);
+      setRegistrations((prev) =>
+        prev.map((r) => (r.id === updatedReg.id ? updatedReg : r))
+      );
+      setSelectedStudentId(createdStudent.id);
+      showToast(
+        `${createdStudent.fullName} resmi masuk sebagai siswa (${createdStudent.studentCode}).`
+      );
+    } catch {
+      showToast("Gangguan jaringan saat memproses penerimaan siswa.", "error");
+    } finally {
+      setBusyRecordId(null);
+    }
+  };
+
+  const handleDeleteRegistration = async (reg: SerializedRegistration) => {
+    const confirmed = window.confirm(
+      `Hapus data pendaftaran "${reg.fullName}" (${reg.registrationNo})?`
+    );
+    if (!confirmed) return;
+
+    setBusyRecordId(reg.id);
+    try {
+      const res = await fetch(`/api/registrations/${reg.id}`, {
+        method: "DELETE"
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = (await res.json()) as { deleted?: boolean; error?: string };
+      if (!res.ok || !data.deleted) {
+        showToast(data.error ?? "Gagal menghapus data pendaftaran.", "error");
+        return;
+      }
+
+      setRegistrations((prev) => prev.filter((r) => r.id !== reg.id));
+      showToast(`Pendaftaran ${reg.registrationNo} telah dihapus.`);
+    } catch {
+      showToast("Gangguan jaringan saat menghapus pendaftaran.", "error");
+    } finally {
+      setBusyRecordId(null);
+    }
+  };
+
+  const handleExportCsv = () => {
+    const today = new Date().toISOString().slice(0, 10);
+    let filename: string;
+    let csv: string;
+
+    if (activeNav === "registrations") {
+      filename = `nasw-pendaftar-online-${today}.csv`;
+      csv = buildCsvContent(
+        [
+          "No Pendaftaran",
+          "Tanggal Daftar",
+          "Nama Lengkap",
+          "Email",
+          "WhatsApp",
+          "Usia",
+          "Orang Tua / Wali",
+          "Kelas Pilihan",
+          "Status",
+          "Catatan"
+        ],
+        filteredRegistrations.map((r) => [
+          r.registrationNo,
+          r.createdAt.slice(0, 10),
+          r.fullName,
+          r.email,
+          r.phone,
+          r.age ?? "",
+          r.guardianName ?? "",
+          programMap.get(r.programSlug)?.name ?? r.programSlug,
+          r.status,
+          r.message ?? ""
+        ])
+      );
+    } else {
+      filename = `nasw-data-siswa-${today}.csv`;
+      const exportList = activeNav === "dashboard" ? students : filteredStudents;
+      csv = buildCsvContent(
+        [
+          "Kode Siswa",
+          "Nama Lengkap",
+          "Kelas",
+          "Tanggal Masuk",
+          "Usia",
+          "Sekolah",
+          "Orang Tua / Wali",
+          "WhatsApp",
+          "Alamat",
+          "Biaya Dasar (IDR)",
+          "Beasiswa",
+          "Potongan Beasiswa (IDR)",
+          "Total Tagihan (IDR)",
+          "Sudah Dibayar (IDR)",
+          "Sisa Tagihan (IDR)",
+          "Status Payment",
+          "Catatan"
+        ],
+        exportList.map((s) => [
+          s.studentCode,
+          s.fullName,
+          programMap.get(s.classSlug)?.name ?? s.classSlug,
+          s.enrollmentDate,
+          s.age ?? "",
+          s.schoolName ?? "",
+          s.guardianName ?? "",
+          s.phone,
+          s.address ?? "",
+          s.baseFeeIDR,
+          s.hasScholarship ? `${s.scholarshipType ?? "Ya"} (${s.scholarshipPercent}%)` : "Tidak",
+          s.scholarshipDiscountIDR,
+          s.totalDueIDR,
+          s.paidAmountIDR,
+          Math.max(0, s.totalDueIDR - s.paidAmountIDR),
+          s.paymentStatus,
+          s.notes ?? ""
+        ])
+      );
+    }
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    showToast(`File ${filename} berhasil diunduh.`);
   };
 
   const pageTitleMap: Record<NavSection, string> = {
     dashboard: "Dashboard",
+    registrations: "Pendaftar Online Masuk",
     students: "Semua Siswa & Pembayaran",
     cards: "Kartu Identitas per Kelas",
     scholarship: "Penerima Beasiswa",
     unpaid: "Tagihan Belum Lunas"
   };
 
-  const mainMenuItems: readonly { id: NavSection; label: string; count?: number }[] = [
+  const unpaidAttentionCount = summary.unpaidCount + summary.partialCount;
+  const totalNotifications = registrationSummary.pendingCount + unpaidAttentionCount;
+
+  const mainMenuItems: readonly {
+    id: NavSection;
+    label: string;
+    count?: number;
+    highlight?: boolean;
+  }[] = [
     { id: "dashboard", label: "Dashboard" },
+    {
+      id: "registrations",
+      label: "Pendaftar Online",
+      count: registrationSummary.pendingCount > 0 ? registrationSummary.pendingCount : registrationSummary.total,
+      highlight: registrationSummary.pendingCount > 0
+    },
     { id: "students", label: "Semua Siswa", count: students.length },
     { id: "cards", label: "Kartu per Kelas", count: programs.length },
     { id: "scholarship", label: "Beasiswa", count: summary.scholarshipCount },
-    { id: "unpaid", label: "Belum Bayar", count: summary.unpaidCount + summary.partialCount }
+    { id: "unpaid", label: "Belum Bayar", count: unpaidAttentionCount }
   ];
-
-  const unpaidAttentionCount = summary.unpaidCount + summary.partialCount;
 
   const renderSidebarContent = () => (
     <div className="flex flex-col h-full justify-between py-6">
       <div className="space-y-8">
         {/* Main Menu */}
         <div>
-          <p className="px-6 text-[11px] font-semibold text-slate-400 tracking-wide mb-3">
+          <p className="px-6 text-[11px] font-semibold text-slate-600 tracking-wide mb-3">
             Main Menu
           </p>
           <nav aria-label="Menu Admin" className="space-y-1">
@@ -469,7 +857,7 @@ export function AdminDashboardClient({
                   className={`relative w-full flex items-center justify-between px-6 py-2.5 text-[13.5px] transition-colors text-left ${
                     isActive
                       ? "font-bold text-[#7F101D] bg-[#FDF2F3]"
-                      : "font-medium text-slate-500 hover:text-[#7F101D] hover:bg-[#FDF2F3]/60"
+                      : "font-medium text-slate-600 hover:text-[#7F101D] hover:bg-[#FDF2F3]/60"
                   }`}
                 >
                   {isActive && (
@@ -482,7 +870,11 @@ export function AdminDashboardClient({
                   {typeof item.count === "number" && (
                     <span
                       className={`text-[11px] tabular-nums ${
-                        isActive ? "font-bold text-[#7F101D]" : "text-slate-400"
+                        item.highlight
+                          ? "px-1.5 py-0.5 rounded-full bg-[#7F101D] text-white font-bold"
+                          : isActive
+                            ? "font-bold text-[#7F101D]"
+                            : "text-slate-600"
                       }`}
                     >
                       {item.count}
@@ -496,7 +888,7 @@ export function AdminDashboardClient({
 
         {/* Quick Links: Jump directly to each Class Card Roster */}
         <div>
-          <p className="px-6 text-[11px] font-semibold text-slate-400 tracking-wide mb-3">
+          <p className="px-6 text-[11px] font-semibold text-slate-600 tracking-wide mb-3">
             Kelas Sanggar
           </p>
           <div className="space-y-1">
@@ -511,7 +903,7 @@ export function AdminDashboardClient({
                   className={`relative w-full flex items-center justify-between px-6 py-2 text-[13px] transition-colors text-left ${
                     isSelected
                       ? "font-bold text-[#7F101D] bg-[#FDF2F3]"
-                      : "font-medium text-slate-500 hover:text-[#7F101D] hover:bg-[#FDF2F3]/60"
+                      : "font-medium text-slate-600 hover:text-[#7F101D] hover:bg-[#FDF2F3]/60"
                   }`}
                 >
                   <span className="flex items-center gap-2.5 truncate">
@@ -522,7 +914,7 @@ export function AdminDashboardClient({
                     />
                     <span className="truncate">{prog.shortLabel}</span>
                   </span>
-                  <span className="text-[11px] text-slate-400 tabular-nums">{count}</span>
+                  <span className="text-[11px] text-slate-600 tabular-nums">{count}</span>
                 </button>
               );
             })}
@@ -554,18 +946,22 @@ export function AdminDashboardClient({
   return (
     <div className="min-h-screen w-full flex flex-col bg-[#F7F8FA] text-slate-800">
       {/* Toast Notification */}
-      {toastMessage && (
+      {toast && (
         <div
-          role="status"
+          role={toast.variant === "error" ? "alert" : "status"}
           aria-live="polite"
-          className="fixed bottom-6 right-6 z-[950] rounded-xl bg-[#6E0B16] text-white px-5 py-3 text-sm font-semibold shadow-xl border border-white/10"
+          className={`fixed bottom-6 right-6 z-[950] rounded-xl px-5 py-3 text-sm font-semibold shadow-xl border border-white/10 print:hidden ${
+            toast.variant === "error"
+              ? "bg-red-700 text-white"
+              : "bg-[#6E0B16] text-white"
+          }`}
         >
-          {toastMessage}
+          {toast.message}
         </div>
       )}
 
-      {/* TOP BAR (Pure White Minimalist Header matching reference) */}
-      <header className="sticky top-0 z-40 h-16 w-full bg-white border-b border-slate-100 flex items-center justify-between px-4 lg:px-0">
+      {/* TOP BAR */}
+      <header className="sticky top-0 z-40 h-16 w-full bg-white border-b border-slate-100 flex items-center justify-between px-4 lg:px-0 print:hidden">
         {/* Left Brand Slot aligned with Sidebar Width */}
         <div className="flex items-center gap-3 lg:w-56 xl:w-60 lg:px-6 shrink-0">
           <button
@@ -592,15 +988,17 @@ export function AdminDashboardClient({
             />
             <span className="text-[15px] font-extrabold tracking-tight text-[#5E0A14]">
               Nirwana
-              <span className="font-semibold text-slate-400 ml-1 text-xs">Admin</span>
+              <span className="font-semibold text-slate-600 ml-1 text-xs">Admin</span>
             </span>
           </button>
         </div>
 
-        {/* Center-Left Search Box + Solid Maroon Magnifier Square Button */}
+        {/* Center-Left Search Box */}
         <div className="hidden md:flex flex-1 max-w-md lg:ml-6">
           <div className="flex w-full items-stretch rounded-lg overflow-hidden border border-slate-200/80 bg-[#F4F5F7] focus-within:border-[#7F101D]/45 focus-within:bg-white transition-colors">
             <input
+              id="admin-search-desktop"
+              name="q"
               type="search"
               value={searchQuery}
               onChange={(e) => {
@@ -609,9 +1007,9 @@ export function AdminDashboardClient({
                   setActiveNav("students");
                 }
               }}
-              placeholder="Cari nama siswa, kelas, sekolah, wali..."
-              aria-label="Cari informasi siswa"
-              className="flex-1 bg-transparent px-4 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none"
+              placeholder="Cari nama siswa, pendaftar, kelas, wali..."
+              aria-label="Cari informasi siswa atau pendaftar"
+              className="flex-1 bg-transparent px-4 py-2 text-xs sm:text-sm text-slate-800 placeholder:text-slate-600 focus:outline-none"
             />
             <button
               type="button"
@@ -629,28 +1027,37 @@ export function AdminDashboardClient({
         </div>
 
         {/* Right Controls: Notification Bell + Profile Dropdown */}
-        <div className="flex items-center gap-4 lg:pr-7 shrink-0">
+        <div className="flex items-center gap-3 lg:pr-7 shrink-0">
           <button
             type="button"
-            onClick={() => navigateSection("unpaid")}
-            title={`${unpaidAttentionCount} siswa belum lunas`}
-            aria-label={`Notifikasi ${unpaidAttentionCount} tagihan belum lunas`}
+            onClick={() =>
+              navigateSection(
+                registrationSummary.pendingCount > 0 ? "registrations" : "unpaid"
+              )
+            }
+            title={`${registrationSummary.pendingCount} pendaftar menunggu • ${unpaidAttentionCount} belum lunas`}
+            aria-label={`Notifikasi: ${registrationSummary.pendingCount} pendaftar baru dan ${unpaidAttentionCount} tagihan belum lunas`}
             className="relative w-9 h-9 rounded-full hover:bg-slate-100 flex items-center justify-center text-slate-600 transition-colors"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
-            {unpaidAttentionCount > 0 && (
-              <span className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#7F101D] text-white text-[10px] font-bold flex items-center justify-center">
-                {unpaidAttentionCount}
+            {totalNotifications > 0 && (
+              <span
+                aria-hidden="true"
+                className="absolute top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-[#7F101D] text-white text-[10px] font-bold flex items-center justify-center"
+              >
+                {totalNotifications}
               </span>
             )}
           </button>
 
-          <div className="relative">
+          <div ref={profileMenuRef} className="relative">
             <button
               type="button"
               onClick={() => setProfileMenuOpen((v) => !v)}
+              aria-expanded={profileMenuOpen}
+              aria-haspopup="menu"
               className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-slate-100 transition-colors"
             >
               <div className="w-9 h-9 rounded-full bg-[#7F101D] text-white text-xs font-bold flex items-center justify-center">
@@ -658,17 +1065,21 @@ export function AdminDashboardClient({
               </div>
               <div className="hidden sm:block text-left leading-tight">
                 <p className="text-xs font-bold text-[#2D1216] capitalize">{username}</p>
-                <p className="text-[11px] text-slate-400">Pengurus NASW</p>
+                <p className="text-[11px] text-slate-600">Pengurus NASW</p>
               </div>
-              <svg className="w-3.5 h-3.5 text-slate-400 hidden sm:block" viewBox="0 0 20 20" fill="currentColor">
+              <svg className="w-3.5 h-3.5 text-slate-600 hidden sm:block" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
               </svg>
             </button>
 
             {profileMenuOpen && (
-              <div className="absolute right-0 mt-2 w-52 rounded-xl bg-white border border-slate-100 shadow-xl py-1.5 z-50 text-xs">
+              <div
+                role="menu"
+                className="absolute right-0 mt-2 w-56 rounded-xl bg-white border border-slate-100 shadow-xl py-1.5 z-50 text-xs"
+              >
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => openCreateModal()}
                   className="w-full text-left px-4 py-2 font-semibold text-slate-700 hover:bg-slate-50"
                 >
@@ -676,6 +1087,29 @@ export function AdminDashboardClient({
                 </button>
                 <button
                   type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    void handleSyncFromServer();
+                  }}
+                  className="w-full text-left px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Sinkronkan Data Server
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    handleExportCsv();
+                  }}
+                  className="w-full text-left px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Ekspor CSV
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
                   onClick={() => {
                     setProfileMenuOpen(false);
                     window.print();
@@ -684,19 +1118,10 @@ export function AdminDashboardClient({
                 >
                   Cetak Ringkasan
                 </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setProfileMenuOpen(false);
-                    handleResetDemo();
-                  }}
-                  className="w-full text-left px-4 py-2 font-medium text-slate-500 hover:bg-slate-50"
-                >
-                  Muat Ulang Data Contoh
-                </button>
                 <div className="my-1 border-t border-slate-100" />
                 <button
                   type="button"
+                  role="menuitem"
                   onClick={() => void handleLogout()}
                   className="w-full text-left px-4 py-2 font-bold text-red-700 hover:bg-red-50"
                 >
@@ -711,7 +1136,7 @@ export function AdminDashboardClient({
       {/* Mobile Sidebar Overlay */}
       {mobileMenuOpen && (
         <div
-          className="fixed inset-0 z-50 lg:hidden bg-slate-950/40 backdrop-blur-sm flex"
+          className="fixed inset-0 z-50 lg:hidden bg-slate-950/40 backdrop-blur-sm flex print:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) setMobileMenuOpen(false);
           }}
@@ -722,7 +1147,7 @@ export function AdminDashboardClient({
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
-                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500"
+                className="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-600"
               >
                 ✕
               </button>
@@ -735,7 +1160,7 @@ export function AdminDashboardClient({
       {/* 3-COLUMN WORKSPACE SHELL */}
       <div className="flex-1 w-full flex items-stretch">
         {/* Column 1: Left White Sidebar */}
-        <aside className="hidden lg:block w-56 xl:w-60 shrink-0 bg-white border-r border-slate-100">
+        <aside className="hidden lg:block w-56 xl:w-60 shrink-0 bg-white border-r border-slate-100 print:hidden">
           <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
             {renderSidebarContent()}
           </div>
@@ -743,10 +1168,30 @@ export function AdminDashboardClient({
 
         {/* Column 2: Center Main Content Stage */}
         <main className="flex-1 min-w-0 px-4 sm:px-6 xl:px-8 py-6 space-y-6">
+          {/* Default Credentials Security Advisory */}
+          {usingDefaultSecurity && (
+            <div
+              role="note"
+              className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900 flex flex-wrap items-center justify-between gap-2 print:hidden"
+            >
+              <span>
+                <strong>Peringatan Keamanan:</strong> Kredensial atau secret sesi admin masih
+                menggunakan nilai bawaan. Sebelum tayang ke publik, atur{" "}
+                <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">ADMIN_PASSWORD</code>{" "}
+                (atau <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">ADMIN_PASSWORD_HASH</code>)
+                dan <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">ADMIN_SESSION_SECRET</code> di{" "}
+                <code className="font-mono bg-amber-100 px-1 py-0.5 rounded">.env.local</code> / Vercel.
+              </span>
+            </div>
+          )}
+
           {/* Mobile Search Input */}
-          <div className="md:hidden">
+          <div className="md:hidden print:hidden">
             <input
+              id="admin-search-mobile"
+              name="q_mobile"
               type="search"
+              aria-label="Cari nama siswa, pendaftar, atau kelas"
               value={searchQuery}
               onChange={(e) => {
                 setSearchQuery(e.target.value);
@@ -754,22 +1199,67 @@ export function AdminDashboardClient({
                   setActiveNav("students");
                 }
               }}
-              placeholder="Cari nama siswa, kelas, sekolah..."
+              placeholder="Cari nama siswa, pendaftar, kelas..."
               className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-[#7F101D]"
             />
           </div>
 
-          {/* Section Title Row + Print & Input CTA */}
+          {/* Section Title Row + Sync, Export CSV, Print & Input CTA */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h1 className="text-xl sm:text-2xl font-bold text-[#2D1216] tracking-tight">
               {pageTitleMap[activeNav]}
             </h1>
 
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2 print:hidden">
+              <span
+                title={
+                  storageMode === "json-file"
+                    ? "Penyimpanan lokal (development)"
+                    : "Tersimpan otomatis ke Cloud & sinkron live tiap 15 detik"
+                }
+                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
+                  storageMode === "json-file"
+                    ? "bg-amber-50 text-amber-800 border-amber-200"
+                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                }`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`w-1.5 h-1.5 rounded-full ${
+                    storageMode === "json-file" ? "bg-amber-500" : "bg-emerald-500 animate-pulse"
+                  }`}
+                />
+                <span>
+                  {storageMode === "postgresql"
+                    ? "Cloud Live (PostgreSQL)"
+                    : storageMode === "vercel-blob"
+                      ? "Cloud Live (Vercel Blob)"
+                      : "Mode Lokal"}
+                  {lastSyncedAt ? ` • ${lastSyncedAt}` : ""}
+                </span>
+              </span>
+
+              <button
+                type="button"
+                onClick={() => void handleSyncFromServer()}
+                disabled={syncing}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#7F101D] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors disabled:opacity-50"
+              >
+                <span>{syncing ? "Menyinkronkan..." : "Sinkronkan"}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={handleExportCsv}
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#7F101D] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors"
+              >
+                <span>Export CSV</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-[#7F101D] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#7F101D] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors"
               >
                 <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
@@ -788,12 +1278,12 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          {/* VIEW 1: DASHBOARD OVERVIEW (Clean Minimalist Layout — Maroon Edition) */}
+          {/* VIEW 1: DASHBOARD OVERVIEW */}
           {activeNav === "dashboard" && (
             <div className="space-y-6">
-              {/* Welcome Maroon Hero Banner with Half-Popout Cardless Logo */}
+              {/* Welcome Maroon Hero Banner */}
               {showWelcomeBanner && (
-                <div className="pt-16 sm:pt-24 lg:pt-28">
+                <div className="pt-16 sm:pt-24 lg:pt-28 print:hidden">
                   <div
                     className="relative rounded-2xl text-white px-6 sm:px-8 py-6 sm:py-8 overflow-visible shadow-[0_16px_38px_rgba(110,11,22,0.28)]"
                     style={{
@@ -801,7 +1291,6 @@ export function AdminDashboardClient({
                         "linear-gradient(125deg, #4D0610 0%, #7F101D 56%, #9E1A2A 100%)"
                     }}
                   >
-                    {/* Subtle Inner Ambient Sheen (clipped cleanly to card radius) */}
                     <div
                       aria-hidden="true"
                       className="absolute inset-0 rounded-2xl overflow-hidden pointer-events-none"
@@ -824,7 +1313,6 @@ export function AdminDashboardClient({
                       ✕
                     </button>
 
-                    {/* Mobile Pop-out Logo (half protruding above card top) */}
                     <div className="sm:hidden flex justify-center -mt-20 mb-3 relative z-10 pointer-events-none select-none">
                       <img
                         src={SITE_CONFIG.logoPath}
@@ -841,9 +1329,9 @@ export function AdminDashboardClient({
                           Selamat Datang di Portal Admin Nirwana
                         </h2>
                         <p className="text-xs sm:text-sm text-rose-100/90 leading-relaxed">
-                          Pantau seluruh data siswa, tanggal masuk, status payment, penerima
-                          beasiswa, dan kartu identitas per kelas secara terpisah dari website
-                          publik.
+                          Kelola pendaftar online dari website publik, konversi langsung menjadi
+                          siswa aktif, pantau status pembayaran, penerima beasiswa, dan kartu
+                          identitas per kelas dalam satu panel terintegrasi.
                         </p>
                         <div className="pt-2 flex flex-wrap items-center gap-2.5">
                           <button
@@ -855,16 +1343,15 @@ export function AdminDashboardClient({
                           </button>
                           <button
                             type="button"
-                            onClick={() => navigateSection("cards")}
+                            onClick={() => navigateSection("registrations")}
                             className="rounded-lg border border-white/30 hover:bg-white/15 text-white text-xs font-semibold px-4 py-2.5 transition-colors"
                           >
-                            Lihat Kartu per Kelas
+                            Pendaftar Online ({registrationSummary.pendingCount} baru)
                           </button>
                         </div>
                       </div>
                     </div>
 
-                    {/* Desktop Enlarged Cardless Logo — Half Protruding Outside Top Edge */}
                     <img
                       src={SITE_CONFIG.logoPath}
                       alt="Emblem Nirwana Art Studio"
@@ -876,37 +1363,102 @@ export function AdminDashboardClient({
                 </div>
               )}
 
-              {/* Mobile Compact Summary Strip (Right Rail visible on xl+) */}
+              {/* Compact Summary Strip (visible on < xl) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 xl:hidden">
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-                  <p className="text-[11px] text-slate-400 font-semibold">Terbayar</p>
+                  <p className="text-[11px] text-slate-600 font-semibold">Terbayar</p>
                   <p className="text-sm font-extrabold text-[#2D1216] mt-0.5 tabular-nums">
                     {formatIDR(summary.totalCollectedIDR)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-                  <p className="text-[11px] text-slate-400 font-semibold">Sisa Tagihan</p>
+                  <p className="text-[11px] text-slate-600 font-semibold">Sisa Tagihan</p>
                   <p className="text-sm font-extrabold text-[#7F101D] mt-0.5 tabular-nums">
                     {formatIDR(summary.totalOutstandingIDR)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-                  <p className="text-[11px] text-slate-400 font-semibold">Beasiswa</p>
-                  <p className="text-sm font-extrabold text-[#2D1216] mt-0.5 tabular-nums">
-                    {summary.scholarshipCount} Siswa
+                  <p className="text-[11px] text-slate-600 font-semibold">Pendaftar Baru</p>
+                  <p className="text-sm font-extrabold text-amber-700 mt-0.5 tabular-nums">
+                    {registrationSummary.pendingCount} Menunggu
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-                  <p className="text-[11px] text-slate-400 font-semibold">Total Siswa</p>
+                  <p className="text-[11px] text-slate-600 font-semibold">Total Siswa</p>
                   <p className="text-sm font-extrabold text-[#2D1216] mt-0.5 tabular-nums">
                     {summary.totalStudents} Siswa
                   </p>
                 </div>
               </div>
 
-              {/* Row 2: Selected Student Profile Card + Scholarship Recipients Stacked Cards */}
+              {/* Incoming Registrations Alert Card (when registrations exist) */}
+              {registrations.length > 0 && (
+                <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-5 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-[#2D1216]">
+                        Pendaftaran Online Terbaru
+                      </h2>
+                      <p className="text-xs text-slate-600">
+                        {registrationSummary.pendingCount} menunggu konfirmasi dari total{" "}
+                        {registrationSummary.total} pendaftar website publik
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigateSection("registrations")}
+                      className="text-xs font-bold text-[#7F101D] hover:underline"
+                    >
+                      Kelola Semua →
+                    </button>
+                  </div>
+
+                  <div className="divide-y divide-slate-100">
+                    {registrations.slice(0, 3).map((reg) => {
+                      const badge = getRegistrationBadge(reg.status);
+                      const progName = programMap.get(reg.programSlug)?.shortLabel ?? reg.programSlug;
+                      return (
+                        <div
+                          key={reg.id}
+                          className="py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="font-bold text-[#2D1216]">
+                              {reg.fullName}{" "}
+                              <span className="font-normal text-slate-600">
+                                ({reg.registrationNo})
+                              </span>
+                            </p>
+                            <p className="text-slate-600 mt-0.5">
+                              {progName} • {reg.phone} • {formatDateId(reg.createdAt)}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <span
+                              className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.className}`}
+                            >
+                              {badge.label}
+                            </span>
+                            {reg.status !== "ACCEPTED" && (
+                              <button
+                                type="button"
+                                disabled={busyRecordId === reg.id}
+                                onClick={() => void handleEnrollRegistration(reg)}
+                                className="px-2.5 py-1 rounded-lg bg-[#7F101D] hover:bg-[#5E0A14] text-white text-[11px] font-bold transition-colors disabled:opacity-50"
+                              >
+                                Terima → Siswa
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Row 2: Selected Student Profile Card + Scholarship Recipients */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Left: Profil Siswa Terpilih (mirrors "User Profile" card) */}
                 <div className="lg:col-span-7 space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-[#2D1216]">Identitas Siswa Terpilih</h2>
@@ -914,7 +1466,7 @@ export function AdminDashboardClient({
                       <button
                         type="button"
                         onClick={() => openEditModal(featuredStudent)}
-                        className="text-xs font-semibold text-slate-500 hover:text-[#7F101D]"
+                        className="text-xs font-semibold text-slate-600 hover:text-[#7F101D] print:hidden"
                       >
                         Edit Data
                       </button>
@@ -934,26 +1486,26 @@ export function AdminDashboardClient({
 
                         <dl className="flex-1 grid grid-cols-2 gap-x-4 gap-y-2.5 text-xs">
                           <div>
-                            <dt className="text-slate-400 font-medium">Nama Siswa</dt>
+                            <dt className="text-slate-600 font-medium">Nama Siswa</dt>
                             <dd className="font-bold text-[#2D1216] mt-0.5">
                               {featuredStudent.fullName}
                             </dd>
                           </div>
                           <div>
-                            <dt className="text-slate-400 font-medium">Tanggal Masuk</dt>
+                            <dt className="text-slate-600 font-medium">Tanggal Masuk</dt>
                             <dd className="font-semibold text-slate-700 mt-0.5">
                               {formatDateId(featuredStudent.enrollmentDate)}
                             </dd>
                           </div>
                           <div>
-                            <dt className="text-slate-400 font-medium">Kelas</dt>
+                            <dt className="text-slate-600 font-medium">Kelas</dt>
                             <dd className="font-semibold text-[#7F101D] mt-0.5">
                               {programMap.get(featuredStudent.classSlug)?.name ??
                                 featuredStudent.classSlug}
                             </dd>
                           </div>
                           <div>
-                            <dt className="text-slate-400 font-medium">Status Payment</dt>
+                            <dt className="text-slate-600 font-medium">Status Payment</dt>
                             <dd className="mt-0.5">
                               <span
                                 className={`inline-flex px-2 py-0.5 rounded-full text-[11px] font-bold border ${
@@ -969,7 +1521,7 @@ export function AdminDashboardClient({
 
                       <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
                         <div>
-                          <span className="text-slate-400 font-medium">Sekolah / Wali: </span>
+                          <span className="text-slate-600 font-medium">Sekolah / Wali: </span>
                           <span className="text-slate-700 font-semibold">
                             {featuredStudent.schoolName ?? "-"}
                             {featuredStudent.guardianName
@@ -978,7 +1530,7 @@ export function AdminDashboardClient({
                           </span>
                         </div>
                         <div className="sm:text-right">
-                          <span className="text-slate-400 font-medium">Total Harus Dibayar: </span>
+                          <span className="text-slate-600 font-medium">Total Harus Dibayar: </span>
                           <span className="text-sm font-extrabold text-[#2D1216] tabular-nums">
                             {formatIDR(featuredStudent.totalDueIDR)}
                           </span>
@@ -986,20 +1538,20 @@ export function AdminDashboardClient({
                       </div>
                     </div>
                   ) : (
-                    <div className="rounded-2xl bg-white border border-slate-100 p-6 text-sm text-slate-500">
+                    <div className="rounded-2xl bg-white border border-slate-100 p-6 text-sm text-slate-600">
                       Belum ada data siswa. Klik &ldquo;+ Input Siswa&rdquo; untuk memulai.
                     </div>
                   )}
                 </div>
 
-                {/* Right: Penerima Beasiswa (mirrors "Beneficiaries" stacked cards) */}
+                {/* Right: Penerima Beasiswa */}
                 <div className="lg:col-span-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-[#2D1216]">Penerima Beasiswa</h2>
                     <button
                       type="button"
                       onClick={() => navigateSection("scholarship")}
-                      className="text-xs font-semibold text-slate-400 hover:text-[#7F101D]"
+                      className="text-xs font-semibold text-slate-600 hover:text-[#7F101D] print:hidden"
                     >
                       Lihat Semua
                     </button>
@@ -1007,7 +1559,7 @@ export function AdminDashboardClient({
 
                   <div className="space-y-3">
                     {scholarshipStudents.length === 0 ? (
-                      <div className="rounded-2xl bg-white border border-slate-100 p-5 text-xs text-slate-500">
+                      <div className="rounded-2xl bg-white border border-slate-100 p-5 text-xs text-slate-600">
                         Belum ada siswa penerima beasiswa tercatat.
                       </div>
                     ) : (
@@ -1022,13 +1574,13 @@ export function AdminDashboardClient({
                             {getInitials(s.fullName)}
                           </div>
                           <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                            <span className="text-slate-400">Nama</span>
+                            <span className="text-slate-600">Nama</span>
                             <span className="font-bold text-[#2D1216] truncate">{s.fullName}</span>
-                            <span className="text-slate-400">Kelas</span>
+                            <span className="text-slate-600">Kelas</span>
                             <span className="font-medium text-slate-700 truncate">
                               {programMap.get(s.classSlug)?.shortLabel ?? s.classSlug}
                             </span>
-                            <span className="text-slate-400">Potongan</span>
+                            <span className="text-slate-600">Potongan</span>
                             <span className="font-bold text-emerald-700">
                               {s.scholarshipPercent}% ({formatIDR(s.scholarshipDiscountIDR)})
                             </span>
@@ -1040,16 +1592,15 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Row 3: Payment History Table + Class Directory Table (mirrors bottom 2 cards) */}
+              {/* Row 3: Payment History Table + Class Directory Table */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                {/* Left: Riwayat Pembayaran Siswa */}
                 <div className="lg:col-span-7 space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-[#2D1216]">Pembayaran Siswa Terbaru</h2>
                     <button
                       type="button"
                       onClick={() => navigateSection("students")}
-                      className="text-xs font-semibold text-slate-400 hover:text-[#7F101D]"
+                      className="text-xs font-semibold text-slate-600 hover:text-[#7F101D] print:hidden"
                     >
                       Lihat Semua
                     </button>
@@ -1058,7 +1609,7 @@ export function AdminDashboardClient({
                   <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="text-slate-400 border-b border-slate-100">
+                        <tr className="text-slate-600 border-b border-slate-100">
                           <th className="py-3.5 pl-5 pr-2 font-semibold">#</th>
                           <th className="py-3.5 px-2 font-semibold">Tgl Masuk</th>
                           <th className="py-3.5 px-2 font-semibold">Nama Siswa</th>
@@ -1079,10 +1630,10 @@ export function AdminDashboardClient({
                                   : "hover:bg-slate-50/60"
                               }`}
                             >
-                              <td className="py-3 pl-5 pr-2 text-slate-400 tabular-nums">
+                              <td className="py-3 pl-5 pr-2 text-slate-600 tabular-nums">
                                 {idx + 1}
                               </td>
-                              <td className="py-3 px-2 text-slate-500 whitespace-nowrap">
+                              <td className="py-3 px-2 text-slate-600 whitespace-nowrap">
                                 {formatDateId(s.enrollmentDate)}
                               </td>
                               <td className="py-3 px-2 font-semibold text-[#2D1216]">
@@ -1106,14 +1657,13 @@ export function AdminDashboardClient({
                   </div>
                 </div>
 
-                {/* Right: Ringkasan Kartu per Kelas */}
                 <div className="lg:col-span-5 space-y-3">
                   <div className="flex items-center justify-between">
                     <h2 className="text-sm font-bold text-[#2D1216]">Kartu Siswa per Kelas</h2>
                     <button
                       type="button"
                       onClick={() => navigateSection("cards")}
-                      className="text-xs font-semibold text-slate-400 hover:text-[#7F101D]"
+                      className="text-xs font-semibold text-slate-600 hover:text-[#7F101D] print:hidden"
                     >
                       Buka Semua
                     </button>
@@ -1122,7 +1672,7 @@ export function AdminDashboardClient({
                   <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
                     <table className="w-full text-left border-collapse text-xs">
                       <thead>
-                        <tr className="text-slate-400 border-b border-slate-100">
+                        <tr className="text-slate-600 border-b border-slate-100">
                           <th className="py-3.5 pl-5 pr-2 font-semibold">#</th>
                           <th className="py-3.5 px-2 font-semibold">Kelas</th>
                           <th className="py-3.5 px-2 font-semibold">Siswa</th>
@@ -1138,13 +1688,13 @@ export function AdminDashboardClient({
                               onClick={() => jumpToClassCards(prog.slug)}
                               className="cursor-pointer hover:bg-slate-50/70 transition-colors"
                             >
-                              <td className="py-3 pl-5 pr-2 text-slate-400 tabular-nums">
+                              <td className="py-3 pl-5 pr-2 text-slate-600 tabular-nums">
                                 {idx + 1}
                               </td>
                               <td className="py-3 px-2 font-semibold text-[#2D1216]">
                                 {prog.shortLabel}
                               </td>
-                              <td className="py-3 px-2 text-slate-500 tabular-nums">
+                              <td className="py-3 px-2 text-slate-600 tabular-nums">
                                 {count} siswa
                               </td>
                               <td className="py-3 pl-2 pr-5 text-right font-semibold text-[#7F101D]">
@@ -1161,14 +1711,204 @@ export function AdminDashboardClient({
             </div>
           )}
 
-          {/* VIEW 2: FULL STUDENT PAYMENT / SCHOLARSHIP / UNPAID TABLE */}
+          {/* VIEW 2: PENDAFTAR ONLINE MASUK (Integrated with /registration) */}
+          {activeNav === "registrations" && (
+            <div className="space-y-4">
+              {/* Status Summary Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100">
+                  <p className="text-[11px] text-slate-600 font-semibold">Menunggu</p>
+                  <p className="text-lg font-extrabold text-amber-700 mt-0.5 tabular-nums">
+                    {registrationSummary.pendingCount}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100">
+                  <p className="text-[11px] text-slate-600 font-semibold">Sudah Dihubungi</p>
+                  <p className="text-lg font-extrabold text-sky-700 mt-0.5 tabular-nums">
+                    {registrationSummary.contactedCount}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100">
+                  <p className="text-[11px] text-slate-600 font-semibold">Diterima (Siswa)</p>
+                  <p className="text-lg font-extrabold text-emerald-700 mt-0.5 tabular-nums">
+                    {registrationSummary.acceptedCount}
+                  </p>
+                </div>
+                <div className="rounded-xl bg-white p-3.5 border border-slate-100">
+                  <p className="text-[11px] text-slate-600 font-semibold">Ditolak</p>
+                  <p className="text-lg font-extrabold text-slate-600 mt-0.5 tabular-nums">
+                    {registrationSummary.rejectedCount}
+                  </p>
+                </div>
+              </div>
+
+              {/* Filter Bar */}
+              <div className="flex flex-wrap items-center gap-2.5 print:hidden">
+                <select
+                  aria-label="Filter status pendaftaran"
+                  value={registrationFilter}
+                  onChange={(e) => setRegistrationFilter(e.target.value as RegistrationFilter)}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#7F101D]"
+                >
+                  <option value="ALL">Semua Status ({registrations.length})</option>
+                  <option value="PENDING">Menunggu ({registrationSummary.pendingCount})</option>
+                  <option value="CONTACTED">Dihubungi ({registrationSummary.contactedCount})</option>
+                  <option value="ACCEPTED">Diterima ({registrationSummary.acceptedCount})</option>
+                  <option value="REJECTED">Ditolak ({registrationSummary.rejectedCount})</option>
+                </select>
+
+                <select
+                  aria-label="Filter kelas pendaftar"
+                  value={classFilter}
+                  onChange={(e) => setClassFilter(e.target.value)}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#7F101D]"
+                >
+                  <option value="ALL">Semua Kelas</option>
+                  {programs.map((prog) => (
+                    <option key={prog.slug} value={prog.slug}>
+                      {prog.name}
+                    </option>
+                  ))}
+                </select>
+
+                <span className="ml-auto text-xs text-slate-600">
+                  Menampilkan {filteredRegistrations.length} pendaftar
+                </span>
+              </div>
+
+              {/* Registrations Table */}
+              <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[880px]">
+                  <thead>
+                    <tr className="text-slate-600 border-b border-slate-100 text-xs">
+                      <th className="py-3.5 pl-5 pr-3 font-semibold">Pendaftar &amp; Nomor</th>
+                      <th className="py-3.5 px-3 font-semibold">Kelas Pilihan</th>
+                      <th className="py-3.5 px-3 font-semibold">Kontak &amp; Wali</th>
+                      <th className="py-3.5 px-3 font-semibold">Status</th>
+                      <th className="py-3.5 pl-3 pr-5 font-semibold text-right print:hidden">Aksi</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {filteredRegistrations.length === 0 ? (
+                      <tr>
+                        <td colSpan={5} className="py-12 px-6 text-center text-sm text-slate-600">
+                          Belum ada data pendaftaran online yang cocok dengan filter ini.
+                        </td>
+                      </tr>
+                    ) : (
+                      filteredRegistrations.map((reg) => {
+                        const prog = programMap.get(reg.programSlug);
+                        const isBusy = busyRecordId === reg.id;
+                        const waGreeting = `Halo ${reg.fullName}, terima kasih telah mendaftar di Nirwana Art Studio Wonosobo (${reg.registrationNo}) untuk ${prog?.name ?? reg.programSlug}.`;
+
+                        return (
+                          <tr key={reg.id} className="hover:bg-slate-50/70 transition-colors">
+                            <td className="py-3.5 pl-5 pr-3 align-top">
+                              <p className="font-bold text-[#2D1216]">{reg.fullName}</p>
+                              <p className="text-[11px] text-slate-600 mt-0.5">
+                                {reg.registrationNo} • {formatDateId(reg.createdAt)}
+                                {reg.age !== null ? ` • Usia ${reg.age} th` : ""}
+                              </p>
+                              {reg.message && (
+                                <p className="text-[11px] text-slate-600 mt-1 max-w-xs line-clamp-2">
+                                  &ldquo;{reg.message}&rdquo;
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-3 align-top whitespace-nowrap text-xs">
+                              <span className="font-semibold text-[#7F101D]">
+                                {prog?.name ?? reg.programSlug}
+                              </span>
+                            </td>
+
+                            <td className="py-3.5 px-3 align-top text-xs space-y-0.5">
+                              <p>
+                                <a
+                                  href={toWaHref(reg.phone, waGreeting)}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="font-semibold text-emerald-700 hover:underline"
+                                >
+                                  {reg.phone} ↗
+                                </a>
+                              </p>
+                              <p className="text-[11px] text-slate-600">{reg.email}</p>
+                              {reg.guardianName && (
+                                <p className="text-[11px] text-slate-600">
+                                  Wali: {reg.guardianName}
+                                </p>
+                              )}
+                            </td>
+
+                            <td className="py-3.5 px-3 align-top whitespace-nowrap">
+                              <select
+                                aria-label={`Ubah status ${reg.fullName}`}
+                                value={reg.status}
+                                disabled={isBusy}
+                                onChange={(e) =>
+                                  void handleRegistrationStatusChange(
+                                    reg,
+                                    e.target.value as RegistrationStatus
+                                  )
+                                }
+                                className={`rounded-full px-2.5 py-1 text-[11px] font-bold border focus:outline-none ${
+                                  getRegistrationBadge(reg.status).className
+                                }`}
+                              >
+                                <option value="PENDING">Menunggu</option>
+                                <option value="CONTACTED">Dihubungi</option>
+                                <option value="ACCEPTED">Diterima</option>
+                                <option value="REJECTED">Ditolak</option>
+                              </select>
+                            </td>
+
+                            <td className="py-3.5 pl-3 pr-5 align-top text-right whitespace-nowrap print:hidden">
+                              <div className="inline-flex items-center gap-1.5">
+                                {reg.status !== "ACCEPTED" ? (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => void handleEnrollRegistration(reg)}
+                                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14] disabled:opacity-50 transition-colors"
+                                  >
+                                    Terima → Siswa
+                                  </button>
+                                ) : (
+                                  <span className="px-2 py-1 text-[11px] font-semibold text-emerald-700">
+                                    ✓ Masuk Siswa
+                                  </span>
+                                )}
+                                <button
+                                  type="button"
+                                  disabled={isBusy}
+                                  onClick={() => void handleDeleteRegistration(reg)}
+                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50 disabled:opacity-50"
+                                >
+                                  Hapus
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })
+                    )}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
+          {/* VIEW 3: FULL STUDENT PAYMENT / SCHOLARSHIP / UNPAID TABLE */}
           {(activeNav === "students" ||
             activeNav === "scholarship" ||
             activeNav === "unpaid") && (
             <div className="space-y-4">
               {/* Filter Bar */}
-              <div className="flex flex-wrap items-center gap-2.5">
+              <div className="flex flex-wrap items-center gap-2.5 print:hidden">
                 <select
+                  id="admin-filter-class"
+                  name="classFilter"
                   aria-label="Filter kelas"
                   value={classFilter}
                   onChange={(e) => setClassFilter(e.target.value)}
@@ -1185,6 +1925,8 @@ export function AdminDashboardClient({
                 {activeNav === "students" && (
                   <>
                     <select
+                      id="admin-filter-payment"
+                      name="paymentFilter"
                       aria-label="Filter status pembayaran"
                       value={paymentFilter}
                       onChange={(e) => setPaymentFilter(e.target.value as PaymentFilter)}
@@ -1197,6 +1939,8 @@ export function AdminDashboardClient({
                     </select>
 
                     <select
+                      id="admin-filter-scholarship"
+                      name="scholarshipFilter"
                       aria-label="Filter beasiswa"
                       value={scholarshipFilter}
                       onChange={(e) => setScholarshipFilter(e.target.value as ScholarshipFilter)}
@@ -1209,28 +1953,41 @@ export function AdminDashboardClient({
                   </>
                 )}
 
-                <span className="ml-auto text-xs text-slate-400">
+                <select
+                  id="admin-sort-students"
+                  name="studentSort"
+                  aria-label="Urutkan daftar siswa"
+                  value={studentSort}
+                  onChange={(e) => setStudentSort(e.target.value as StudentSort)}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#7F101D]"
+                >
+                  <option value="date_desc">Urut: Tgl Masuk Terbaru</option>
+                  <option value="date_asc">Urut: Tgl Masuk Terlama</option>
+                  <option value="name_asc">Urut: Nama A–Z</option>
+                  <option value="due_desc">Urut: Sisa Tagihan Terbesar</option>
+                </select>
+
+                <span className="ml-auto text-xs text-slate-600">
                   Menampilkan {filteredStudents.length} siswa
                 </span>
               </div>
 
-              {/* Clean White Minimalist Full Table */}
               <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
                 <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[820px]">
                   <thead>
-                    <tr className="text-slate-400 border-b border-slate-100 text-xs">
+                    <tr className="text-slate-600 border-b border-slate-100 text-xs">
                       <th className="py-3.5 pl-5 pr-3 font-semibold">Nama Siswa &amp; Kelas</th>
                       <th className="py-3.5 px-3 font-semibold">Tanggal Masuk</th>
                       <th className="py-3.5 px-3 font-semibold">Status Payment</th>
                       <th className="py-3.5 px-3 font-semibold">Beasiswa</th>
                       <th className="py-3.5 px-3 font-semibold text-right">Harus Dibayar</th>
-                      <th className="py-3.5 pl-3 pr-5 font-semibold text-right">Aksi</th>
+                      <th className="py-3.5 pl-3 pr-5 font-semibold text-right print:hidden">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     {filteredStudents.length === 0 ? (
                       <tr>
-                        <td colSpan={6} className="py-12 px-6 text-center text-sm text-slate-400">
+                        <td colSpan={6} className="py-12 px-6 text-center text-sm text-slate-600">
                           Tidak ada data siswa yang cocok dengan filter ini.
                         </td>
                       </tr>
@@ -1239,6 +1996,7 @@ export function AdminDashboardClient({
                         const prog = programMap.get(student.classSlug);
                         const payBadge = getPaymentBadge(student.paymentStatus);
                         const remaining = Math.max(0, student.totalDueIDR - student.paidAmountIDR);
+                        const isBusy = busyRecordId === student.id;
 
                         return (
                           <tr key={student.id} className="hover:bg-slate-50/70 transition-colors">
@@ -1255,7 +2013,7 @@ export function AdminDashboardClient({
                                   <p className="font-bold text-[#2D1216] leading-snug">
                                     {student.fullName}
                                   </p>
-                                  <p className="text-[11px] text-slate-400 mt-0.5">
+                                  <p className="text-[11px] text-slate-600 mt-0.5">
                                     {student.studentCode} •{" "}
                                     <span className="font-semibold text-slate-600">
                                       {prog?.name ?? student.classSlug}
@@ -1270,7 +2028,7 @@ export function AdminDashboardClient({
                                 {formatDateId(student.enrollmentDate)}
                               </p>
                               {student.age !== null && (
-                                <p className="text-[11px] text-slate-400 mt-0.5">
+                                <p className="text-[11px] text-slate-600 mt-0.5">
                                   Usia {student.age} th
                                 </p>
                               )}
@@ -1295,21 +2053,21 @@ export function AdminDashboardClient({
                                   <span className="font-bold text-emerald-700">
                                     Ya ({student.scholarshipPercent}%)
                                   </span>
-                                  <p className="text-[11px] text-slate-500 mt-0.5">
+                                  <p className="text-[11px] text-slate-600 mt-0.5">
                                     {student.scholarshipType}
                                   </p>
-                                  <p className="text-[11px] text-slate-400">
+                                  <p className="text-[11px] text-slate-600">
                                     Potongan {formatIDR(student.scholarshipDiscountIDR)}
                                   </p>
                                 </div>
                               ) : (
-                                <span className="text-slate-400">Tidak</span>
+                                <span className="text-slate-600">Tidak</span>
                               )}
                             </td>
 
                             <td className="py-3.5 px-3 align-top text-right whitespace-nowrap">
                               {student.scholarshipDiscountIDR > 0 && (
-                                <p className="text-[11px] text-slate-400 line-through tabular-nums">
+                                <p className="text-[11px] text-slate-600 line-through tabular-nums">
                                   {formatIDR(student.baseFeeIDR)}
                                 </p>
                               )}
@@ -1323,12 +2081,13 @@ export function AdminDashboardClient({
                               )}
                             </td>
 
-                            <td className="py-3.5 pl-3 pr-5 align-top text-right whitespace-nowrap">
+                            <td className="py-3.5 pl-3 pr-5 align-top text-right whitespace-nowrap print:hidden">
                               <div className="inline-flex items-center gap-1.5">
                                 <button
                                   type="button"
+                                  disabled={isBusy || student.totalDueIDR === 0}
                                   onClick={() => void handleTogglePayment(student)}
-                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors ${
+                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-40 ${
                                     student.paymentStatus === "PAID"
                                       ? "border-slate-200 text-slate-600 hover:bg-slate-100"
                                       : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
@@ -1338,15 +2097,17 @@ export function AdminDashboardClient({
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={isBusy}
                                   onClick={() => openEditModal(student)}
-                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D] hover:border-rose-200"
+                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D] hover:border-rose-200 disabled:opacity-40"
                                 >
                                   Edit
                                 </button>
                                 <button
                                   type="button"
+                                  disabled={isBusy}
                                   onClick={() => void handleDeleteStudent(student)}
-                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50"
+                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50 disabled:opacity-40"
                                 >
                                   Hapus
                                 </button>
@@ -1362,11 +2123,10 @@ export function AdminDashboardClient({
             </div>
           )}
 
-          {/* VIEW 3: KARTU IDENTITAS SISWA PER KELAS */}
+          {/* VIEW 4: KARTU IDENTITAS SISWA PER KELAS */}
           {activeNav === "cards" && (
             <div className="space-y-8">
-              {/* Class Filter Pill Bar */}
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 print:hidden">
                 <button
                   type="button"
                   onClick={() => setClassFilter("ALL")}
@@ -1398,7 +2158,6 @@ export function AdminDashboardClient({
                 })}
               </div>
 
-              {/* Class Groups */}
               {studentsByClass
                 .filter((g) => classFilter === "ALL" || g.program.slug === classFilter)
                 .map(({ program, members, paidCount, scholarshipCount }) => (
@@ -1414,11 +2173,11 @@ export function AdminDashboardClient({
                           <h2 className="text-base sm:text-lg font-extrabold text-[#2D1216]">
                             {program.name}
                           </h2>
-                          <span className="text-xs text-slate-400 font-medium">
+                          <span className="text-xs text-slate-600 font-medium">
                             ({program.level})
                           </span>
                         </div>
-                        <p className="text-xs text-slate-500 mt-1">
+                        <p className="text-xs text-slate-600 mt-1">
                           {members.length} siswa • {paidCount} lunas • {scholarshipCount} beasiswa
                         </p>
                       </div>
@@ -1426,14 +2185,14 @@ export function AdminDashboardClient({
                       <button
                         type="button"
                         onClick={() => openCreateModal(program.slug)}
-                        className="rounded-lg border border-slate-200 bg-white hover:border-[#7F101D] text-[#7F101D] text-xs font-bold px-3.5 py-1.5 transition-colors"
+                        className="rounded-lg border border-slate-200 bg-white hover:border-[#7F101D] text-[#7F101D] text-xs font-bold px-3.5 py-1.5 transition-colors print:hidden"
                       >
                         + Tambah ke {program.shortLabel}
                       </button>
                     </div>
 
                     {members.length === 0 ? (
-                      <div className="rounded-2xl bg-white border border-dashed border-slate-200 py-8 text-center text-xs text-slate-400">
+                      <div className="rounded-2xl bg-white border border-dashed border-slate-200 py-8 text-center text-xs text-slate-600">
                         Belum ada siswa pada {program.name}.
                       </div>
                     ) : (
@@ -1444,14 +2203,14 @@ export function AdminDashboardClient({
                             0,
                             student.totalDueIDR - student.paidAmountIDR
                           );
+                          const isBusy = busyRecordId === student.id;
 
                           return (
                             <article
                               key={student.id}
-                              className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4"
+                              className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4 break-inside-avoid"
                             >
                               <div className="space-y-4">
-                                {/* Card Top Identity */}
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex items-center gap-3.5 min-w-0">
                                     <div
@@ -1465,7 +2224,7 @@ export function AdminDashboardClient({
                                       <h3 className="text-sm font-extrabold text-[#2D1216] truncate">
                                         {student.fullName}
                                       </h3>
-                                      <p className="text-[11px] text-slate-400 font-medium">
+                                      <p className="text-[11px] text-slate-600 font-medium">
                                         {student.studentCode} • {program.shortLabel}
                                       </p>
                                     </div>
@@ -1478,7 +2237,6 @@ export function AdminDashboardClient({
                                   </span>
                                 </div>
 
-                                {/* Scholarship Strip */}
                                 {student.hasScholarship && (
                                   <div className="rounded-xl bg-amber-50/80 border border-amber-200/70 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
                                     <span className="font-bold text-amber-900">
@@ -1490,34 +2248,33 @@ export function AdminDashboardClient({
                                   </div>
                                 )}
 
-                                {/* Identity Rows (clean PayPen Profile style) */}
                                 <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs pt-2 border-t border-slate-100">
                                   <div>
-                                    <dt className="text-slate-400 text-[11px]">Tanggal Masuk</dt>
+                                    <dt className="text-slate-600 text-[11px]">Tanggal Masuk</dt>
                                     <dd className="font-semibold text-slate-700 mt-0.5">
                                       {formatDateId(student.enrollmentDate)}
                                     </dd>
                                   </div>
                                   <div>
-                                    <dt className="text-slate-400 text-[11px]">Usia</dt>
+                                    <dt className="text-slate-600 text-[11px]">Usia</dt>
                                     <dd className="font-semibold text-slate-700 mt-0.5">
                                       {student.age !== null ? `${student.age} tahun` : "-"}
                                     </dd>
                                   </div>
                                   <div>
-                                    <dt className="text-slate-400 text-[11px]">Sekolah / Instansi</dt>
+                                    <dt className="text-slate-600 text-[11px]">Sekolah / Instansi</dt>
                                     <dd className="font-semibold text-slate-700 mt-0.5 truncate">
                                       {student.schoolName ?? "-"}
                                     </dd>
                                   </div>
                                   <div>
-                                    <dt className="text-slate-400 text-[11px]">Orang Tua / Wali</dt>
+                                    <dt className="text-slate-600 text-[11px]">Orang Tua / Wali</dt>
                                     <dd className="font-semibold text-slate-700 mt-0.5 truncate">
                                       {student.guardianName ?? "Mandiri / Dewasa"}
                                     </dd>
                                   </div>
                                   <div>
-                                    <dt className="text-slate-400 text-[11px]">WhatsApp</dt>
+                                    <dt className="text-slate-600 text-[11px]">WhatsApp</dt>
                                     <dd className="mt-0.5">
                                       <a
                                         href={toWaHref(student.phone)}
@@ -1530,17 +2287,16 @@ export function AdminDashboardClient({
                                     </dd>
                                   </div>
                                   <div>
-                                    <dt className="text-slate-400 text-[11px]">Alamat</dt>
+                                    <dt className="text-slate-600 text-[11px]">Alamat</dt>
                                     <dd className="font-medium text-slate-600 mt-0.5 truncate">
                                       {student.address ?? "-"}
                                     </dd>
                                   </div>
                                 </dl>
 
-                                {/* Compact Billing Footer inside Card */}
                                 <div className="rounded-xl bg-[#F7F8FA] px-3.5 py-2.5 flex items-center justify-between gap-3">
                                   <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
                                       Total Harus Dibayar
                                     </p>
                                     {remaining > 0 && student.paymentStatus !== "PAID" && (
@@ -1551,7 +2307,7 @@ export function AdminDashboardClient({
                                   </div>
                                   <div className="text-right">
                                     {student.scholarshipDiscountIDR > 0 && (
-                                      <p className="text-[10px] text-slate-400 line-through tabular-nums">
+                                      <p className="text-[10px] text-slate-600 line-through tabular-nums">
                                         {formatIDR(student.baseFeeIDR)}
                                       </p>
                                     )}
@@ -1562,12 +2318,12 @@ export function AdminDashboardClient({
                                 </div>
                               </div>
 
-                              {/* Clean Actions */}
-                              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 print:hidden">
                                 <button
                                   type="button"
+                                  disabled={isBusy || student.totalDueIDR === 0}
                                   onClick={() => void handleTogglePayment(student)}
-                                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
+                                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-40 ${
                                     student.paymentStatus === "PAID"
                                       ? "border-slate-200 text-slate-600 hover:bg-slate-50"
                                       : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
@@ -1580,6 +2336,7 @@ export function AdminDashboardClient({
                                 <div className="flex items-center gap-1.5">
                                   <button
                                     type="button"
+                                    disabled={isBusy}
                                     onClick={() => openEditModal(student)}
                                     className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D]"
                                   >
@@ -1587,6 +2344,7 @@ export function AdminDashboardClient({
                                   </button>
                                   <button
                                     type="button"
+                                    disabled={isBusy}
                                     onClick={() => void handleDeleteStudent(student)}
                                     className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50"
                                   >
@@ -1605,13 +2363,12 @@ export function AdminDashboardClient({
           )}
         </main>
 
-        {/* Column 3: Right White Rail (mirrors "Account Balance" panel with maroon icon badges) */}
-        <aside className="hidden xl:flex flex-col justify-between w-72 shrink-0 bg-white border-l border-slate-100 px-6 py-7">
+        {/* Column 3: Right White Rail */}
+        <aside className="hidden xl:flex flex-col justify-between w-72 shrink-0 bg-white border-l border-slate-100 px-6 py-7 print:hidden">
           <div className="space-y-6">
             <h2 className="text-sm font-bold text-[#2D1216]">Ringkasan Keuangan</h2>
 
             <div className="space-y-5">
-              {/* Balance 1: Terbayar */}
               <div className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
                   Rp
@@ -1624,7 +2381,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Balance 2: Sisa Tagihan */}
               <div className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
                   !
@@ -1637,7 +2393,6 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Balance 3: Total Beasiswa */}
               <div className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
                   %
@@ -1650,14 +2405,13 @@ export function AdminDashboardClient({
                 </div>
               </div>
 
-              {/* Balance 4: Total Siswa */}
               <div className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
                   #
                 </div>
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-[#2D1216]">Siswa Aktif</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
+                  <p className="text-xs text-slate-600 mt-0.5">
                     <span className="font-bold text-[#2D1216]">{summary.totalStudents}</span> total
                     • {summary.paidCount} lunas
                   </p>
@@ -1666,13 +2420,20 @@ export function AdminDashboardClient({
             </div>
 
             <div className="pt-5 border-t border-slate-100 space-y-2.5">
-              <p className="text-[11px] font-semibold text-slate-400">Aksi Cepat</p>
+              <p className="text-[11px] font-semibold text-slate-600">Aksi Cepat</p>
               <button
                 type="button"
                 onClick={() => openCreateModal()}
                 className="w-full rounded-xl bg-[#FDF2F3] hover:bg-[#7F101D] hover:text-white text-[#7F101D] text-xs font-bold py-2.5 px-3 transition-colors"
               >
                 + Input Siswa Baru
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateSection("registrations")}
+                className="w-full rounded-xl bg-[#FDF2F3] hover:bg-[#7F101D] hover:text-white text-[#7F101D] text-xs font-bold py-2.5 px-3 transition-colors"
+              >
+                Pendaftar Online ({registrationSummary.pendingCount})
               </button>
               <button
                 type="button"
@@ -1684,9 +2445,21 @@ export function AdminDashboardClient({
             </div>
           </div>
 
-          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-400 flex items-center justify-between">
-            <span>Portal Internal</span>
-            <span className="font-semibold text-slate-500">NASW 2026</span>
+          <div className="pt-4 border-t border-slate-100 text-[11px] text-slate-600 space-y-1">
+            <div className="flex items-center justify-between">
+              <span>Penyimpanan</span>
+              <span className="font-semibold text-slate-600">
+                {storageMode === "postgresql"
+                  ? "PostgreSQL Cloud"
+                  : storageMode === "vercel-blob"
+                    ? "Vercel Blob Cloud"
+                    : "JSON Lokal"}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span>Portal Internal</span>
+              <span className="font-semibold text-slate-600">NASW 2026</span>
+            </div>
           </div>
         </aside>
       </div>

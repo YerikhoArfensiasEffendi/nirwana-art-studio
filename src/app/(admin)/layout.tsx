@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
   title: {
-    default: "Portal Admin | Nirwana Art Studio Wonosobo",
+    absolute: "Portal Admin | Nirwana Art Studio Wonosobo",
     template: "%s | Portal Admin NASW"
   },
   robots: {

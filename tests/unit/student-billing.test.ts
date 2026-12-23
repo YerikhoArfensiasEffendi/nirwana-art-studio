@@ -171,4 +171,63 @@ describe("FileStudentRepository & student use cases", () => {
       await fs.rm(tmpFile, { force: true });
     }
   });
+
+  it("retries studentCode generation cleanly on unique P2002 collision", async () => {
+    let attempts = 0;
+    const collidingRepo = {
+      async listAll() {
+        return [];
+      },
+      async findById() {
+        return null;
+      },
+      async create(data: Parameters<FileStudentRepository["create"]>[0]) {
+        attempts += 1;
+        if (attempts === 1) {
+          const err = new Error("Unique constraint failed on the fields: (`studentCode`)") as Error & {
+            code: string;
+          };
+          err.code = "P2002";
+          throw err;
+        }
+        return {
+          id: "id-retry-ok",
+          ...data,
+          createdAt: "2026-12-23T00:00:00.000Z",
+          updatedAt: "2026-12-23T00:00:00.000Z"
+        };
+      },
+      async update() {
+        return null;
+      },
+      async remove() {
+        return false;
+      }
+    };
+
+    const created = await createStudentUseCase(collidingRepo, {
+      fullName: "Siswa Uji Retry",
+      classSlug: "kelas-ngrayung",
+      enrollmentDate: "2026-12-23",
+      age: 6,
+      schoolName: "",
+      guardianName: "Ibu Uji",
+      phone: "081234567891",
+      address: "",
+      includeRegistrationFee: true,
+      includeMonthlySpp: true,
+      uniformType: "child",
+      extraFeeIDR: 0,
+      hasScholarship: false,
+      scholarshipType: "",
+      scholarshipPercent: 0,
+      customDiscountIDR: 0,
+      paymentStatus: "UNPAID",
+      paidAmountIDR: 0,
+      notes: ""
+    });
+
+    expect(attempts).toBe(2);
+    expect(created.studentCode.endsWith("-002")).toBe(true);
+  });
 });

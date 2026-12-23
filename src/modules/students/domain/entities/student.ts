@@ -113,11 +113,7 @@ export function calculateStudentBilling(input: BillingInput): ComputedBilling {
   let scholarshipDiscountIDR = 0;
 
   if (input.hasScholarship && baseFeeIDR > 0) {
-    if (
-      typeof input.customDiscountIDR === "number" &&
-      input.customDiscountIDR > 0 &&
-      input.scholarshipPercent === 0
-    ) {
+    if (typeof input.customDiscountIDR === "number" && input.customDiscountIDR > 0) {
       scholarshipDiscountIDR = Math.min(baseFeeIDR, Math.round(input.customDiscountIDR));
       scholarshipPercent = Math.round((scholarshipDiscountIDR / baseFeeIDR) * 100);
     } else {
@@ -131,15 +127,15 @@ export function calculateStudentBilling(input: BillingInput): ComputedBilling {
   let paymentStatus: PaymentStatus = input.paymentStatus;
   let paidAmountIDR = 0;
 
-  if (totalDueIDR === 0 && input.hasScholarship) {
-    // Full 100% scholarship covers the entire due amount
+  if (totalDueIDR === 0) {
+    // Nothing owed (either 100% scholarship or zero selected fees)
     paymentStatus = "PAID";
     paidAmountIDR = 0;
   } else if (paymentStatus === "PAID") {
     paidAmountIDR = totalDueIDR;
   } else if (paymentStatus === "PARTIAL") {
     const rawPaid = Math.max(0, Math.round(input.paidAmountIDR ?? 0));
-    if (rawPaid >= totalDueIDR && totalDueIDR > 0) {
+    if (rawPaid >= totalDueIDR) {
       paymentStatus = "PAID";
       paidAmountIDR = totalDueIDR;
     } else if (rawPaid === 0) {

@@ -8,7 +8,10 @@ import {
 } from "@/modules/students/domain/entities/student";
 import type { StudentInputPayload } from "@/modules/students/presentation/schemas/student-schema";
 
-function generateStudentCode(existing: readonly StudentRecord[]): string {
+function generateStudentCode(
+  existing: readonly StudentRecord[],
+  offset: number = 0
+): string {
   const year = new Date().getFullYear();
   let maxNum = 0;
   for (const s of existing) {
@@ -18,7 +21,14 @@ function generateStudentCode(existing: readonly StudentRecord[]): string {
       if (parsed > maxNum) maxNum = parsed;
     }
   }
-  return `NASW-${year}-${String(maxNum + 1).padStart(3, "0")}`;
+  return `NASW-${year}-${String(maxNum + 1 + offset).padStart(3, "0")}`;
+}
+
+function isUniqueStudentCodeError(error: unknown): boolean {
+  if (!error || typeof error !== "object") return false;
+  const code = "code" in error ? String((error as { code?: unknown }).code) : "";
+  const msg = "message" in error ? String((error as { message?: unknown }).message) : "";
+  return code === "P2002" || /unique constraint/i.test(msg);
 }
 
 export async function listStudentsUseCase(
@@ -35,8 +45,6 @@ export async function createStudentUseCase(
   repository: StudentRepository,
   payload: StudentInputPayload
 ): Promise<StudentRecord> {
-  const existing = await repository.listAll();
-  const studentCode = generateStudentCode(existing);
   const normalizedPhone = normalizeIndonesianPhone(payload.phone);
 
   const billing = calculateStudentBilling({
@@ -51,8 +59,7 @@ export async function createStudentUseCase(
     paidAmountIDR: payload.paidAmountIDR
   });
 
-  return repository.create({
-    studentCode,
+  const baseData = {
     fullName: payload.fullName.trim(),
     classSlug: payload.classSlug,
     enrollmentDate: payload.enrollmentDate,
@@ -74,7 +81,25 @@ export async function createStudentUseCase(
     paymentStatus: billing.paymentStatus,
     paidAmountIDR: billing.paidAmountIDR,
     notes: payload.notes.trim() || null
-  });
+  };
+
+  // Retry up to 5 times if concurrent writes collide on @unique studentCode
+  for (let attempt = 0; attempt < 5; attempt += 1) {
+    const existing = await repository.listAll();
+    const studentCode = generateStudentCode(existing, attempt);
+    try {
+      return await repository.create({
+        studentCode,
+        ...baseData
+      });
+    } catch (error) {
+      if (!isUniqueStudentCodeError(error) || attempt === 4) {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error("Gagal menghasilkan kode siswa unik setelah beberapa percobaan.");
 }
 
 export async function updateStudentUseCase(

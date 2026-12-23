@@ -2,7 +2,8 @@ import { getPrismaClient } from "@/infrastructure/database/prisma-client";
 import type { RegistrationRepository } from "@/modules/registration/domain/contracts/registration-repository";
 import type {
   CreateRegistrationData,
-  RegistrationRecord
+  RegistrationRecord,
+  RegistrationStatus
 } from "@/modules/registration/domain/entities/registration";
 
 export class PrismaRegistrationRepository implements RegistrationRepository {
@@ -42,5 +43,38 @@ export class PrismaRegistrationRepository implements RegistrationRepository {
         consentAt: data.consentAt
       }
     });
+  }
+
+  async listAll(): Promise<RegistrationRecord[]> {
+    const prisma = getPrismaClient();
+    return prisma.registration.findMany({
+      orderBy: { createdAt: "desc" }
+    });
+  }
+
+  async findById(id: string): Promise<RegistrationRecord | null> {
+    const prisma = getPrismaClient();
+    return prisma.registration.findUnique({ where: { id } });
+  }
+
+  async updateStatus(
+    id: string,
+    status: RegistrationStatus
+  ): Promise<RegistrationRecord | null> {
+    const prisma = getPrismaClient();
+    const existing = await prisma.registration.findUnique({ where: { id } });
+    if (!existing) return null;
+    return prisma.registration.update({
+      where: { id },
+      data: { status }
+    });
+  }
+
+  async remove(id: string): Promise<boolean> {
+    const prisma = getPrismaClient();
+    const existing = await prisma.registration.findUnique({ where: { id } });
+    if (!existing) return false;
+    await prisma.registration.delete({ where: { id } });
+    return true;
   }
 }

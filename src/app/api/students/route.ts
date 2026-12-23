@@ -1,5 +1,12 @@
-import { NextResponse } from "next/server";
+import { SECURITY_CONFIG } from "@/config/security";
 import { getAdminSession } from "@/infrastructure/security/admin-auth";
+import { MemoryRateLimiter } from "@/infrastructure/security/rate-limiter";
+import {
+  getClientIp,
+  isOriginAllowed,
+  noStoreJson,
+  readJsonBodyWithLimit
+} from "@/infrastructure/security/request-guard";
 import {
   createStudentUseCase,
   listStudentsUseCase
@@ -9,22 +16,35 @@ import { studentInputSchema } from "@/modules/students/presentation/schemas/stud
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+const adminStudentRateLimiter = new MemoryRateLimiter(
+  SECURITY_CONFIG.adminApiWindowMs,
+  SECURITY_CONFIG.adminApiMaxRequests
+);
+
+export async function GET(request: Request) {
   const session = await getAdminSession();
   if (!session) {
-    return NextResponse.json(
+    return noStoreJson(
       { error: "Akses ditolak. Login admin diperlukan." },
       { status: 401 }
+    );
+  }
+
+  const limit = adminStudentRateLimiter.check(`students-get:${getClientIp(request)}`);
+  if (!limit.allowed) {
+    return noStoreJson(
+      { error: "Terlalu banyak permintaan. Coba beberapa saat lagi." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
     );
   }
 
   try {
     const repository = createStudentRepository();
     const data = await listStudentsUseCase(repository);
-    return NextResponse.json(data, { status: 200 });
+    return noStoreJson(data, { status: 200 });
   } catch (error) {
     console.error("[GET /api/students] Failed:", error instanceof Error ? error.message : "unknown");
-    return NextResponse.json(
+    return noStoreJson(
       { error: "Gagal memuat data siswa. Silakan coba lagi." },
       { status: 500 }
     );
@@ -32,20 +52,39 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
+  if (!isOriginAllowed(request)) {
+    return noStoreJson(
+      { error: "Origin permintaan tidak diizinkan." },
+      { status: 403 }
+    );
+  }
+
   const session = await getAdminSession();
   if (!session) {
-    return NextResponse.json(
+    return noStoreJson(
       { error: "Akses ditolak. Login admin diperlukan." },
       { status: 401 }
     );
   }
 
+  const limit = adminStudentRateLimiter.check(`students-write:${getClientIp(request)}`);
+  if (!limit.allowed) {
+    return noStoreJson(
+      { error: "Terlalu banyak permintaan. Coba beberapa saat lagi." },
+      { status: 429, headers: { "Retry-After": String(limit.retryAfterSeconds) } }
+    );
+  }
+
+  const bodyResult = await readJsonBodyWithLimit(request, SECURITY_CONFIG.adminMaxBodyBytes);
+  if (!bodyResult.ok) {
+    return noStoreJson({ error: bodyResult.error }, { status: bodyResult.status });
+  }
+
   try {
-    const rawBody = (await request.json()) as unknown;
-    const parsed = studentInputSchema.safeParse(rawBody);
+    const parsed = studentInputSchema.safeParse(bodyResult.data);
 
     if (!parsed.success) {
-      return NextResponse.json(
+      return noStoreJson(
         {
           error: "Data siswa belum lengkap atau tidak valid.",
           fieldErrors: parsed.error.flatten().fieldErrors
@@ -58,7 +97,7 @@ export async function POST(request: Request) {
     const created = await createStudentUseCase(repository, parsed.data);
     const updatedList = await listStudentsUseCase(repository);
 
-    return NextResponse.json(
+    return noStoreJson(
       {
         student: created,
         summary: updatedList.summary
@@ -67,7 +106,7 @@ export async function POST(request: Request) {
     );
   } catch (error) {
     console.error("[POST /api/students] Failed:", error instanceof Error ? error.message : "unknown");
-    return NextResponse.json(
+    return noStoreJson(
       { error: "Gagal menyimpan data siswa baru." },
       { status: 500 }
     );

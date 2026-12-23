@@ -12,6 +12,32 @@ export class MemoryRateLimiter {
     private readonly maxRequests: number
   ) {}
 
+  peek(key: string, nowMs: number = Date.now()): RateLimitDecision {
+    const cutoff = nowMs - this.windowMs;
+    const existing = (this.hits.get(key) ?? []).filter((ts) => ts > cutoff);
+    if (existing.length === 0) {
+      this.hits.delete(key);
+    } else {
+      this.hits.set(key, existing);
+    }
+
+    if (existing.length >= this.maxRequests) {
+      const oldest = existing[0] ?? nowMs;
+      const retryAfterMs = Math.max(1000, oldest + this.windowMs - nowMs);
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.ceil(retryAfterMs / 1000)
+      };
+    }
+
+    return {
+      allowed: true,
+      remaining: Math.max(0, this.maxRequests - existing.length),
+      retryAfterSeconds: 0
+    };
+  }
+
   check(key: string, nowMs: number = Date.now()): RateLimitDecision {
     const cutoff = nowMs - this.windowMs;
     const existing = (this.hits.get(key) ?? []).filter((ts) => ts > cutoff);
@@ -44,5 +70,9 @@ export class MemoryRateLimiter {
       remaining: Math.max(0, this.maxRequests - existing.length),
       retryAfterSeconds: 0
     };
+  }
+
+  reset(key: string): void {
+    this.hits.delete(key);
   }
 }

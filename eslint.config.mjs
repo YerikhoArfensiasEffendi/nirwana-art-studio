@@ -12,6 +12,13 @@ const compat = new FlatCompat({
 const eslintConfig = [
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
+    rules: {
+      // Static pre-compressed images are served directly with long-lived Cache-Control
+      // and next.config.ts sets images.unoptimized = true.
+      "@next/next/no-img-element": "off"
+    }
+  },
+  {
     ignores: [".next/**", "node_modules/**", "coverage/**", "data/**"]
   }
 ];
