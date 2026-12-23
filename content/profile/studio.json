@@ -27,19 +27,6 @@
       "imageAlt": "Poster Pendaftaran Siswa Baru Nirwana Art Studio Wonosobo"
     },
     {
-      "id": "slide-exhibition",
-      "tabLabel": "Extravaganza & Event",
-      "badge": "PROGRAM PEMENTASAN TERBUKA",
-      "title": "Menari, Berkarya, Melestarikan Budaya",
-      "subtitle": "Latihan intensif dan penciptaan karya baru untuk membentuk mental panggung dan karakter penari muda Wonosobo.",
-      "ctaLabel": "Lihat Extravaganza",
-      "ctaHref": "/events#extravaganza",
-      "secondaryLabel": "Galeri Video",
-      "secondaryHref": "/gallery",
-      "image": "/images/gallery/siswa-latihan.jpg",
-      "imageAlt": "Aktivitas latihan dan persiapan pementasan Nirwana Art Studio Wonosobo"
-    },
-    {
       "id": "slide-instruktur",
       "tabLabel": "Koreografer & Instruktur",
       "badge": "DIPIMPIN WAKET PRASUDI PUGER, S.PD.",
