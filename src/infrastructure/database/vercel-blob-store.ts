@@ -88,7 +88,7 @@ export function createVercelBlobJsonAdapter<T>(
       }
     },
 
-    async write(data: T, expectedEtag?: string): Promise<void> {
+    async write(data: T): Promise<void> {
       const payload = JSON.stringify(data, null, 2);
       await put(pathname, payload, {
         access: "private",
@@ -96,7 +96,6 @@ export function createVercelBlobJsonAdapter<T>(
         allowOverwrite: true,
         contentType: "application/json",
         cacheControlMaxAge: 0,
-        ...(expectedEtag ? { ifMatch: expectedEtag } : {}),
         token: resolvedToken
       });
     }
