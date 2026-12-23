@@ -31,15 +31,15 @@ const SPOTLIGHT_CARDS: readonly SpotlightCard[] = [
     id: "card-pendaftaran",
     title: "Pendaftaran Siswa Baru",
     description:
-      "Biaya pendaftaran Rp 50.000 dan SPP Rp 75.000/bulan. Terbuka untuk 6 tingkatan kelas mulai jenjang KB/TK hingga umum dan Kelas Kunthi (Ibu-Ibu).",
+      "Biaya pendaftaran Rp 50.000 dan SPP Rp 75.000/bulan. Terbuka untuk 6 tingkatan kelas dari KB/TK, pelajar, umum, hingga Kelas Kunthi (Ibu-Ibu).",
     href: "/registration",
-    ctaLabel: "Daftar Online"
+    ctaLabel: "Daftar Sekarang"
   },
   {
     id: "card-jadwal",
     title: "Jadwal & Lokasi Latihan",
     description:
-      "Latihan rutin setiap hari Sabtu pukul 13.30 WIB di Training Center SLB/B Karya Bakti \"Don Bosco\" Wonosobo.",
+      "Berlatih bersama setiap Sabtu pukul 13.30 WIB di Training Center SLB/B Karya Bakti \"Don Bosco\" Wonosobo.",
     href: "/schedule",
     ctaLabel: "Lihat Jadwal"
   },
@@ -47,7 +47,7 @@ const SPOTLIGHT_CARDS: readonly SpotlightCard[] = [
     id: "card-pendiri",
     title: "Pendiri & Koreografer",
     description:
-      "Dipimpin Waket Prasudi Puger, S.Pd., instruktur nasional BBPPMPV Yogyakarta dengan pengalaman pembinaan nasional dan internasional.",
+      "Dipimpin Waket Prasudi Puger, S.Pd., seniman dan penata tari Wonosobo dengan jejak karya dari panggung daerah hingga pentas internasional.",
     href: "/about#pendiri",
     ctaLabel: "Profil Pendiri"
   },
@@ -55,7 +55,7 @@ const SPOTLIGHT_CARDS: readonly SpotlightCard[] = [
     id: "card-kostum",
     title: "Layanan Profesional Nirwana Art Studio",
     description:
-      "Layanan penyewaan kostum tari tradisional/daerah (@nirwana_art_costum), wardrobe, tata rias panggung (MUA), pelatih, juri, dan Event Tari.",
+      "Sewa busana tari tradisi dan Nusantara (@nirwana_art_costum), tata rias panggung, pendampingan tari, juri lomba, hingga sajian Event Tari.",
     href: "/programs#layanan",
     ctaLabel: "Lihat Layanan"
   },
@@ -63,15 +63,15 @@ const SPOTLIGHT_CARDS: readonly SpotlightCard[] = [
     id: "card-mitra",
     title: "Program Kemitraan Sekolah dan Sanggar",
     description:
-      "Bekerja sama dengan 5+ sekolah mitra di Kabupaten Wonosobo, jaringan sanggar tari lintas daerah, dan dukungan tokoh budaya.",
+      "Tumbuh bersama 5+ sekolah mitra di Wonosobo, jaringan sanggar tari lintas daerah, dan dukungan para tokoh seni budaya.",
     href: "/about#mitra",
-    ctaLabel: "Program Kemitraan"
+    ctaLabel: "Lihat Kemitraan"
   },
   {
     id: "card-galeri",
     title: "Galeri & Jingle Resmi",
     description:
-      "Tonton dokumentasi peresmian Allure Square, teaser studio, aktivitas latihan murid, serta kesan pesan orang tua.",
+      "Simak rekaman pentas peresmian Allure Square, suasana latihan murid di sanggar, jingle resmi, hingga cerita para orang tua.",
     href: "/gallery",
     ctaLabel: "Buka Galeri"
   }
@@ -182,9 +182,9 @@ export default function HomePage() {
 
       {/* 5. Spotlight Card Carousel */}
       <SpotlightCardCarousel
-        eyebrow="INFORMASI & AKSES CEPAT"
-        heading="Ruang Belajar & Ekosistem Sanggar"
-        summary="Nirwana Art Studio Wonosobo menghadirkan wadah pembinaan seni tari, karawitan, serta drama dan teater yang terstruktur, terjangkau, dan berorientasi prestasi."
+        eyebrow="KEHIDUPAN SANGGAR"
+        heading="Ruang Berkesenian & Rumah Budaya"
+        summary="Tempat anak, remaja, hingga ibu-ibu bertumbuh lewat gerak tari, tabuhan karawitan, dan olah panggung dalam suasana sanggar yang hangat."
         moreHref="/schedule"
         moreLabel="Jadwal & Biaya"
         backdropImage="/images/gallery/siswa-latihan.jpg"
@@ -201,7 +201,7 @@ export default function HomePage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <ScrambleText
-                text="JEJARING PENDIDIKAN & BUDAYA"
+                text="SILATURAHMI & JEJARING BUDAYA"
                 className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23]"
               />
               <SplitRevealText

@@ -10,7 +10,7 @@ import { PageBanner } from "@/shared/components/PageBanner";
 export const metadata: Metadata = {
   title: "Program & Kelas",
   description:
-    "3 bidang seni (Tari, Karawitan, Drama & Teater), 6 tingkatan kelas (Ngrayung, Tawing, Sindhet, Lumaksono, Nikelwarti, Kunthi Ibu-Ibu), dan 6 layanan profesional."
+    "3 bidang seni (Tari, Karawitan, Drama & Teater), 6 tingkatan kelas (Ngrayung, Tawing, Sindhet, Lumaksono, Nikelwarti, Kunthi Ibu-Ibu), serta layanan sanggar dan kostum tari."
 };
 
 export default function ProgramsPage() {
@@ -21,9 +21,9 @@ export default function ProgramsPage() {
   return (
     <div className="w-full bg-white">
       <PageBanner
-        eyebrow="PROGRAM & LAYANAN"
-        title="Bidang Seni, Jenjang Kelas & Layanan Studio"
-        subtitle="Pelatihan berjenjang dari usia dini hingga dewasa untuk mengasah bakat seni tradisi dan meraih prestasi, disertai layanan profesional bagi sekolah maupun instansi."
+        eyebrow="PROGRAM & SANGGAR"
+        title="Bidang Seni, Jenjang Kelas & Layanan Sanggar"
+        subtitle="Belajar tari, karawitan, serta drama dan teater bersama di sanggar. Dari langkah pertama anak usia dini hingga olah rasa dan pementasan dewasa."
         breadcrumbLabel="Program & Kelas"
         image="/images/gallery/siswa-latihan.jpg"
       />
@@ -135,10 +135,10 @@ export default function ProgramsPage() {
       <section id="layanan" className="w-full pt-16 lg:pt-20 bg-white">
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 mb-10">
           <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
-            EKOSISTEM STUDIO
+            KARYA &amp; PELAYANAN SANGGAR
           </p>
           <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">
-            Layanan Profesional Nirwana Art Studio
+            Layanan Sanggar Nirwana Art Studio
           </h2>
         </div>
 

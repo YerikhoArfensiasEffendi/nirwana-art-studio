@@ -14,25 +14,25 @@ const ROUTINE_AGENDA = [
     number: "01",
     title: "Pelatihan Rutin",
     detail:
-      "Pembinaan dan latihan tari mingguan terstruktur untuk seluruh 6 tingkatan kelas setiap hari Sabtu di Training Center Don Bosco Wonosobo."
+      "Latihan mingguan bersama untuk keenam tingkatan kelas setiap hari Sabtu di Training Center Don Bosco Wonosobo."
   },
   {
     number: "02",
     title: "Kegiatan Penilaian Tengah Cawu",
     detail:
-      "Evaluasi berkala tengah caturwulan untuk memantau perkembangan teknik gerak, wirama, dan penguasaan materi setiap peserta didik."
+      "Evaluasi tengah caturwulan untuk melihat perkembangan gerak, kepekaan irama, dan penguasaan tari setiap murid."
   },
   {
     number: "03",
     title: "Penilaian Akhir Cawu",
     detail:
-      "Uji capaian akhir caturwulan sebagai tolok ukur kelulusan materi repertoar dan kesiapan tampil peserta didik di panggung."
+      "Uji panggung akhir caturwulan sebagai bentuk apresiasi atas proses belajar dan kesiapan murid menuntaskan repertoar kelas."
   },
   {
     number: "04",
     title: "Wisuda",
     detail:
-      "Prosesi puncak apresiasi dan pengukuhan kelulusan jenjang kelas peserta didik Nirwana Art Studio Wonosobo."
+      "Momen pengukuhan dan perayaan kelulusan jenjang kelas bersama murid, pengajar, dan keluarga besar sanggar."
   }
 ] as const;
 
@@ -45,7 +45,7 @@ export default function EventsPage() {
       <PageBanner
         eyebrow="AGENDA & PRESTASI"
         title="Agenda Rutin, Extravaganza & Prestasi 2026"
-        subtitle="Rangkaian agenda rutin pembinaan siswa, Extravaganza pementasan & event budaya, serta pencapaian prestasi siswa binaan Nirwana Art Studio Wonosobo."
+        subtitle="Dari latihan rutin tiap Sabtu, penilaian cawu, wisuda, pentas Extravaganza, hingga prestasi anak-anak sanggar di berbagai panggung seni."
         breadcrumbLabel="Agenda & Prestasi"
         image="/images/gallery/kolaborasi.jpg"
       />

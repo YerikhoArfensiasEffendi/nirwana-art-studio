@@ -114,8 +114,8 @@ export default function AboutPage() {
                     Sejarah, Legalitas, &amp; Tonggak Perjalanan
                   </h2>
                   <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                    Jejak pendirian resmi dan pengesahan lembaga sebagai wadah pembinaan seni
-                    budaya di Kabupaten Wonosobo.
+                    Kisah lahirnya sanggar, pengesahan resmi di Wonosobo, dan langkah awal merawat
+                    seni budaya bersama masyarakat.
                   </p>
                 </div>
                 <figure data-reveal="left" className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
@@ -355,10 +355,10 @@ export default function AboutPage() {
         <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
           <div>
             <h2 className="text-2xl sm:text-3xl font-bold">
-              Siap Bergabung di Nirwana Art Studio?
+              Ingin Mulai Menari Bersama Nirwana?
             </h2>
             <p className="text-sm sm:text-base text-slate-200 mt-1.5">
-              Lihat jenjang kelas reguler atau langsung isi formulir pendaftaran siswa baru.
+              Kenali 6 tingkatan kelas sanggar atau langsung daftarkan diri untuk latihan Sabtu nanti.
             </p>
           </div>
           <div className="flex flex-wrap gap-3 shrink-0">

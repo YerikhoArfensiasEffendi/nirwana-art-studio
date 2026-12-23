@@ -15,9 +15,9 @@ export default function GalleryPage() {
   return (
     <div className="w-full">
       <PageBanner
-        eyebrow="GALERI RESMI"
-        title="Video Pementasan & Dokumentasi Kegiatan"
-        subtitle="Dokumentasi resmi dari kanal YouTube @NirwanaStudio-u5y dan aset publik Nirwana Art Studio Wonosobo. Klik thumbnail video untuk memutar langsung."
+        eyebrow="GALERI SANGGAR"
+        title="Rekaman Pentas & Cerita dari Ruang Latihan"
+        subtitle="Arsip video pementasan, suasana latihan murid, jingle resmi, hingga dokumentasi kegiatan sanggar di kanal YouTube @NirwanaStudio-u5y."
         breadcrumbLabel="Galeri"
         image="/images/gallery/jingle-resmi.jpg"
       />

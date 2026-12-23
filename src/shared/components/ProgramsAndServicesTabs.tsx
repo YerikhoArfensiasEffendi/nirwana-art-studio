@@ -44,7 +44,7 @@ export function ProgramsAndServicesTabs({
     },
     {
       id: "services",
-      label: "Layanan Studio",
+      label: "Layanan Sanggar",
       count: services.length,
       icon: (
         <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true">
@@ -103,17 +103,16 @@ export function ProgramsAndServicesTabs({
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl">
               <ScrambleText
-                text="PROGRAM & EKOSISTEM STUDIO"
+                text="PROGRAM & RUANG SANGGAR"
                 className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2"
               />
               <SplitRevealText
-                text="Jenjang Kelas & Layanan Kami"
+                text="Jenjang Kelas & Layanan Sanggar"
                 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66]"
               />
               <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
-                Pembinaan seni tari, karawitan, serta drama &amp; teater secara berjenjang untuk
-                usia dini hingga umum, dilengkapi layanan profesional kostum, MUA, koreografi,
-                dan hiburan tari.
+                Enam tingkatan kelas tari dari usia dini hingga Kelas Kunthi (Ibu-Ibu), didampingi
+                busana tari, tata rias panggung, garap koreografi, dan sajian event tari.
               </p>
             </div>
             <Link
@@ -156,7 +155,7 @@ export function ProgramsAndServicesTabs({
                   className="absolute inset-0 transition-opacity duration-500"
                   style={{
                     background:
-                      "linear-gradient(to top, rgba(11, 59, 102, 0.93) 0%, rgba(18, 78, 130, 0.44) 55%, rgba(11, 59, 102, 0.08) 100%)"
+                      "linear-gradient(to top, rgba(7, 30, 56, 0.96) 0%, rgba(11, 59, 102, 0.62) 55%, rgba(11, 59, 102, 0.18) 100%)"
                   }}
                 />
                 <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">

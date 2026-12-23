@@ -86,7 +86,7 @@ export function NewsRoomTabs({
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div className="max-w-2xl">
             <ScrambleText
-              text="MEDIA & DOKUMENTASI"
+              text="KABAR SANGGAR & DOKUMENTASI"
               className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23] mb-2"
             />
             <SplitRevealText
@@ -94,9 +94,8 @@ export function NewsRoomTabs({
               className="text-2xl sm:text-3xl lg:text-4xl font-bold text-[#0B3B66]"
             />
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
-              Ikuti perkembangan agenda latihan, pementasan Road to Exhibition, workshop tata
-              rias, kolaborasi lintas daerah, prestasi murid, serta dokumentasi video resmi
-              Nirwana Art Studio Wonosobo.
+              Cerita dari ruang latihan, panggung pementasan, lokakarya tata rias, kolaborasi
+              antarsanggar, prestasi murid, hingga rekaman karya Nirwana Art Studio Wonosobo.
             </p>
           </div>
           <Link

@@ -17,9 +17,9 @@ export default function SchedulePage() {
   return (
     <div className="w-full">
       <PageBanner
-        eyebrow="JADWAL & BIAYA RESMI"
-        title="Jadwal Latihan, Biaya & Lokasi Training Center"
-        subtitle="Informasi lengkap waktu latihan mingguan, pembagian sesi kelas, rincian biaya resmi, serta peta lokasi Training Center dan Sekretariat Nirwana Art Studio Wonosobo."
+        eyebrow="JADWAL & BIAYA SANGGAR"
+        title="Jadwal Latihan, Biaya & Lokasi Sanggar"
+        subtitle="Waktu latihan mingguan tiap Sabtu, pembagian keenam kelas tari, rincian biaya resmi, serta peta menuju lokasi latihan dan sekretariat sanggar."
         breadcrumbLabel="Jadwal & Biaya"
       />
 

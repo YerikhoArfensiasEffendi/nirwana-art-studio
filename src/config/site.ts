@@ -18,8 +18,8 @@ export const SITE_CONFIG = {
   taglineEn: "Achieving Excellence, Preserving Culture",
   subTaglines: [
     "Menari, Berkarya, Melestarikan Budaya",
-    "Belajar Tari dengan Profesional, Seru dan Penuh Inspirasi!",
-    "Melangkah Bersama, Menjaga Budaya Bangsa"
+    "Ruang Tumbuh Seni Tari, Karawitan, dan Teater Wonosobo",
+    "Merawat Tradisi dalam Suasana Sanggar yang Hangat"
   ],
   description:
     "Wadah atau tempat memfasilitasi bakat minat siswa dalam bidang seni tidak hanya sekedar melestarikan namun dapat berprestasi melalui seni tersebut.",
@@ -114,7 +114,7 @@ export const SITE_CONFIG = {
         { label: "Kelas Lumaksono (SD Kelas 5–6)", href: "/programs/kelas-lumaksono" },
         { label: "Kelas Nikelwarti (SMP–Umum)", href: "/programs/kelas-nikelwarti" },
         { label: "Kelas Kunthi (Ibu-Ibu)", href: "/programs/kelas-privat-tari" },
-        { label: "Layanan Profesional Studio", href: "/programs#layanan" }
+        { label: "Layanan Sanggar & Kostum", href: "/programs#layanan" }
       ]
     },
     {

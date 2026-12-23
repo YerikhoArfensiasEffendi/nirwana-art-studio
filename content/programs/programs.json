@@ -3,7 +3,7 @@
     {
       "id": "seni-tari",
       "name": "Seni Tari",
-      "summary": "Pembelajaran seni tari yang berorientasi pada tingkatan usia, tahap perkembangan motorik, dan karakter peserta didik secara terstruktur dan berjenjang.",
+      "summary": "Olah gerak, irama, dan rasa tari yang disesuaikan dengan usia serta tahap tumbuh kembang murid, dari pengenalan dasar hingga penguasaan panggung.",
       "repertoire": [
         "Tari Klasik",
         "Tari Tradisional Kerakyatan",
@@ -15,7 +15,7 @@
     {
       "id": "karawitan",
       "name": "Karawitan",
-      "summary": "Pembelajaran seni musik tradisional Jawa dan pengenalan instrumen tradisi daerah yang selaras dengan pementasan tari.",
+      "summary": "Mengenal tabuhan gamelan, musik tradisi Jawa, dan iringan khas Wonosobo yang menyatu dengan napas gerak tari.",
       "repertoire": [
         "Pengenalan dan pembelajaran musik tradisional Jawa Tengah",
         "Pengenalan dan pembelajaran musik khas Wonosobo",
@@ -25,7 +25,7 @@
     {
       "id": "drama-teater",
       "name": "Drama & Teater",
-      "summary": "Pengembangan olah tubuh, ekspresi panggung, dan pementasan sendratari/opera budaya lintas usia.",
+      "summary": "Latihan olah tubuh, penjiwaan peran, dan pentas lakon budaya dari panggung tradisi hingga garapan drama tari lintas usia.",
       "repertoire": [
         "Wayang Orang",
         "Kethoprak",
@@ -134,7 +134,7 @@
       "isActive": true,
       "scheduleSummary": "Setiap Sabtu, 13.30 WIB — Training Center Don Bosco Wonosobo",
       "image": "/images/gallery/instruktur-1.jpg",
-      "summary": "Kelas penguasaan repertoar profesional, eksplorasi koreografi baru, tata rias panggung, dan keterlibatan pada pementasan maupun festival budaya.",
+      "summary": "Pendalaman repertoar panggung, eksplorasi koreografi baru, tata rias tari, serta keterlibatan langsung di pementasan dan festival budaya.",
       "highlights": [
         "Penguasaan repertoar seperti Tari Topeng Soiling, Jathilan, Ganong, & Puspita Sakanti",
         "Kesempatan mengikuti workshop tata rias panggung dan kolaborasi lintas daerah",
@@ -179,35 +179,35 @@
     {
       "id": "svc-pelatih",
       "title": "Pelatih Tari & Koreografer",
-      "subtitle": "Pembinaan ekstrakurikuler sekolah, persiapan FLS2N/Gebyar Budaya, dan pementasan kolosal.",
+      "subtitle": "Pendampingan ekstrakurikuler sekolah, garap karya untuk FLS2N dan Gebyar Budaya, hingga pementasan kolosal.",
       "image": "/images/gallery/instruktur-1.jpg",
       "href": "/registration?program=kelas-privat-tari"
     },
     {
       "id": "svc-juri",
       "title": "Juri, Kurator & Narasumber",
-      "subtitle": "Dewan juri lomba tari tradisional, kurator kesenian rakyat, dan narasumber pelatihan seni.",
+      "subtitle": "Dewan juri lomba tari tradisi, kurator kesenian rakyat, serta narasumber sarasehan dan lokakarya seni.",
       "image": "/images/gallery/kolaborasi.jpg",
       "href": "/about#pendiri"
     },
     {
       "id": "svc-kostum",
       "title": "Sewa Kostum Tari & Daerah",
-      "subtitle": "Penyewaan kostum tari tradisional & kreasi kelompok pria/wanita (@nirwana_art_costum).",
+      "subtitle": "Koleksi busana tari tradisi dan kreasi Nusantara untuk penari putra maupun putri (@nirwana_art_costum).",
       "image": "/images/sanggar/poster-pendaftaran.jpeg",
       "href": "/programs#layanan"
     },
     {
       "id": "svc-mua",
       "title": "Wardrobe & Make Up Artist (MUA)",
-      "subtitle": "Layanan tata rias panggung dan tata busana tari tradisional maupun kreasi.",
+      "subtitle": "Tata rias karakter dan tata busana panggung untuk pentas tari tradisi, kreasi, hingga sendratari.",
       "image": "/images/gallery/instruktur-2.jpg",
       "href": "/programs#layanan"
     },
     {
       "id": "svc-entertainment",
       "title": "Event Tari",
-      "subtitle": "Pengisi acara profesional untuk penyambutan tamu, acara hiburan, cucuk lampah, serta berbagai acara seremonial dan instansi.",
+      "subtitle": "Sajian tari untuk penyambutan tamu, cucuk lampah, pengisi hiburan seni, serta berbagai acara budaya dan seremonial.",
       "image": "/images/gallery/peresmian-allure.jpg",
       "href": "/events"
     }

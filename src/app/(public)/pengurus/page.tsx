@@ -18,9 +18,9 @@ export default function PengurusPage() {
   return (
     <div className="w-full bg-white">
       <PageBanner
-        eyebrow="ORGANISASI SANGGAR"
+        eyebrow="KELUARGA BESAR SANGGAR"
         title="Struktur Organisasi & Pengurus"
-        subtitle="Susunan kepengurusan, pimpinan artistik, admin pendaftaran, koordinator kegiatan, serta tim instruktur muda Nirwana Art Studio Wonosobo."
+        subtitle="Para penggerak di balik ruang latihan, pendamping murid, pengelola kostum, dan tim pengajar Nirwana Art Studio Wonosobo."
         breadcrumbLabel="Pengurus"
         image="/images/gallery/instruktur-1.jpg"
       />
@@ -36,8 +36,8 @@ export default function PengurusPage() {
               Struktur Kepengurusan Nirwana Art Studio
             </h2>
             <p className="mt-3 text-sm sm:text-base text-slate-600 leading-relaxed">
-              Alur tanggung jawab mulai dari pimpinan sanggar, pengurus harian &amp; administrasi,
-              hingga divisi pelatihan, event, dan kostum.
+              Kebersamaan pengurus sanggar dari pimpinan, pengurus harian, hingga para pengajar
+              muda, penanggung jawab event, dan tim kostum tari.
             </p>
           </div>
 

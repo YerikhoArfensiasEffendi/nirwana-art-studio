@@ -5,7 +5,7 @@
       "tabLabel": "Nirwana Art Studio",
       "badge": "SANGGAR SENI & BUDAYA WONOSOBO",
       "title": "Meraih Prestasi, Budaya Lestari",
-      "subtitle": "Wadah memfasilitasi bakat minat siswa dalam bidang seni tari, karawitan, serta drama & teater di Kabupaten Wonosobo.",
+      "subtitle": "Ruang belajar dan berkarya bersama dalam seni tari, karawitan, serta drama dan teater di Wonosobo.",
       "ctaLabel": "Daftar Siswa Baru",
       "ctaHref": "/registration",
       "secondaryLabel": "Lihat Program Kelas",
@@ -17,8 +17,8 @@
       "id": "slide-pendaftaran",
       "tabLabel": "Pendaftaran Siswa Baru",
       "badge": "ANGKATAN 2026 • DON BOSCO WONOSOBO",
-      "title": "Belajar Tari dengan Profesional, Seru dan Penuh Inspirasi!",
-      "subtitle": "Terbuka untuk 6 tingkatan kelas mulai jenjang KB/TK hingga SMP, SMA, mahasiswa, umum, dan Kelas Kunthi (Ibu-Ibu) setiap Sabtu pukul 13.30 WIB.",
+      "title": "Menari dengan Hangat, Penuh Rasa, dan Menginspirasi",
+      "subtitle": "Enam tingkatan kelas dari KB/TK, SD, SMP, SMA, mahasiswa, umum, hingga Kelas Kunthi (Ibu-Ibu), berlatih setiap Sabtu pukul 13.30 WIB.",
       "ctaLabel": "Daftar Sekarang",
       "ctaHref": "/registration",
       "secondaryLabel": "Jadwal & Biaya",
@@ -29,9 +29,9 @@
     {
       "id": "slide-instruktur",
       "tabLabel": "Koreografer & Instruktur",
-      "badge": "DIPIMPIN WAKET PRASUDI PUGER, S.PD.",
-      "title": "Dibimbing Seniman Berpengalaman Nasional & Internasional",
-      "subtitle": "Instruktur nasional BBPPMPV Seni dan Budaya Yogyakarta dengan pengalaman misi budaya Indonesia ke Singapura, Korea Selatan, dan Eropa.",
+      "badge": "BERSAMA WAKET PRASUDI PUGER, S.PD.",
+      "title": "Belajar Langsung dari Pelaku Seni dan Penggarap Tari",
+      "subtitle": "Dibimbing seniman tari Wonosobo yang akrab dengan panggung tradisi, festival Nusantara, hingga pentas budaya lintas negara.",
       "ctaLabel": "Profil Pendiri",
       "ctaHref": "/about#pendiri",
       "secondaryLabel": "Struktur & Pengurus",
@@ -42,9 +42,9 @@
     {
       "id": "slide-kolaborasi",
       "tabLabel": "Sinergi Budaya",
-      "badge": "KOLABORASI SEKOLAH & SANGGAR MITRA",
-      "title": "Melangkah Bersama, Menjaga Budaya Bangsa",
-      "subtitle": "Resmi disahkan Disparbud Kabupaten Wonosobo Tahun 2026, bersinergi bersama sekolah mitra dan jejaring sanggar lintas daerah.",
+      "badge": "KEMITRAAN SEKOLAH & SANGGAR",
+      "title": "Merawat Tradisi Bersama Sekolah dan Sanggar",
+      "subtitle": "Disahkan Disparbud Kabupaten Wonosobo Tahun 2026, tumbuh bersama sekolah mitra, tokoh budaya, dan jejaring sanggar lintas daerah.",
       "ctaLabel": "Tentang Kami",
       "ctaHref": "/about",
       "secondaryLabel": "Agenda & Prestasi",
@@ -96,22 +96,22 @@
     {
       "value": "45+",
       "label": "Peserta Didik Aktif",
-      "detail": "Siswa lintas usia dari jenjang anak, remaja, dewasa, hingga ibu-ibu"
+      "detail": "Berlatih bersama dari jenjang anak, remaja, dewasa, hingga ibu-ibu"
     },
     {
       "value": "6",
       "label": "Tingkatan Kelas",
-      "detail": "Dari jenjang KB/TK hingga SMA, Umum, serta Kelas Kunthi (Ibu-Ibu)"
+      "detail": "Ngrayung, Tawing, Sindhet, Lumaksono, Nikelwarti, dan Kelas Kunthi (Ibu-Ibu)"
     },
     {
       "value": "5+",
       "label": "Sekolah Mitra",
-      "detail": "Program kemitraan pembinaan bersama sekolah dan sanggar di Wonosobo"
+      "detail": "Tumbuh bersama sekolah dan jejaring sanggar tari di Wonosobo"
     },
     {
       "value": "3",
       "label": "Bidang Seni Utama",
-      "detail": "Seni Tari, Karawitan, serta Drama & Teater"
+      "detail": "Seni Tari, Karawitan, serta Drama dan Teater"
     }
   ],
   "founder": {

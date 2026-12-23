@@ -25,7 +25,7 @@ const SEARCH_INDEX: readonly SearchIndexItem[] = [
   { title: "Kelas Lumaksono (SD Kelas 5 & 6)", href: "/programs/kelas-lumaksono", keywords: "sd kelas 5 6 pra remaja", group: "Kelas" },
   { title: "Kelas Nikelwarti (SMP, SMA, Mahasiswa, Umum)", href: "/programs/kelas-nikelwarti", keywords: "remaja dewasa mahasiswa umum", group: "Kelas" },
   { title: "Kelas Kunthi (Kelas Ibu-Ibu)", href: "/programs/kelas-privat-tari", keywords: "kunthi ibu ibu dewasa privat tari", group: "Kelas" },
-  { title: "Layanan Profesional, Sewa Kostum, MUA & Event Tari", href: "/programs#layanan", keywords: "kostum mua rias juri pelatih event tari hiburan cucuk lampah", group: "Layanan" },
+  { title: "Layanan Sanggar, Sewa Kostum, MUA & Event Tari", href: "/programs#layanan", keywords: "kostum mua rias juri pelatih event tari hiburan cucuk lampah sanggar", group: "Layanan" },
   { title: "Jadwal Latihan & Rincian Biaya Resmi", href: "/schedule", keywords: "sabtu 13.30 don bosco spp 75000 pendaftaran 50000 kaos", group: "Jadwal" },
   { title: "Galeri Video YouTube & Dokumentasi", href: "/gallery", keywords: "video youtube jingle teaser foto poster", group: "Galeri" },
   { title: "Agenda, Pementasan & Prestasi 2026", href: "/events", keywords: "road to exhibition grand launching juara lomba", group: "Agenda" },
