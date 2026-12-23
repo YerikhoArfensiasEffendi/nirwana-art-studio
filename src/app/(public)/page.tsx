@@ -167,10 +167,7 @@ export default function HomePage() {
             }}
           />
           <div className="relative z-10 text-white max-w-md">
-            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#F5C542]">
-              PENDAFTARAN TERBUKA • 6 KELAS
-            </p>
-            <h2 className="mt-2 text-2xl sm:text-3xl font-bold leading-snug">
+            <h2 className="text-2xl sm:text-3xl font-bold leading-snug">
               Pendaftaran Siswa Baru 6 Kelas Nirwana Art Studio
             </h2>
             <span className="mt-5 inline-flex items-center justify-center w-11 h-11 rounded-full border border-white/60 text-white group-hover:bg-white group-hover:text-[#960E23] transition-colors">
