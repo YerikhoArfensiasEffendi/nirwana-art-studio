@@ -184,7 +184,7 @@ export default function HomePage() {
         summary="Tempat anak, remaja, hingga ibu-ibu bertumbuh lewat gerak tari, tabuhan karawitan, dan olah panggung dalam suasana sanggar yang hangat."
         moreHref="/schedule"
         moreLabel="Jadwal & Biaya"
-        backdropImage="/images/gallery/siswa-latihan.jpg"
+        backdropImage="/images/sanggar/ruang-berkesenian-sanggar.jpg"
         backdropAlt="Latihan rutin siswa Nirwana Art Studio Wonosobo"
         cards={SPOTLIGHT_CARDS}
       />

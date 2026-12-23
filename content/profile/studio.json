@@ -10,7 +10,7 @@
       "ctaHref": "/registration",
       "secondaryLabel": "Lihat Program Kelas",
       "secondaryHref": "/programs",
-      "image": "/images/gallery/jingle-resmi.jpg",
+      "image": "/images/sanggar/hero-nirwana.jpg",
       "imageAlt": "Pementasan Exhibition Nirwana Art Studio Wonosobo"
     },
     {
@@ -49,7 +49,7 @@
       "ctaHref": "/about",
       "secondaryLabel": "Agenda & Prestasi",
       "secondaryHref": "/events",
-      "image": "/images/gallery/peresmian-allure.jpg",
+      "image": "/images/sanggar/hero-sinergi-budaya.jpg",
       "imageAlt": "Pentas Peresmian Nirwana Art Studio Wonosobo di Allure Square Wonosobo"
     }
   ],
