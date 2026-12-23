@@ -21,7 +21,7 @@ export function PageBanner({
   image = "/images/gallery/peresmian-allure.jpg"
 }: PageBannerProps) {
   return (
-    <section className="relative w-full pt-28 pb-14 lg:pt-36 lg:pb-20 overflow-hidden bg-[#0B3B66] text-white border-b-[4px] border-[#960E23]">
+    <section className="relative w-full pt-28 pb-14 lg:pt-36 lg:pb-20 overflow-hidden bg-[#70091A] text-white border-b-[4px] border-[#D4AF37]">
       <img
         src={image}
         alt=""
@@ -34,7 +34,7 @@ export function PageBanner({
         className="absolute inset-0"
         style={{
           background:
-            "linear-gradient(135deg, rgba(7, 38, 69, 0.94) 0%, rgba(11, 59, 102, 0.86) 100%)"
+            "linear-gradient(135deg, rgba(92, 7, 21, 0.94) 0%, rgba(150, 14, 35, 0.86) 100%)"
         }}
       />
       <MorphingBlob
@@ -42,7 +42,7 @@ export function PageBanner({
         className="absolute -right-16 -top-12 w-72 h-72"
       />
       <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="text-xs text-slate-300 mb-4 flex items-center gap-2">
+        <nav aria-label="Breadcrumb" className="text-xs text-rose-100/85 mb-4 flex items-center gap-2">
           <Link href="/" className="hover:text-white hover:underline">
             Beranda
           </Link>
@@ -60,7 +60,7 @@ export function PageBanner({
           staggerMs={45}
           className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight max-w-3xl"
         />
-        <p data-reveal="true" className="mt-4 text-sm sm:text-base text-slate-200 leading-relaxed max-w-2xl">
+        <p data-reveal="true" className="mt-4 text-sm sm:text-base text-rose-50/90 leading-relaxed max-w-2xl">
           {subtitle}
         </p>
         <div className="mt-6 w-16 h-1 rounded bg-[#D4AF37]" />
