@@ -5,58 +5,64 @@
       "title": "Pimpinan & Pendiri",
       "nodes": [
         {
-          "role": "Pendiri, Ketua, Koreografer & Sutradara",
+          "role": "Pendiri & Ketua",
           "name": "Waket Prasudi Puger, S.Pd.",
-          "detail": "Instruktur Utama • Penanggung Jawab Artistik & Pembinaan",
+          "detail": "",
           "verified": true
         }
       ]
     },
     {
       "level": 2,
-      "title": "Pengurus Harian & Administrasi",
+      "title": "Pengurus Harian",
       "nodes": [
         {
-          "role": "Admin 2 & Pendaftaran Siswa",
-          "name": "Dinta",
-          "detail": "Kontak Resmi: 0895-6196-26333",
+          "role": "Sekretaris",
+          "name": "Karin",
+          "detail": "",
           "verified": true
         },
         {
-          "role": "Sekretaris",
-          "name": "Pengurus Harian (Dalam Pembaruan)",
-          "detail": "Administrasi surat, jadwal & kemitraan sekolah",
-          "verified": false
-        },
-        {
           "role": "Bendahara",
-          "name": "Pengurus Harian (Dalam Pembaruan)",
-          "detail": "Pengelolaan pendaftaran, SPP & perlengkapan",
-          "verified": false
+          "name": "Dinta",
+          "detail": "",
+          "verified": true
         }
       ]
     },
     {
       "level": 3,
-      "title": "Divisi Operasional & Pelatihan",
+      "title": "Divisi & Biro Sanggar",
       "nodes": [
         {
-          "role": "Divisi Pelatihan & Instruktur Tari",
-          "name": "Tim Instruktur Muda NASW",
-          "detail": "@khairina.hy, @kynananaa, @ennaa_az, @sekarrrr_ayuuw, @pus_pitaadewii",
+          "role": "Humas & Publikasi",
+          "name": "Wahyu",
+          "detail": "",
           "verified": true
         },
         {
-          "role": "Koordinator Event & Publikasi",
+          "role": "Pendidikan & Keahlian",
+          "name": "Vivi",
+          "detail": "",
+          "verified": true
+        },
+        {
+          "role": "Media Specialist",
           "name": "Damar",
-          "detail": "Narahubung Road to Exhibition & Lomba Reels (0882-0088-60707)",
+          "detail": "",
           "verified": true
         },
         {
-          "role": "Divisi Kostum, Wardrobe & MUA",
-          "name": "Tim @nirwana_art_costum",
-          "detail": "Pengelolaan kostum tari, wardrobe, dan tata rias panggung",
-          "verified": false
+          "role": "Apresiasi Gelar Seni",
+          "name": "Safa",
+          "detail": "",
+          "verified": true
+        },
+        {
+          "role": "Biro Apresiasi",
+          "name": "Pita",
+          "detail": "",
+          "verified": true
         }
       ]
     }
@@ -65,71 +71,101 @@
     {
       "id": "member-waket",
       "name": "Waket Prasudi Puger, S.Pd.",
-      "role": "Pendiri, Ketua, Koreografer & Sutradara",
-      "division": "Pimpinan & Instruktur Utama",
+      "role": "Pendiri & Ketua",
+      "division": "Pimpinan & Pendiri",
       "photo": "/images/sanggar/waket-prasudi-puger.jpg",
       "hasRealPhoto": true,
       "contact": "WA: 0813-1817-8580",
       "socialLabel": "@waket_prasudi_puger",
       "socialUrl": "https://www.instagram.com/waket_prasudi_puger",
-      "bio": "Seniman, koreografer, dan sutradara sendratari asal Wonosobo; instruktur nasional BBPPMPV Seni & Budaya Yogyakarta dengan pengalaman misi budaya ke Singapura dan Korea Selatan."
+      "bio": "Seniman, koreografer, dan sutradara sendratari asal Wonosobo yang memimpin arah artistik, pengajaran, serta pengembangan karya sanggar."
+    },
+    {
+      "id": "member-karin",
+      "name": "Karin",
+      "role": "Sekretaris",
+      "division": "Pengurus Harian",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "Melalui Admin Resmi NASW",
+      "bio": "Mengurus surat-menyurat, arsip kegiatan sanggar, pencatatan jadwal latihan, serta koordinasi kemitraan sekolah dan sanggar."
     },
     {
       "id": "member-dinta",
       "name": "Dinta",
-      "role": "Admin 2 & Layanan Pendaftaran",
+      "role": "Bendahara",
       "division": "Pengurus Harian",
       "photo": "/images/sanggar/logo-nirwana.png",
       "hasRealPhoto": false,
       "contact": "WA: 0895-6196-26333",
       "socialLabel": "WhatsApp Admin 2",
       "socialUrl": "https://wa.me/62895619626333",
-      "bio": "Menangani informasi pendaftaran siswa baru, penempatan jenjang kelas reguler, serta koordinasi komunikasi dengan orang tua/wali murid."
+      "bio": "Mengelola administrasi pendaftaran siswa baru, SPP bulanan, perlengkapan seragam latihan, serta komunikasi dengan orang tua/wali murid."
+    },
+    {
+      "id": "member-wahyu",
+      "name": "Wahyu",
+      "role": "Humas & Publikasi",
+      "division": "Divisi & Biro Sanggar",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "Melalui Admin Resmi NASW",
+      "bio": "Menjembatani komunikasi dengan sekolah mitra, masyarakat, media lokal, dan jejaring sanggar budaya di Wonosobo maupun luar daerah."
+    },
+    {
+      "id": "member-vivi",
+      "name": "Vivi",
+      "role": "Pendidikan & Keahlian",
+      "division": "Divisi & Biro Sanggar",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "Latihan Rutin Sabtu, 13.30 WIB",
+      "bio": "Mendampingi penyusunan materi latihan 6 jenjang kelas tari, penilaian tengah cawu, penilaian akhir cawu, serta penguatan teknik murid."
     },
     {
       "id": "member-damar",
       "name": "Damar",
-      "role": "Narahubung Event & Lomba Konten",
-      "division": "Divisi Event & Publikasi",
+      "role": "Media Specialist",
+      "division": "Divisi & Biro Sanggar",
       "photo": "/images/sanggar/logo-nirwana.png",
       "hasRealPhoto": false,
       "contact": "WA: 0882-0088-60707",
-      "socialLabel": "WhatsApp Narahubung Event",
+      "socialLabel": "WhatsApp Narahubung",
       "socialUrl": "https://wa.me/62882008860707",
-      "bio": "Koordinator dan narahubung kegiatan pementasan Road to Exhibition 2026 serta Lomba Konten Video Reels Nirwana Art Studio Wonosobo."
+      "bio": "Menangani dokumentasi visual, publikasi digital, pengelolaan kanal media sosial, serta konten kegiatan pementasan sanggar."
+    },
+    {
+      "id": "member-safa",
+      "name": "Safa",
+      "role": "Apresiasi Gelar Seni",
+      "division": "Divisi & Biro Sanggar",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "Melalui Admin Resmi NASW",
+      "bio": "Mengawal persiapan panggung pementasan, agenda gelar seni Extravaganza, dan keterlibatan murid di berbagai festival budaya."
+    },
+    {
+      "id": "member-pita",
+      "name": "Pita",
+      "role": "Biro Apresiasi",
+      "division": "Divisi & Biro Sanggar",
+      "photo": "/images/sanggar/logo-nirwana.png",
+      "hasRealPhoto": false,
+      "contact": "Melalui Admin Resmi NASW",
+      "bio": "Mendukung kegiatan apresiasi karya seni, pementasan sanggar, serta pendampingan murid dalam setiap perhelatan budaya."
     },
     {
       "id": "member-instructors",
-      "name": "Tim Instruktur Muda NASW",
-      "role": "Pengajar Kelas Reguler & Repertoar",
-      "division": "Divisi Pelatihan",
-      "photo": "/images/gallery/instruktur-1.jpg",
+      "name": "Keluarga Besar Pengurus & Pengajar NASW",
+      "role": "Tim Pengurus & Pengajar Sanggar",
+      "division": "Penggerak Sanggar",
+      "photo": "/images/sanggar/pengurus-instruktur.jpg",
       "hasRealPhoto": true,
       "contact": "Latihan Rutin Sabtu, 13.30 WIB",
       "socialLabel": "@nirwana_art_studio_wonosobo",
       "socialUrl": "https://www.instagram.com/nirwana_art_studio_wonosobo",
-      "bio": "Mendampingi latihan 6 jenjang kelas reguler (Ngrayung hingga Kunthi) dan pementasan murid. Instruktur aktif di kanal resmi antara lain @khairina.hy, @kynananaa, @ennaa_az, @sekarrrr_ayuuw, dan @pus_pitaadewii."
-    },
-    {
-      "id": "member-sekretaris",
-      "name": "Sekretaris Sanggar",
-      "role": "Sekretaris Nirwana Art Studio",
-      "division": "Pengurus Harian",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
-      "contact": "Melalui Admin Resmi NASW",
-      "bio": "Menangani surat-menyurat, dokumentasi jadwal latihan, dan koordinasi administrasi kemitraan sekolah. Profil lengkap pengurus akan diperbarui secara berkala."
-    },
-    {
-      "id": "member-bendahara",
-      "name": "Bendahara Sanggar",
-      "role": "Bendahara Nirwana Art Studio",
-      "division": "Pengurus Harian",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
-      "contact": "Melalui Admin Resmi NASW",
-      "bio": "Mengelola administrasi biaya pendaftaran, SPP bulanan, perlengkapan seragam, serta pelaporan keuangan sanggar."
+      "bio": "Kebersamaan pimpinan, pengurus harian, dan para pengajar muda yang mendampingi latihan rutin keenam tingkatan kelas Nirwana Art Studio Wonosobo."
     }
   ],
-  "updateNote": "Profil potret beberapa pengurus harian akan dilengkapi secara bertahap mengikuti pembaruan resmi dari manajemen Nirwana Art Studio Wonosobo."
+  "updateNote": "Potret individu masing-masing pengurus akan dilengkapi secara bertahap mengikuti sesi dokumentasi terbaru Nirwana Art Studio Wonosobo."
 }

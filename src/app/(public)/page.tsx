@@ -152,7 +152,7 @@ export default function HomePage() {
           className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#8D0E22]"
         >
           <img
-            src="/images/sanggar/poster-pendaftaran.jpeg"
+            src="/images/sanggar/poster-pendaftaran-baru.jpg"
             alt="Pendaftaran Siswa Baru 6 Kelas Nirwana Art Studio Wonosobo"
             loading="lazy"
             decoding="async"

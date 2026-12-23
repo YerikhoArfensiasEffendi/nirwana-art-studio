@@ -26,7 +26,7 @@ export const SITE_CONFIG = {
   descriptionEn:
     "A platform designed to foster students' artistic talents and interests, enabling students both to preserve traditional art forms and to achieve excellence through them.",
   logoPath: "/images/sanggar/logo-nirwana.png",
-  posterPath: "/images/sanggar/poster-pendaftaran.jpeg",
+  posterPath: "/images/sanggar/poster-pendaftaran-baru.jpg",
   foundedDate: "24 Agustus 2026",
   grandLaunchingDate: "13 November 2026",
   launchingVenue: "Allure Square Wonosobo",

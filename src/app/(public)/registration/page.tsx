@@ -27,7 +27,7 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
         title="Bergabung Bersama Nirwana Art Studio Wonosobo"
         subtitle="Mari bergabung dan menari bersama kami. Tersedia 6 tingkatan kelas dari Ngrayung hingga Nikelwarti serta Kelas Kunthi (Ibu-Ibu), berlatih rutin setiap Sabtu pukul 13.30 WIB di Don Bosco Wonosobo."
         breadcrumbLabel="Pendaftaran"
-        image="/images/sanggar/poster-pendaftaran.jpeg"
+        image="/images/sanggar/poster-pendaftaran-baru.jpg"
       />
 
       <section className="w-full py-16 bg-slate-50">

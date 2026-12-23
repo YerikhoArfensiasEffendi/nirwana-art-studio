@@ -22,7 +22,7 @@ export default function PengurusPage() {
         title="Struktur Organisasi & Pengurus"
         subtitle="Para penggerak di balik ruang latihan, pendamping murid, pengelola kostum, dan tim pengajar Nirwana Art Studio Wonosobo."
         breadcrumbLabel="Pengurus"
-        image="/images/gallery/instruktur-1.jpg"
+        image="/images/sanggar/pengurus-instruktur.jpg"
       />
 
       {/* 1. BAGAN STRUKTUR ORGANISASI (Di Atas Sendiri — Clean Hierarchical Lines, Tanpa Card Berat) */}
@@ -68,11 +68,11 @@ export default function PengurusPage() {
             {/* Level 2: Pengurus Harian & Administrasi */}
             {midLevel && (
               <div className="w-full">
-                <div aria-hidden="true" className="hidden md:block w-2/3 mx-auto h-px bg-slate-300" />
+                <div aria-hidden="true" className="hidden md:block w-1/2 mx-auto h-px bg-slate-300" />
                 <p className="text-center text-[11px] font-bold uppercase tracking-[0.2em] text-[#0E3A5D] mt-4 mb-6">
                   02 • {midLevel.title}
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 md:gap-8 max-w-2xl mx-auto">
                   {midLevel.nodes.map((node) => (
                     <div
                       key={node.role}
@@ -101,11 +101,11 @@ export default function PengurusPage() {
             {/* Level 3: Divisi Operasional & Pelatihan */}
             {divLevel && (
               <div className="w-full">
-                <div aria-hidden="true" className="hidden md:block w-2/3 mx-auto h-px bg-slate-300" />
+                <div aria-hidden="true" className="hidden md:block w-4/5 mx-auto h-px bg-slate-300" />
                 <p className="text-center text-[11px] font-bold uppercase tracking-[0.2em] text-[#0E3A5D] mt-4 mb-6">
                   03 • {divLevel.title}
                 </p>
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 md:gap-8">
+                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6">
                   {divLevel.nodes.map((node) => (
                     <div
                       key={node.role}

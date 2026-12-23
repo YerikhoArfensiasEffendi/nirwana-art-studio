@@ -23,7 +23,7 @@
       "ctaHref": "/registration",
       "secondaryLabel": "Jadwal & Biaya",
       "secondaryHref": "/schedule",
-      "image": "/images/sanggar/poster-pendaftaran.jpeg",
+      "image": "/images/sanggar/poster-pendaftaran-baru.jpg",
       "imageAlt": "Poster Pendaftaran Siswa Baru Nirwana Art Studio Wonosobo"
     },
     {
@@ -36,8 +36,8 @@
       "ctaHref": "/about#pendiri",
       "secondaryLabel": "Struktur & Pengurus",
       "secondaryHref": "/pengurus",
-      "image": "/images/gallery/instruktur-1.jpg",
-      "imageAlt": "Tim pengurus dan instruktur Nirwana Art Studio Wonosobo"
+      "image": "/images/sanggar/pengurus-instruktur.jpg",
+      "imageAlt": "Foto bersama pengurus, koreografer, dan instruktur Nirwana Art Studio Wonosobo"
     },
     {
       "id": "slide-kolaborasi",
@@ -187,7 +187,7 @@
     { "name": "MI Hamka Kalibeber", "category": "Penerima Penghargaan Peresmian (13 Nov 2026)" },
     { "name": "SLB/B Karya Bakti \"Don Bosco\" Wonosobo", "category": "Sekolah Mitra & Training Center Resmi" },
     { "name": "SMA N 1 Kertek (SMAKER)", "category": "Kolaborasi Pembinaan Gebyar Budaya 2026" },
-    { "name": "MI Ma'arif Pajerukan", "category": "Kolaborasi Pembinaan Perbasama III 2026" }
+    { "name": "MI Ma'arif", "category": "Kolaborasi Pembinaan Perbasama III 2026" }
   ],
   "endorsements": {
     "government": [
@@ -198,6 +198,7 @@
       "Khairul Umam — Tokoh / Insan Pendidikan Wonosobo"
     ],
     "nationalArtists": [
+      "Didik Nini Thowok — Maestro Tari",
       "Wayang Orang Sriwedari Surakarta (Guntur Kusuma Widagdo, S.Sn. & Triageng)",
       "Wayang Orang Ngesti Pandowo Semarang (Paminto)"
     ],
