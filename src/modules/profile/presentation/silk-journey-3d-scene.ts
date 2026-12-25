@@ -816,64 +816,38 @@ function buildMonumentByChapter(
 
     hero.add(stageGroup);
   } else if (index === 3) {
-    // 2019: Mahkota Jamang Topeng Lengger & Gunung Kembar Sindoro-Sumbing (6 Tonggak)
+    // 2019: Custom 3D PBR Sindoro-Sumbing & Lengger Model (loaded asynchronously with twin-peak fallback)
+    const stageGroup = new THREE.Group();
+
+    const fallbackGroup = new THREE.Group();
+    fallbackGroup.name = "pos3-fallback";
+
     const plinth = buildFloatingLotusPlinth(mats, 0.72);
     plinth.position.y = -0.74;
-    hero.add(plinth);
+    fallbackGroup.add(plinth);
 
-    // Sculpted Twin Peaks (Sindoro & Sumbing) in carved dark obsidian with golden contour rings
     const peakLeft = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.74, 7), mats.obsidianStone);
     peakLeft.position.set(-0.26, -0.34, -0.06);
     const peakRight = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.66, 7), mats.obsidianStone);
     peakRight.position.set(0.28, -0.38, 0.06);
-    hero.add(peakLeft, peakRight);
+    fallbackGroup.add(peakLeft, peakRight);
+    stageGroup.add(fallbackGroup);
 
-    // Ornate Gilded Javanese Jamang / Siger Dance Crown floating majestically above the peaks
-    const crown = new THREE.Group();
-    crown.position.y = 0.24;
+    const glbSlot = new THREE.Group();
+    glbSlot.name = "pos3-glb-slot";
+    glbSlot.position.y = 0.02;
+    glbSlot.rotation.x = 0.18;
+    stageGroup.add(glbSlot);
 
-    const band = new THREE.Mesh(
-      new THREE.TorusGeometry(0.48, 0.036, 12, 48),
-      mats.antiqueGold
-    );
-    band.rotation.x = Math.PI / 2;
-    crown.add(band);
+    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.5, 14, 1.4);
+    keySpotlight.position.set(0.55, 1.05, 2.35);
+    stageGroup.add(keySpotlight);
 
-    // Sweeping front Siger filigree crest arches
-    for (const scale of [1.0, 0.78]) {
-      const crestCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(-0.48 * scale, 0, 0.06),
-        new THREE.Vector3(-0.36 * scale, 0.36 * scale, 0.22),
-        new THREE.Vector3(0, 0.68 * scale, 0.32),
-        new THREE.Vector3(0.36 * scale, 0.36 * scale, 0.22),
-        new THREE.Vector3(0.48 * scale, 0, 0.06)
-      ]);
-      crown.add(
-        new THREE.Mesh(new THREE.TubeGeometry(crestCurve, 34, 0.024 * scale, 10, false), mats.brightGold)
-      );
-    }
+    const rimSpotlight = new THREE.PointLight(0xd92646, 2.1, 11, 1.5);
+    rimSpotlight.position.set(-1.3, 0.5, -1.55);
+    stageGroup.add(rimSpotlight);
 
-    // Central crimson-ruby dance medallion gem
-    const centralRuby = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.13, 1),
-      makeLanternCoreMat(0xe02847, 0x9e0f27, 1.15)
-    );
-    centralRuby.position.set(0, 0.28, 0.28);
-    centralRuby.scale.set(0.85, 1.25, 0.55);
-    crown.add(centralRuby);
-
-    // 6 Faceted Golden Crest Jewels symbolizing the 6 milestones of 2019
-    const jewelRing = new THREE.Group();
-    for (let j = 0; j < 6; j++) {
-      const a = (j / 6) * Math.PI * 2;
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), mats.brightGold);
-      gem.position.set(Math.cos(a) * 0.66, 0.08, Math.sin(a) * 0.66);
-      gem.scale.set(0.75, 1.35, 0.75);
-      jewelRing.add(gem);
-    }
-    crown.add(jewelRing);
-    accentSpinners.push(jewelRing);
-    hero.add(crown);
+    hero.add(stageGroup);
   } else if (index === 4) {
     // 2020: Custom 3D PBR Semarang Irama Syariah Model (loaded asynchronously with lantern fallback)
     const stageGroup = new THREE.Group();
@@ -1462,14 +1436,14 @@ export function createSilkJourney3DScene(
       accentSpinners,
       haloSprite,
       basePos: pt.clone(),
-      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 || idx === 4 || idx === 2 ? 1.02 : 0.94,
+      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 || idx === 4 || idx === 3 || idx === 2 ? 1.02 : 0.94,
       isClimax,
       isFinale,
-      isFrontShowcase: isFinale || idx === 7 || idx === 5 || idx === 4 || idx === 2
+      isFrontShowcase: isFinale || idx === 7 || idx === 5 || idx === 4 || idx === 3 || idx === 2
     };
   });
 
-  // Load custom web-optimized 3D PBR GLB hero models into Pos 03 (2018), Pos 05 (2020), Pos 06 (2021), Pos 08 (2024–2025) & Pos 09 (2026)
+  // Load custom web-optimized 3D PBR GLB hero models into Pos 03 (2018), Pos 04 (2019), Pos 05 (2020), Pos 06 (2021), Pos 08 (2024–2025) & Pos 09 (2026)
   const gltfLoader = new GLTFLoader();
   const loadedCustomModels: THREE.Object3D[] = [];
 
@@ -1553,6 +1527,15 @@ export function createSilkJourney3DScene(
     slotName: "pos2-glb-slot",
     fallbackName: "pos2-fallback",
     url: "/models/nirwana-2018-3d.glb",
+    targetMaxSpan: 2.35,
+    rotationY: -Math.PI / 2
+  });
+
+  mountCustomPbrModel({
+    node: nodes[3],
+    slotName: "pos3-glb-slot",
+    fallbackName: "pos3-fallback",
+    url: "/models/nirwana-2019-3d.glb",
     targetMaxSpan: 2.35,
     rotationY: -Math.PI / 2
   });
