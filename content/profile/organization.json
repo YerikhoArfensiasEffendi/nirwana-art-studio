@@ -5,6 +5,7 @@
       "title": "Pimpinan & Pendiri",
       "nodes": [
         {
+          "memberId": "member-waket",
           "role": "Pendiri & Ketua",
           "name": "Waket Prasudi Puger, S.Pd.",
           "detail": "",
@@ -17,12 +18,14 @@
       "title": "Pengurus Harian",
       "nodes": [
         {
+          "memberId": "member-karin",
           "role": "Sekretaris",
           "name": "Karin",
           "detail": "",
           "verified": true
         },
         {
+          "memberId": "member-dinta",
           "role": "Bendahara",
           "name": "Dinta",
           "detail": "",
@@ -35,30 +38,35 @@
       "title": "Divisi & Biro Sanggar",
       "nodes": [
         {
+          "memberId": "member-wahyu",
           "role": "Humas & Publikasi",
           "name": "Wahyu",
           "detail": "",
           "verified": true
         },
         {
+          "memberId": "member-vivi",
           "role": "Pendidikan & Keahlian",
           "name": "Vivi",
           "detail": "",
           "verified": true
         },
         {
+          "memberId": "member-damar",
           "role": "Media Specialist",
           "name": "Damar",
           "detail": "",
           "verified": true
         },
         {
+          "memberId": "member-safa",
           "role": "Apresiasi Gelar Seni",
           "name": "Safa",
           "detail": "",
           "verified": true
         },
         {
+          "memberId": "member-pita",
           "role": "Biro Apresiasi",
           "name": "Pita",
           "detail": "",

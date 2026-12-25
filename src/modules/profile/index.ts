@@ -72,6 +72,7 @@ export interface StudioProfile {
 }
 
 export interface OrgNode {
+  readonly memberId?: string;
   readonly role: string;
   readonly name: string;
   readonly detail: string;
