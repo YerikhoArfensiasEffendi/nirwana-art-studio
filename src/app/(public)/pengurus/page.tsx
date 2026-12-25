@@ -84,11 +84,6 @@ function OrgTreeCard({ node, member, tier }: OrgTreeCardProps) {
           >
             {node.name}
           </h3>
-          {member?.bio && (
-            <p className="mt-2 text-xs text-slate-600 leading-relaxed line-clamp-3">
-              {member.bio}
-            </p>
-          )}
         </div>
 
         {(member?.socialUrl || tier === 1) && (
