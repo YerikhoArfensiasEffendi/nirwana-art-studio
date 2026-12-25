@@ -36,8 +36,8 @@ enum RegistrationStatus {
 }
 
 model Student {
-  id                     String        @id @default(uuid())
-  studentCode            String        @unique
+  id                     String             @id @default(uuid())
+  studentCode            String             @unique
   fullName               String
   classSlug              String
   enrollmentDate         String
@@ -46,21 +46,22 @@ model Student {
   guardianName           String?
   phone                  String
   address                String?
-  includeRegistrationFee Boolean       @default(true)
-  includeMonthlySpp      Boolean       @default(true)
-  uniformType            String        @default("none")
-  extraFeeIDR            Int           @default(0)
+  includeRegistrationFee Boolean            @default(true)
+  includeMonthlySpp      Boolean            @default(true)
+  uniformType            String             @default("none")
+  extraFeeIDR            Int                @default(0)
   baseFeeIDR             Int
-  hasScholarship         Boolean       @default(false)
+  hasScholarship         Boolean            @default(false)
   scholarshipType        String?
-  scholarshipPercent     Int           @default(0)
-  scholarshipDiscountIDR Int           @default(0)
+  scholarshipPercent     Int                @default(0)
+  scholarshipDiscountIDR Int                @default(0)
   totalDueIDR            Int
-  paymentStatus          PaymentStatus @default(UNPAID)
-  paidAmountIDR          Int           @default(0)
+  paymentStatus          PaymentStatus      @default(UNPAID)
+  paidAmountIDR          Int                @default(0)
   notes                  String?
-  createdAt              DateTime      @default(now())
-  updatedAt              DateTime      @updatedAt
+  createdAt              DateTime           @default(now())
+  updatedAt              DateTime           @updatedAt
+  sppRecords             MonthlySppRecord[]
 
   @@index([classSlug])
   @@index([paymentStatus])
@@ -71,4 +72,66 @@ enum PaymentStatus {
   UNPAID
   PARTIAL
   PAID
+}
+
+enum AdminRole {
+  SUPER_ADMIN
+  TREASURER
+  SECRETARY
+  STAFF
+}
+
+model AdminUser {
+  id           String    @id @default(uuid())
+  username     String    @unique
+  displayName  String
+  role         AdminRole @default(STAFF)
+  passwordHash String
+  active       Boolean   @default(true)
+  lastLoginAt  DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([role])
+  @@index([active])
+}
+
+enum SppStatus {
+  UNPAID
+  PARTIAL
+  PAID
+  WAIVED
+}
+
+model MonthlySppRecord {
+  id            String    @id @default(uuid())
+  studentId     String
+  student       Student   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  period        String    // YYYY-MM
+  amountDueIDR  Int
+  amountPaidIDR Int       @default(0)
+  status        SppStatus @default(UNPAID)
+  paidAt        DateTime?
+  recordedBy    String
+  notes         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@unique([studentId, period])
+  @@index([period, status])
+}
+
+model AuditLog {
+  id               String   @id @default(uuid())
+  actorUsername    String
+  actorDisplayName String
+  actorRole        String
+  action           String
+  entityType       String
+  entityId         String?
+  summary          String
+  createdAt        DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([entityType, entityId])
 }

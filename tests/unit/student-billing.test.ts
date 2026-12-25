@@ -108,7 +108,7 @@ describe("FileStudentRepository & student use cases", () => {
 
     try {
       const initial = await listStudentsUseCase(repo);
-      expect(initial.students.length).toBeGreaterThan(0);
+      expect(initial.students.length).toBe(0);
 
       const created = await createStudentUseCase(repo, {
         fullName: "Nadia Permata",

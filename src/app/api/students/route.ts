@@ -1,5 +1,9 @@
 import { SECURITY_CONFIG } from "@/config/security";
-import { getAdminSession } from "@/infrastructure/security/admin-auth";
+import {
+  getAdminSession,
+  getSessionDisplayName,
+  getSessionRole
+} from "@/infrastructure/security/admin-auth";
 import { MemoryRateLimiter } from "@/infrastructure/security/rate-limiter";
 import {
   getClientIp,
@@ -7,10 +11,13 @@ import {
   noStoreJson,
   readJsonBodyWithLimit
 } from "@/infrastructure/security/request-guard";
+import { canManageStudents } from "@/modules/admin-users/domain/admin-user";
+import { recordAuditEvent } from "@/modules/audit/infrastructure/audit-log-repository";
 import {
   createStudentUseCase,
   listStudentsUseCase
 } from "@/modules/students/application/use-cases/manage-students";
+import { formatIDR } from "@/modules/students/domain/entities/student";
 import { createStudentRepository } from "@/modules/students/infrastructure/repositories/create-student-repository";
 import { studentInputSchema } from "@/modules/students/presentation/schemas/student-schema";
 
@@ -66,6 +73,13 @@ export async function POST(request: Request) {
       { status: 401 }
     );
   }
+  const role = getSessionRole(session);
+  if (!canManageStudents(role)) {
+    return noStoreJson(
+      { error: "Role akun Anda tidak memiliki izin menambah siswa baru." },
+      { status: 403 }
+    );
+  }
 
   const limit = adminStudentRateLimiter.check(`students-write:${getClientIp(request)}`);
   if (!limit.allowed) {
@@ -96,6 +110,16 @@ export async function POST(request: Request) {
     const repository = createStudentRepository();
     const created = await createStudentUseCase(repository, parsed.data);
     const updatedList = await listStudentsUseCase(repository);
+
+    await recordAuditEvent({
+      actorUsername: session.username,
+      actorDisplayName: getSessionDisplayName(session),
+      actorRole: role,
+      action: "STUDENT_CREATE",
+      entityType: "student",
+      entityId: created.id,
+      summary: `Menambahkan siswa ${created.fullName} (${created.studentCode}) — tagihan ${formatIDR(created.totalDueIDR)} (${created.paymentStatus}).`
+    });
 
     return noStoreJson(
       {

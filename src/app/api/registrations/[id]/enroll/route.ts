@@ -1,5 +1,9 @@
 import { SECURITY_CONFIG } from "@/config/security";
-import { getAdminSession } from "@/infrastructure/security/admin-auth";
+import {
+  getAdminSession,
+  getSessionDisplayName,
+  getSessionRole
+} from "@/infrastructure/security/admin-auth";
 import { MemoryRateLimiter } from "@/infrastructure/security/rate-limiter";
 import {
   getClientIp,
@@ -7,6 +11,8 @@ import {
   isValidRecordId,
   noStoreJson
 } from "@/infrastructure/security/request-guard";
+import { canManageStudents } from "@/modules/admin-users/domain/admin-user";
+import { recordAuditEvent } from "@/modules/audit/infrastructure/audit-log-repository";
 import {
   enrollRegistrationAsStudentUseCase,
   listRegistrationsUseCase
@@ -56,6 +62,14 @@ export async function POST(request: Request, context: RouteContext) {
   }
 
   try {
+    const role = getSessionRole(session);
+    if (!canManageStudents(role)) {
+      return noStoreJson(
+        { error: "Role akun Anda tidak memiliki izin menerima pendaftar menjadi siswa." },
+        { status: 403 }
+      );
+    }
+
     const registrationRepo = createRegistrationRepository();
     const studentRepo = createStudentRepository();
 
@@ -74,6 +88,16 @@ export async function POST(request: Request, context: RouteContext) {
             : 400;
       return noStoreJson({ error: result.message, code: result.code }, { status });
     }
+
+    await recordAuditEvent({
+      actorUsername: session.username,
+      actorDisplayName: getSessionDisplayName(session),
+      actorRole: role,
+      action: "REG_ENROLL",
+      entityType: "registration",
+      entityId: result.registration.id,
+      summary: `Menerima pendaftar ${result.registration.fullName} (${result.registration.registrationNo}) menjadi siswa aktif ${result.student.studentCode}.`
+    });
 
     const [regList, studentList] = await Promise.all([
       listRegistrationsUseCase(registrationRepo),

@@ -161,7 +161,7 @@ export function AdminLoginForm() {
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="Masukkan username admin"
+                placeholder="Contoh: waket, dinta, karin, atau damar"
                 className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-[#7F101D] focus:outline-none focus:ring-2 focus:ring-[#7F101D]/20"
               />
             </div>

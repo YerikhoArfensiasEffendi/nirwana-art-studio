@@ -4,7 +4,8 @@ import {
   assertAdminAuthOperational,
   buildAdminCookieOptions,
   createAdminSessionToken,
-  verifyAdminCredentials
+  verifyAdminCredentials,
+  verifyScryptPasswordHash
 } from "@/infrastructure/security/admin-auth";
 import { MemoryRateLimiter } from "@/infrastructure/security/rate-limiter";
 import {
@@ -13,6 +14,9 @@ import {
   noStoreJson,
   readJsonBodyWithLimit
 } from "@/infrastructure/security/request-guard";
+import type { AdminRole } from "@/modules/admin-users/domain/admin-user";
+import { createAdminUserRepository } from "@/modules/admin-users/infrastructure/admin-user-repository";
+import { recordAuditEvent } from "@/modules/audit/infrastructure/audit-log-repository";
 
 export const dynamic = "force-dynamic";
 
@@ -74,7 +78,8 @@ export async function POST(request: Request) {
   }
 
   const { username, password } = parsed.data;
-  const userKey = `admin-login-user:${username.toLowerCase()}`;
+  const normalizedUsername = username.trim().toLowerCase();
+  const userKey = `admin-login-user:${normalizedUsername}`;
   const userStatus = failedLoginByUser.peek(userKey);
   if (!userStatus.allowed) {
     return noStoreJson(
@@ -86,8 +91,53 @@ export async function POST(request: Request) {
     );
   }
 
-  const valid = verifyAdminCredentials(username, password);
-  if (!valid) {
+  let authenticatedMeta: {
+    userId: string;
+    username: string;
+    displayName: string;
+    role: AdminRole;
+  } | null = null;
+
+  try {
+    const userRepo = createAdminUserRepository();
+    const dbUser = await userRepo.findByUsername(normalizedUsername);
+    if (dbUser) {
+      if (!dbUser.active) {
+        return noStoreJson(
+          { error: "Akun pengurus ini sedang dinonaktifkan. Hubungi Pimpinan / Super Admin." },
+          { status: 403 }
+        );
+      }
+      if (verifyScryptPasswordHash(password, dbUser.passwordHash)) {
+        authenticatedMeta = {
+          userId: dbUser.id,
+          username: dbUser.username,
+          displayName: dbUser.displayName,
+          role: dbUser.role
+        };
+        await userRepo
+          .update(dbUser.id, { lastLoginAt: new Date().toISOString() })
+          .catch(() => undefined);
+      }
+    }
+  } catch (error) {
+    console.error(
+      "[POST /api/admin/auth/login] User repository check failed:",
+      error instanceof Error ? error.message : "unknown"
+    );
+  }
+
+  // Emergency / master Super Admin fallback via server environment credentials
+  if (!authenticatedMeta && verifyAdminCredentials(username, password)) {
+    authenticatedMeta = {
+      userId: "env-super-admin",
+      username: username.trim(),
+      displayName: "Master Super Admin",
+      role: "SUPER_ADMIN"
+    };
+  }
+
+  if (!authenticatedMeta) {
     failedLoginByIp.check(ipKey);
     failedLoginByUser.check(userKey);
     return noStoreJson(
@@ -96,13 +146,38 @@ export async function POST(request: Request) {
     );
   }
 
-  // Clear failed attempt counters upon successful authentication
   failedLoginByIp.reset(ipKey);
   failedLoginByUser.reset(userKey);
 
-  const token = createAdminSessionToken(username);
+  const token = createAdminSessionToken(
+    authenticatedMeta.username,
+    undefined,
+    Date.now(),
+    {
+      userId: authenticatedMeta.userId,
+      displayName: authenticatedMeta.displayName,
+      role: authenticatedMeta.role
+    }
+  );
+
+  await recordAuditEvent({
+    actorUsername: authenticatedMeta.username,
+    actorDisplayName: authenticatedMeta.displayName,
+    actorRole: authenticatedMeta.role,
+    action: "LOGIN",
+    entityType: "session",
+    entityId: authenticatedMeta.userId,
+    summary: `${authenticatedMeta.displayName} (${authenticatedMeta.username}) masuk ke Portal Admin.`
+  });
+
   const response = noStoreJson(
-    { authenticated: true, username },
+    {
+      authenticated: true,
+      userId: authenticatedMeta.userId,
+      username: authenticatedMeta.username,
+      displayName: authenticatedMeta.displayName,
+      role: authenticatedMeta.role
+    },
     { status: 200 }
   );
   response.cookies.set({

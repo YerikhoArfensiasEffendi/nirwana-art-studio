@@ -3,9 +3,27 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { SITE_CONFIG } from "@/config/site";
+import {
+  ADMIN_ROLE_LABELS,
+  canDeleteRecords,
+  canManageFinance,
+  canManageStudents,
+  canManageUsers,
+  canViewAudit,
+  type AdminRole,
+  type PublicAdminUser
+} from "@/modules/admin-users/domain/admin-user";
+import { AdminAccountSecurityPanel } from "@/modules/admin-users/presentation/components/AdminAccountSecurityPanel";
+import type { AuditLogRecord } from "@/modules/audit/domain/audit-log";
+import { AuditLogPanel } from "@/modules/audit/presentation/components/AuditLogPanel";
 import type { DanceProgram } from "@/modules/programs";
 import type { SerializedRegistration } from "@/modules/registration/application/use-cases/manage-registrations";
 import type { RegistrationStatus } from "@/modules/registration/domain/entities/registration";
+import type {
+  MonthlySppSummary,
+  SppLedgerRow
+} from "@/modules/spp/domain/spp-record";
+import { SppLedgerPanel } from "@/modules/spp/presentation/components/SppLedgerPanel";
 import {
   formatIDR,
   summarizeStudents,
@@ -19,9 +37,19 @@ import { buildCsvContent } from "@/shared/utils/csv";
 const LEGACY_STORAGE_KEY = "nasw_admin_students_v1";
 
 interface AdminDashboardClientProps {
-  readonly username: string;
+  readonly currentUser: {
+    readonly userId: string;
+    readonly username: string;
+    readonly displayName: string;
+    readonly role: AdminRole;
+  };
   readonly initialStudents: readonly StudentRecord[];
   readonly initialRegistrations: readonly SerializedRegistration[];
+  readonly initialSppPeriod: string;
+  readonly initialSppRows: readonly SppLedgerRow[];
+  readonly initialSppSummary: MonthlySppSummary;
+  readonly initialAuditLogs: readonly AuditLogRecord[];
+  readonly initialAdminUsers: readonly PublicAdminUser[];
   readonly programs: readonly DanceProgram[];
   readonly storageMode: "postgresql" | "vercel-blob" | "json-file";
   readonly usingDefaultSecurity: boolean;
@@ -31,9 +59,12 @@ type NavSection =
   | "dashboard"
   | "registrations"
   | "students"
+  | "spp"
   | "cards"
   | "scholarship"
-  | "unpaid";
+  | "unpaid"
+  | "audit"
+  | "users";
 
 type PaymentFilter = "ALL" | PaymentStatus;
 type ScholarshipFilter = "ALL" | "SCHOLARSHIP" | "REGULAR";
@@ -144,18 +175,31 @@ function formatFieldErrors(fieldErrors?: Record<string, string[]>): string | nul
 }
 
 export function AdminDashboardClient({
-  username,
+  currentUser,
   initialStudents,
   initialRegistrations,
+  initialSppPeriod,
+  initialSppRows,
+  initialSppSummary,
+  initialAuditLogs,
+  initialAdminUsers,
   programs,
   storageMode,
   usingDefaultSecurity
 }: AdminDashboardClientProps) {
   const router = useRouter();
+  const allowManageStudents = canManageStudents(currentUser.role);
+  const allowManageFinance = canManageFinance(currentUser.role);
+  const allowDelete = canDeleteRecords(currentUser.role);
+  const allowViewAudit = canViewAudit(currentUser.role);
+  const allowManageUsers = canManageUsers(currentUser.role);
+
   const [students, setStudents] = useState<StudentRecord[]>([...initialStudents]);
   const [registrations, setRegistrations] = useState<SerializedRegistration[]>([
     ...initialRegistrations
   ]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([...initialAuditLogs]);
+  const [refreshingAudit, setRefreshingAudit] = useState(false);
   const [activeNav, setActiveNav] = useState<NavSection>("dashboard");
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
     initialStudents[0]?.id ?? null
@@ -807,13 +851,36 @@ export function AdminDashboardClient({
     showToast(`File ${filename} berhasil diunduh.`);
   };
 
+  const handleRefreshAudit = useCallback(async () => {
+    if (!allowViewAudit) return;
+    setRefreshingAudit(true);
+    try {
+      const res = await fetch("/api/admin/audit?limit=100", { cache: "no-store" });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      if (res.ok) {
+        const data = (await res.json()) as { logs?: AuditLogRecord[] };
+        if (Array.isArray(data.logs)) {
+          setAuditLogs(data.logs);
+        }
+      }
+    } finally {
+      setRefreshingAudit(false);
+    }
+  }, [allowViewAudit, router]);
+
   const pageTitleMap: Record<NavSection, string> = {
     dashboard: "Dashboard",
     registrations: "Pendaftar Online Masuk",
     students: "Semua Siswa & Pembayaran",
+    spp: "Buku SPP Bulanan",
     cards: "Kartu Identitas per Kelas",
     scholarship: "Penerima Beasiswa",
-    unpaid: "Tagihan Belum Lunas"
+    unpaid: "Tagihan Belum Lunas",
+    audit: "Log Aktivitas & Audit Pembayaran",
+    users: "Akun Pengurus & Keamanan"
   };
 
   const unpaidAttentionCount = summary.unpaidCount + summary.partialCount;
@@ -833,9 +900,12 @@ export function AdminDashboardClient({
       highlight: registrationSummary.pendingCount > 0
     },
     { id: "students", label: "Semua Siswa", count: students.length },
+    { id: "spp", label: "Buku SPP Bulanan" },
     { id: "cards", label: "Kartu per Kelas", count: programs.length },
     { id: "scholarship", label: "Beasiswa", count: summary.scholarshipCount },
-    { id: "unpaid", label: "Belum Bayar", count: unpaidAttentionCount }
+    { id: "unpaid", label: "Belum Bayar", count: unpaidAttentionCount },
+    ...(allowViewAudit ? [{ id: "audit" as const, label: "Log Aktivitas" }] : []),
+    { id: "users", label: allowManageUsers ? "Akun & Keamanan" : "Keamanan Akun" }
   ];
 
   const renderSidebarContent = () => (
@@ -1061,11 +1131,15 @@ export function AdminDashboardClient({
               className="flex items-center gap-2.5 rounded-full py-1 pl-1 pr-2 hover:bg-slate-100 transition-colors"
             >
               <div className="w-9 h-9 rounded-full bg-[#7F101D] text-white text-xs font-bold flex items-center justify-center">
-                {getInitials(username)}
+                {getInitials(currentUser.displayName)}
               </div>
               <div className="hidden sm:block text-left leading-tight">
-                <p className="text-xs font-bold text-[#2D1216] capitalize">{username}</p>
-                <p className="text-[11px] text-slate-600">Pengurus NASW</p>
+                <p className="text-xs font-bold text-[#2D1216] max-w-[140px] truncate">
+                  {currentUser.displayName}
+                </p>
+                <p className="text-[11px] text-slate-600 max-w-[140px] truncate">
+                  {ADMIN_ROLE_LABELS[currentUser.role]}
+                </p>
               </div>
               <svg className="w-3.5 h-3.5 text-slate-600 hidden sm:block" viewBox="0 0 20 20" fill="currentColor">
                 <path fillRule="evenodd" d="M5.23 7.21a.75.75 0 011.06.02L10 11.168l3.71-3.938a.75.75 0 111.08 1.04l-4.25 4.5a.75.75 0 01-1.08 0l-4.25-4.5a.75.75 0 01.02-1.06z" clipRule="evenodd" />
@@ -1117,6 +1191,17 @@ export function AdminDashboardClient({
                   className="w-full text-left px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
                 >
                   Cetak Ringkasan
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    setProfileMenuOpen(false);
+                    navigateSection("users");
+                  }}
+                  className="w-full text-left px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Akun &amp; Ganti Password
                 </button>
                 <div className="my-1 border-t border-slate-100" />
                 <button
@@ -1267,14 +1352,16 @@ export function AdminDashboardClient({
                 <span>Print</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => openCreateModal(classFilter !== "ALL" ? classFilter : undefined)}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#7F101D] hover:bg-[#5E0A14] text-white text-xs font-bold px-4 py-2 transition-colors shadow-sm"
-              >
-                <span aria-hidden="true">+</span>
-                <span>Input Siswa</span>
-              </button>
+              {allowManageStudents && (
+                <button
+                  type="button"
+                  onClick={() => openCreateModal(classFilter !== "ALL" ? classFilter : undefined)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#7F101D] hover:bg-[#5E0A14] text-white text-xs font-bold px-4 py-2 transition-colors shadow-sm"
+                >
+                  <span aria-hidden="true">+</span>
+                  <span>Input Siswa</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -2103,14 +2190,16 @@ export function AdminDashboardClient({
                                 >
                                   Edit
                                 </button>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => void handleDeleteStudent(student)}
-                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50 disabled:opacity-40"
-                                >
-                                  Hapus
-                                </button>
+              {allowDelete && (
+                <button
+                  type="button"
+                  disabled={isBusy}
+                  onClick={() => void handleDeleteStudent(student)}
+                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                >
+                  Hapus
+                </button>
+              )}
                               </div>
                             </td>
                           </tr>
@@ -2121,6 +2210,41 @@ export function AdminDashboardClient({
                 </table>
               </div>
             </div>
+          )}
+
+          {/* VIEW 4B: BUKU SPP BULANAN */}
+          {activeNav === "spp" && (
+            <SppLedgerPanel
+              initialPeriod={initialSppPeriod}
+              initialRows={initialSppRows}
+              initialSummary={initialSppSummary}
+              programs={programs}
+              canManageFinance={allowManageFinance}
+              onUnauthorized={() => router.replace("/admin/login")}
+              onToast={showToast}
+              onAuditMutated={() => void handleRefreshAudit()}
+            />
+          )}
+
+          {/* VIEW 5: LOG AKTIVITAS & AUDIT */}
+          {activeNav === "audit" && allowViewAudit && (
+            <AuditLogPanel
+              logs={auditLogs}
+              refreshing={refreshingAudit}
+              onRefresh={() => void handleRefreshAudit()}
+            />
+          )}
+
+          {/* VIEW 6: AKUN PENGURUS & KEAMANAN */}
+          {activeNav === "users" && (
+            <AdminAccountSecurityPanel
+              currentUser={currentUser}
+              canManageUsers={allowManageUsers}
+              initialUsers={initialAdminUsers}
+              onUnauthorized={() => router.replace("/admin/login")}
+              onToast={showToast}
+              onAuditMutated={() => void handleRefreshAudit()}
+            />
           )}
 
           {/* VIEW 4: KARTU IDENTITAS SISWA PER KELAS */}

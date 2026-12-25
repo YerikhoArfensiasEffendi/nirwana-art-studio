@@ -47,7 +47,7 @@ function createMemoryBlobAdapter<T>(options?: {
 }
 
 describe("BlobStudentRepository & BlobRegistrationRepository", () => {
-  it("auto-seeds students on first read and persists full CRUD with ETag concurrency retry", async () => {
+  it("starts clean without dummy students by default and persists full CRUD with ETag concurrency retry", async () => {
     const adapter = createMemoryBlobAdapter<StudentRecord[]>({ failOnceWithPrecondition: true });
     const repo = new BlobStudentRepository({
       pathname: "test/students.json",
@@ -55,7 +55,7 @@ describe("BlobStudentRepository & BlobRegistrationRepository", () => {
     });
 
     const initial = await repo.listAll();
-    expect(initial.length).toBeGreaterThanOrEqual(9);
+    expect(initial).toEqual([]);
 
     const created = await repo.create({
       studentCode: "NASW-2026-099",

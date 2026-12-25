@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { SECURITY_CONFIG } from "@/config/security";
-import { getAdminSession } from "@/infrastructure/security/admin-auth";
+import {
+  getAdminSession,
+  getSessionDisplayName,
+  getSessionRole
+} from "@/infrastructure/security/admin-auth";
 import { MemoryRateLimiter } from "@/infrastructure/security/rate-limiter";
 import {
   getClientIp,
@@ -9,6 +13,11 @@ import {
   noStoreJson,
   readJsonBodyWithLimit
 } from "@/infrastructure/security/request-guard";
+import {
+  canDeleteRecords,
+  canManageStudents
+} from "@/modules/admin-users/domain/admin-user";
+import { recordAuditEvent } from "@/modules/audit/infrastructure/audit-log-repository";
 import {
   deleteRegistrationUseCase,
   listRegistrationsUseCase,
@@ -74,6 +83,14 @@ export async function PATCH(request: Request, context: RouteContext) {
   }
 
   try {
+    const role = getSessionRole(session);
+    if (!canManageStudents(role)) {
+      return noStoreJson(
+        { error: "Role akun Anda tidak memiliki izin mengubah status pendaftaran." },
+        { status: 403 }
+      );
+    }
+
     const repository = createRegistrationRepository();
     const updated = await updateRegistrationStatusUseCase(
       repository,
@@ -87,6 +104,16 @@ export async function PATCH(request: Request, context: RouteContext) {
         { status: 404 }
       );
     }
+
+    await recordAuditEvent({
+      actorUsername: session.username,
+      actorDisplayName: getSessionDisplayName(session),
+      actorRole: role,
+      action: "REG_STATUS",
+      entityType: "registration",
+      entityId: updated.id,
+      summary: `Status pendaftaran ${updated.fullName} (${updated.registrationNo}) diubah ke ${updated.status}.`
+    });
 
     const updatedList = await listRegistrationsUseCase(repository);
     return noStoreJson(
@@ -138,7 +165,16 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
 
   try {
+    const role = getSessionRole(session);
+    if (!canDeleteRecords(role)) {
+      return noStoreJson(
+        { error: "Hanya Super Admin atau Bendahara yang dapat menghapus data pendaftaran." },
+        { status: 403 }
+      );
+    }
+
     const repository = createRegistrationRepository();
+    const target = await repository.findById(id);
     const removed = await deleteRegistrationUseCase(repository, id);
 
     if (!removed) {
@@ -147,6 +183,16 @@ export async function DELETE(request: Request, context: RouteContext) {
         { status: 404 }
       );
     }
+
+    await recordAuditEvent({
+      actorUsername: session.username,
+      actorDisplayName: getSessionDisplayName(session),
+      actorRole: role,
+      action: "REG_DELETE",
+      entityType: "registration",
+      entityId: id,
+      summary: `Menghapus data pendaftaran ${target?.fullName ?? id} (${target?.registrationNo ?? "-"}).`
+    });
 
     const updatedList = await listRegistrationsUseCase(repository);
     return noStoreJson(

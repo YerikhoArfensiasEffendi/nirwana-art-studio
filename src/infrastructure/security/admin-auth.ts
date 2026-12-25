@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { cookies } from "next/headers";
 import { getEnv, isStrictProductionDeployment, isUsingDefaultAdminSecurity } from "@/config/env";
+import {
+  normalizeAdminRole,
+  type AdminRole
+} from "@/modules/admin-users/domain/admin-user";
 
 export const ADMIN_SESSION_COOKIE = "nasw_admin_session";
 export const ADMIN_SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
@@ -31,11 +35,21 @@ export function revokeAdminSessionToken(
 }
 
 export interface AdminSession {
+  readonly userId?: string;
   readonly username: string;
-  readonly role: "admin";
+  readonly displayName?: string;
+  readonly role: "admin" | AdminRole;
   readonly iat: number;
   readonly exp: number;
   readonly jti: string;
+}
+
+export function getSessionRole(session: AdminSession): AdminRole {
+  return normalizeAdminRole(session.role);
+}
+
+export function getSessionDisplayName(session: AdminSession): string {
+  return session.displayName?.trim() || session.username;
 }
 
 function constantTimeMatch(a: string, b: string): boolean {
@@ -118,12 +132,19 @@ export function verifyAdminCredentials(
 export function createAdminSessionToken(
   username: string,
   secret: string = getEnv().ADMIN_SESSION_SECRET,
-  nowMs: number = Date.now()
+  nowMs: number = Date.now(),
+  meta?: {
+    readonly userId?: string;
+    readonly displayName?: string;
+    readonly role?: "admin" | AdminRole;
+  }
 ): string {
   const nowSec = Math.floor(nowMs / 1000);
   const session: AdminSession = {
+    ...(meta?.userId ? { userId: meta.userId } : {}),
     username: username.trim(),
-    role: "admin",
+    ...(meta?.displayName ? { displayName: meta.displayName.trim() } : {}),
+    role: meta?.role ?? "admin",
     iat: nowSec,
     exp: nowSec + ADMIN_SESSION_TTL_SECONDS,
     jti: crypto.randomBytes(12).toString("base64url")
@@ -132,6 +153,14 @@ export function createAdminSessionToken(
   const signature = signPayload(payloadB64, secret);
   return `${payloadB64}.${signature}`;
 }
+
+const ALLOWED_SESSION_ROLES = new Set<string>([
+  "admin",
+  "SUPER_ADMIN",
+  "TREASURER",
+  "SECRETARY",
+  "STAFF"
+]);
 
 export function verifyAdminSessionToken(
   token: string | undefined | null,
@@ -153,7 +182,8 @@ export function verifyAdminSessionToken(
     ) as Partial<AdminSession>;
 
     if (
-      decoded.role !== "admin" ||
+      typeof decoded.role !== "string" ||
+      !ALLOWED_SESSION_ROLES.has(decoded.role) ||
       typeof decoded.username !== "string" ||
       decoded.username.trim().length === 0 ||
       typeof decoded.exp !== "number" ||
@@ -185,8 +215,12 @@ export function verifyAdminSessionToken(
     }
 
     return {
+      ...(typeof decoded.userId === "string" && decoded.userId ? { userId: decoded.userId } : {}),
       username: decoded.username,
-      role: "admin",
+      ...(typeof decoded.displayName === "string" && decoded.displayName
+        ? { displayName: decoded.displayName }
+        : {}),
+      role: decoded.role as "admin" | AdminRole,
       iat,
       exp: decoded.exp,
       jti

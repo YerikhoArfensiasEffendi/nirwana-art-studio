@@ -18,22 +18,29 @@ export const STUDENTS_BLOB_PATHNAME = "nasw-data/students.json";
 export class BlobStudentRepository implements StudentRepository {
   private readonly adapter: BlobJsonStoreAdapter<StudentRecord[]>;
   private readonly queueKey: string;
+  private readonly seedDemo: boolean;
 
   constructor(options?: {
     readonly pathname?: string;
     readonly token?: string;
     readonly adapter?: BlobJsonStoreAdapter<StudentRecord[]>;
+    readonly seedDemo?: boolean;
   }) {
     const pathname = options?.pathname ?? STUDENTS_BLOB_PATHNAME;
     this.queueKey = `blob:${pathname}`;
+    this.seedDemo = options?.seedDemo ?? false;
     this.adapter =
       options?.adapter ?? createVercelBlobJsonAdapter<StudentRecord[]>(pathname, options?.token);
+  }
+
+  private getInitialRows(): StudentRecord[] {
+    return this.seedDemo ? buildSeedStudents() : [];
   }
 
   private async readAll(): Promise<StudentRecord[]> {
     const rows = await readOrSeedBlobJson(this.adapter, {
       queueKey: this.queueKey,
-      seedFactory: buildSeedStudents,
+      seedFactory: this.seedDemo ? buildSeedStudents : undefined,
       defaultEmpty: () => []
     });
     if (!Array.isArray(rows)) {
@@ -60,7 +67,7 @@ export class BlobStudentRepository implements StudentRepository {
       this.adapter,
       {
         queueKey: this.queueKey,
-        initialFactory: buildSeedStudents
+        initialFactory: () => this.getInitialRows()
       },
       (rows) => {
         if (!Array.isArray(rows)) {
@@ -87,7 +94,7 @@ export class BlobStudentRepository implements StudentRepository {
       this.adapter,
       {
         queueKey: this.queueKey,
-        initialFactory: buildSeedStudents
+        initialFactory: () => this.getInitialRows()
       },
       (rows) => {
         if (!Array.isArray(rows)) {
@@ -122,7 +129,7 @@ export class BlobStudentRepository implements StudentRepository {
       this.adapter,
       {
         queueKey: this.queueKey,
-        initialFactory: buildSeedStudents
+        initialFactory: () => this.getInitialRows()
       },
       (rows) => {
         if (!Array.isArray(rows)) {

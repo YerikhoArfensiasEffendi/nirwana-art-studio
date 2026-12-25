@@ -1,4 +1,8 @@
-import { getAdminSession } from "@/infrastructure/security/admin-auth";
+import {
+  getAdminSession,
+  getSessionDisplayName,
+  getSessionRole
+} from "@/infrastructure/security/admin-auth";
 import { noStoreJson } from "@/infrastructure/security/request-guard";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +15,10 @@ export async function GET() {
   return noStoreJson(
     {
       authenticated: true,
+      userId: session.userId ?? "env-super-admin",
       username: session.username,
-      role: session.role,
+      displayName: getSessionDisplayName(session),
+      role: getSessionRole(session),
       exp: session.exp
     },
     { status: 200 }

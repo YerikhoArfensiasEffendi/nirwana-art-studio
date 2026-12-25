@@ -39,6 +39,11 @@ export class FileStudentRepository implements StudentRepository {
       return parsed as StudentRecord[];
     } catch (error) {
       if (isEnoentError(error)) {
+        const allowDemoSeed =
+          process.env.SEED_DEMO_STUDENTS === "true" && !process.env.VERCEL;
+        if (!allowDemoSeed) {
+          return [];
+        }
         const seeded = buildSeedStudents();
         try {
           await writeJsonAtomic(this.filePath, seeded);

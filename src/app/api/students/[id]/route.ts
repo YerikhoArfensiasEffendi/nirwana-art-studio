@@ -1,5 +1,9 @@
 import { SECURITY_CONFIG } from "@/config/security";
-import { getAdminSession } from "@/infrastructure/security/admin-auth";
+import {
+  getAdminSession,
+  getSessionDisplayName,
+  getSessionRole
+} from "@/infrastructure/security/admin-auth";
 import { MemoryRateLimiter } from "@/infrastructure/security/rate-limiter";
 import {
   getClientIp,
@@ -9,10 +13,17 @@ import {
   readJsonBodyWithLimit
 } from "@/infrastructure/security/request-guard";
 import {
+  canDeleteRecords,
+  canManageStudents
+} from "@/modules/admin-users/domain/admin-user";
+import { recordAuditEvent } from "@/modules/audit/infrastructure/audit-log-repository";
+import { createSppRepository } from "@/modules/spp/infrastructure/spp-repository";
+import {
   deleteStudentUseCase,
   listStudentsUseCase,
   updateStudentUseCase
 } from "@/modules/students/application/use-cases/manage-students";
+import { formatIDR } from "@/modules/students/domain/entities/student";
 import { createStudentRepository } from "@/modules/students/infrastructure/repositories/create-student-repository";
 import { studentInputSchema } from "@/modules/students/presentation/schemas/student-schema";
 
@@ -112,12 +123,38 @@ export async function PATCH(request: Request, context: RouteContext) {
       );
     }
 
+    const role = getSessionRole(session);
+    if (!canManageStudents(role)) {
+      return noStoreJson(
+        { error: "Role akun Anda tidak memiliki izin memperbarui data siswa." },
+        { status: 403 }
+      );
+    }
+
     const repository = createStudentRepository();
+    const previous = await repository.findById(id);
     const updated = await updateStudentUseCase(repository, id, parsed.data);
 
     if (!updated) {
       return noStoreJson({ error: "Data siswa tidak ditemukan." }, { status: 404 });
     }
+
+    const paymentChanged =
+      previous &&
+      (previous.paymentStatus !== updated.paymentStatus ||
+        previous.paidAmountIDR !== updated.paidAmountIDR);
+
+    await recordAuditEvent({
+      actorUsername: session.username,
+      actorDisplayName: getSessionDisplayName(session),
+      actorRole: role,
+      action: paymentChanged ? "PAYMENT_UPDATE" : "STUDENT_UPDATE",
+      entityType: "student",
+      entityId: updated.id,
+      summary: paymentChanged
+        ? `Status bayar ${updated.fullName} (${updated.studentCode}) diubah: ${previous.paymentStatus} -> ${updated.paymentStatus} (masuk ${formatIDR(updated.paidAmountIDR)} / ${formatIDR(updated.totalDueIDR)}).`
+        : `Memperbarui profil siswa ${updated.fullName} (${updated.studentCode}).`
+    });
 
     const updatedList = await listStudentsUseCase(repository);
     return noStoreJson(
@@ -169,12 +206,35 @@ export async function DELETE(request: Request, context: RouteContext) {
   }
 
   try {
+    const role = getSessionRole(session);
+    if (!canDeleteRecords(role)) {
+      return noStoreJson(
+        { error: "Hanya Super Admin atau Bendahara yang dapat menghapus data siswa." },
+        { status: 403 }
+      );
+    }
+
     const repository = createStudentRepository();
+    const target = await repository.findById(id);
     const removed = await deleteStudentUseCase(repository, id);
 
     if (!removed) {
       return noStoreJson({ error: "Data siswa tidak ditemukan." }, { status: 404 });
     }
+
+    await createSppRepository()
+      .removeByStudent(id)
+      .catch(() => undefined);
+
+    await recordAuditEvent({
+      actorUsername: session.username,
+      actorDisplayName: getSessionDisplayName(session),
+      actorRole: role,
+      action: "STUDENT_DELETE",
+      entityType: "student",
+      entityId: id,
+      summary: `Menghapus data siswa ${target?.fullName ?? id} (${target?.studentCode ?? "-"}).`
+    });
 
     const updatedList = await listStudentsUseCase(repository);
     return noStoreJson(
