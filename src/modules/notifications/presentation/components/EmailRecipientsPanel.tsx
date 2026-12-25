@@ -8,6 +8,7 @@ import {
   type EmailRecipientRecord,
   type NotificationCategory
 } from "@/modules/notifications/domain/email-recipient";
+import { AdminSlidePager, useSlidePagination } from "@/shared/components/AdminSlidePager";
 
 interface EmailRecipientsPanelProps {
   readonly initialRecipients: readonly EmailRecipientRecord[];
@@ -51,6 +52,7 @@ export function EmailRecipientsPanel({
   const [submitting, setSubmitting] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [testingEmail, setTestingEmail] = useState<string | null>(null);
+  const recipientsPager = useSlidePagination(recipients, 5);
 
   const resetForm = () => {
     setEditingId(null);
@@ -387,27 +389,28 @@ export function EmailRecipientsPanel({
         </div>
       )}
 
-      {/* Recipients List */}
-      <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[760px]">
-          <thead>
-            <tr className="text-slate-600 border-b border-slate-100 text-xs">
-              <th className="py-3.5 pl-5 pr-3 font-semibold">Penerima &amp; Tugas</th>
-              <th className="py-3.5 px-3 font-semibold">Email</th>
-              <th className="py-3.5 px-3 font-semibold">Notifikasi Diterima</th>
-              <th className="py-3.5 px-3 font-semibold">Status</th>
-              <th className="py-3.5 pl-3 pr-5 font-semibold text-right">Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {recipients.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-10 px-6 text-center text-xs text-slate-500">
-                  Belum ada email penerima terdaftar. Tambahkan email admin di formulir di atas.
-                </td>
+      {/* Recipients List (Max-Height Capped + Slide Pagination) */}
+      <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="max-h-[360px] overflow-y-auto overflow-x-auto overscroll-contain">
+          <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[760px]">
+            <thead className="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_rgba(241,245,249,1)]">
+              <tr className="text-slate-600 text-xs">
+                <th className="py-3.5 pl-5 pr-3 font-semibold">Penerima &amp; Tugas</th>
+                <th className="py-3.5 px-3 font-semibold">Email</th>
+                <th className="py-3.5 px-3 font-semibold">Notifikasi Diterima</th>
+                <th className="py-3.5 px-3 font-semibold">Status</th>
+                <th className="py-3.5 pl-3 pr-5 font-semibold text-right">Aksi</th>
               </tr>
-            ) : (
-              recipients.map((item) => {
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {recipientsPager.pageItems.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-10 px-6 text-center text-xs text-slate-500">
+                    Belum ada email penerima terdaftar. Tambahkan email admin di formulir di atas.
+                  </td>
+                </tr>
+              ) : (
+                recipientsPager.pageItems.map((item) => {
                 const isBusy = busyId === item.id;
                 const isTesting = testingEmail === item.email;
                 return (
@@ -488,8 +491,18 @@ export function EmailRecipientsPanel({
                 );
               })
             )}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
+        <AdminSlidePager
+          currentPage={recipientsPager.currentPage}
+          totalPages={recipientsPager.totalPages}
+          totalItems={recipientsPager.totalItems}
+          startNumber={recipientsPager.startNumber}
+          endNumber={recipientsPager.endNumber}
+          itemLabel="penerima email"
+          onPageChange={recipientsPager.setPage}
+        />
       </div>
     </div>
   );

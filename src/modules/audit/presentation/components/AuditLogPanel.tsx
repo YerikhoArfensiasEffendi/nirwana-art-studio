@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import type { AuditLogRecord } from "@/modules/audit/domain/audit-log";
+import { AdminSlidePager, useSlidePagination } from "@/shared/components/AdminSlidePager";
 
 interface AuditLogPanelProps {
   readonly logs: readonly AuditLogRecord[];
@@ -123,6 +124,8 @@ export function AuditLogPanel({ logs, refreshing, onRefresh }: AuditLogPanelProp
     });
   }, [logs, category, query]);
 
+  const logsPager = useSlidePagination(filtered, 8);
+
   return (
     <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
       {/* Compact Header & Filter Strip */}
@@ -177,18 +180,18 @@ export function AuditLogPanel({ logs, refreshing, onRefresh }: AuditLogPanelProp
         </div>
       </div>
 
-      {/* Scrollable Compact Activity Feed (Fixed Height — No Long Page Scroll) */}
+      {/* Scrollable Compact Activity Feed (Fixed Height + Slide Pagination) */}
       <div
         role="log"
         aria-label="Daftar riwayat aktivitas pengurus"
-        className="max-h-[460px] lg:max-h-[520px] overflow-y-auto overscroll-contain divide-y divide-slate-100"
+        className="max-h-[420px] overflow-y-auto overscroll-contain divide-y divide-slate-100"
       >
-        {filtered.length === 0 ? (
+        {logsPager.pageItems.length === 0 ? (
           <div className="py-10 px-6 text-center text-xs text-slate-500">
             Belum ada catatan aktivitas untuk filter ini.
           </div>
         ) : (
-          filtered.map((log) => {
+          logsPager.pageItems.map((log) => {
             const meta = ACTION_META_MAP[log.action] ?? {
               label: log.action,
               dotClass: "bg-slate-400",
@@ -233,14 +236,16 @@ export function AuditLogPanel({ logs, refreshing, onRefresh }: AuditLogPanelProp
         )}
       </div>
 
-      {/* Compact Footer Counter */}
-      <div className="px-4 py-2 border-t border-slate-100 bg-slate-50/50 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500">
-        <span>
-          Menampilkan <strong className="text-slate-700">{filtered.length}</strong> dari{" "}
-          <strong className="text-slate-700">{logs.length}</strong> catatan aktivitas
-        </span>
-        <span>Gulir di dalam kotak untuk melihat riwayat lebih lama</span>
-      </div>
+      {/* Slide Pagination Footer */}
+      <AdminSlidePager
+        currentPage={logsPager.currentPage}
+        totalPages={logsPager.totalPages}
+        totalItems={logsPager.totalItems}
+        startNumber={logsPager.startNumber}
+        endNumber={logsPager.endNumber}
+        itemLabel="aktivitas"
+        onPageChange={logsPager.setPage}
+      />
     </div>
   );
 }

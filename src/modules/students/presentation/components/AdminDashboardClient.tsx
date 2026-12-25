@@ -51,6 +51,7 @@ import { AdminPrintReportSheet } from "@/modules/students/presentation/component
 import { StudentDetailDrawer } from "@/modules/students/presentation/components/StudentDetailDrawer";
 import { StudentFormModal } from "@/modules/students/presentation/components/StudentFormModal";
 import type { StudentInputPayload } from "@/modules/students/presentation/schemas/student-schema";
+import { AdminSlidePager, useSlidePagination } from "@/shared/components/AdminSlidePager";
 import { downloadAdminExcelReport } from "@/shared/utils/admin-report";
 import {
   buildAuditReportPayload,
@@ -501,6 +502,19 @@ export function AdminDashboardClient({
       return { program, members, totalAll, paidCount, scholarshipCount };
     });
   }, [programs, filteredStudents, students]);
+
+  const cardDeckEntries = useMemo(() => {
+    return studentsByClass
+      .filter((g) => classFilter === "ALL" || g.program.slug === classFilter)
+      .flatMap((g) => g.members.map((student) => ({ student, program: g.program })));
+  }, [studentsByClass, classFilter]);
+
+  const dashboardRecentStudentsPager = useSlidePagination(students, 5);
+  const dashboardClassPager = useSlidePagination(programs, 5);
+  const dashboardScholarshipPager = useSlidePagination(scholarshipStudents, 2);
+  const registrationsPager = useSlidePagination(filteredRegistrations, 6);
+  const studentsPager = useSlidePagination(filteredStudents, 7);
+  const cardsPager = useSlidePagination(cardDeckEntries, 4);
 
   const openCreateModal = (preselectedClass?: string) => {
     setEditingStudent(null);
@@ -2209,35 +2223,51 @@ export function AdminDashboardClient({
                   </div>
 
                   <div className="space-y-3">
-                    {scholarshipStudents.length === 0 ? (
+                    {dashboardScholarshipPager.pageItems.length === 0 ? (
                       <div className="rounded-2xl bg-white border border-slate-100 p-5 text-xs text-slate-600">
                         Belum ada siswa penerima beasiswa tercatat.
                       </div>
                     ) : (
-                      scholarshipStudents.slice(0, 2).map((s) => (
-                        <button
-                          key={s.id}
-                          type="button"
-                          onClick={() => setSelectedStudentId(s.id)}
-                          className="w-full text-left rounded-2xl bg-white border border-slate-100 hover:border-rose-200 shadow-[0_4px_20px_rgba(15,23,42,0.04)] px-5 py-4 flex items-center gap-4 transition-all"
-                        >
-                          <div className="w-11 h-11 rounded-full shrink-0 bg-[#7F101D]/10 text-[#7F101D] font-extrabold text-xs flex items-center justify-center">
-                            {getInitials(s.fullName)}
+                      <>
+                        {dashboardScholarshipPager.pageItems.map((s) => (
+                          <button
+                            key={s.id}
+                            type="button"
+                            onClick={() => setSelectedStudentId(s.id)}
+                            className="w-full text-left rounded-2xl bg-white border border-slate-100 hover:border-rose-200 shadow-[0_4px_20px_rgba(15,23,42,0.04)] px-5 py-4 flex items-center gap-4 transition-all"
+                          >
+                            <div className="w-11 h-11 rounded-full shrink-0 bg-[#7F101D]/10 text-[#7F101D] font-extrabold text-xs flex items-center justify-center">
+                              {getInitials(s.fullName)}
+                            </div>
+                            <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
+                              <span className="text-slate-600">Nama</span>
+                              <span className="font-bold text-[#2D1216] truncate">{s.fullName}</span>
+                              <span className="text-slate-600">Kelas</span>
+                              <span className="font-medium text-slate-700 truncate">
+                                {programMap.get(s.classSlug)?.shortLabel ?? s.classSlug}
+                              </span>
+                              <span className="text-slate-600">Potongan</span>
+                              <span className="font-bold text-emerald-700">
+                                {s.scholarshipPercent}% ({formatIDR(s.scholarshipDiscountIDR)})
+                              </span>
+                            </div>
+                          </button>
+                        ))}
+                        {dashboardScholarshipPager.totalPages > 1 && (
+                          <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
+                            <AdminSlidePager
+                              currentPage={dashboardScholarshipPager.currentPage}
+                              totalPages={dashboardScholarshipPager.totalPages}
+                              totalItems={dashboardScholarshipPager.totalItems}
+                              startNumber={dashboardScholarshipPager.startNumber}
+                              endNumber={dashboardScholarshipPager.endNumber}
+                              itemLabel="beasiswa"
+                              compact
+                              onPageChange={dashboardScholarshipPager.setPage}
+                            />
                           </div>
-                          <div className="flex-1 min-w-0 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
-                            <span className="text-slate-600">Nama</span>
-                            <span className="font-bold text-[#2D1216] truncate">{s.fullName}</span>
-                            <span className="text-slate-600">Kelas</span>
-                            <span className="font-medium text-slate-700 truncate">
-                              {programMap.get(s.classSlug)?.shortLabel ?? s.classSlug}
-                            </span>
-                            <span className="text-slate-600">Potongan</span>
-                            <span className="font-bold text-emerald-700">
-                              {s.scholarshipPercent}% ({formatIDR(s.scholarshipDiscountIDR)})
-                            </span>
-                          </div>
-                        </button>
-                      ))
+                        )}
+                      </>
                     )}
                   </div>
                 </div>
@@ -2257,54 +2287,66 @@ export function AdminDashboardClient({
                     </button>
                   </div>
 
-                  <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="text-slate-600 border-b border-slate-100">
-                          <th className="py-3.5 pl-5 pr-2 font-semibold">#</th>
-                          <th className="py-3.5 px-2 font-semibold">Tgl Masuk</th>
-                          <th className="py-3.5 px-2 font-semibold">Nama Siswa</th>
-                          <th className="py-3.5 px-2 font-semibold">Payment</th>
-                          <th className="py-3.5 pl-2 pr-5 font-semibold text-right">Total</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-50">
-                        {students.slice(0, 5).map((s, idx) => {
-                          const badge = getPaymentBadge(s.paymentStatus);
-                          return (
-                            <tr
-                              key={s.id}
-                              onClick={() => setSelectedStudentId(s.id)}
-                              className={`cursor-pointer transition-colors ${
-                                featuredStudent?.id === s.id
-                                  ? "bg-[#FDF2F3]"
-                                  : "hover:bg-slate-50/60"
-                              }`}
-                            >
-                              <td className="py-3 pl-5 pr-2 text-slate-600 tabular-nums">
-                                {idx + 1}
-                              </td>
-                              <td className="py-3 px-2 text-slate-600 whitespace-nowrap">
-                                {formatDateId(s.enrollmentDate)}
-                              </td>
-                              <td className="py-3 px-2 font-semibold text-[#2D1216]">
-                                {s.fullName}
-                              </td>
-                              <td className="py-3 px-2 whitespace-nowrap">
-                                <span
-                                  className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.className}`}
-                                >
-                                  {badge.label}
-                                </span>
-                              </td>
-                              <td className="py-3 pl-2 pr-5 text-right font-bold text-[#2D1216] tabular-nums whitespace-nowrap">
-                                {formatIDR(s.totalDueIDR)}
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                  <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
+                    <div className="max-h-[300px] overflow-y-auto overflow-x-auto overscroll-contain">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_rgba(241,245,249,1)]">
+                          <tr className="text-slate-600">
+                            <th className="py-3.5 pl-5 pr-2 font-semibold">#</th>
+                            <th className="py-3.5 px-2 font-semibold">Tgl Masuk</th>
+                            <th className="py-3.5 px-2 font-semibold">Nama Siswa</th>
+                            <th className="py-3.5 px-2 font-semibold">Payment</th>
+                            <th className="py-3.5 pl-2 pr-5 font-semibold text-right">Total</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-50">
+                          {dashboardRecentStudentsPager.pageItems.map((s, idx) => {
+                            const badge = getPaymentBadge(s.paymentStatus);
+                            return (
+                              <tr
+                                key={s.id}
+                                onClick={() => setSelectedStudentId(s.id)}
+                                className={`cursor-pointer transition-colors ${
+                                  featuredStudent?.id === s.id
+                                    ? "bg-[#FDF2F3]"
+                                    : "hover:bg-slate-50/60"
+                                }`}
+                              >
+                                <td className="py-3 pl-5 pr-2 text-slate-600 tabular-nums">
+                                  {dashboardRecentStudentsPager.startNumber + idx}
+                                </td>
+                                <td className="py-3 px-2 text-slate-600 whitespace-nowrap">
+                                  {formatDateId(s.enrollmentDate)}
+                                </td>
+                                <td className="py-3 px-2 font-semibold text-[#2D1216]">
+                                  {s.fullName}
+                                </td>
+                                <td className="py-3 px-2 whitespace-nowrap">
+                                  <span
+                                    className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold border ${badge.className}`}
+                                  >
+                                    {badge.label}
+                                  </span>
+                                </td>
+                                <td className="py-3 pl-2 pr-5 text-right font-bold text-[#2D1216] tabular-nums whitespace-nowrap">
+                                  {formatIDR(s.totalDueIDR)}
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <AdminSlidePager
+                      currentPage={dashboardRecentStudentsPager.currentPage}
+                      totalPages={dashboardRecentStudentsPager.totalPages}
+                      totalItems={dashboardRecentStudentsPager.totalItems}
+                      startNumber={dashboardRecentStudentsPager.startNumber}
+                      endNumber={dashboardRecentStudentsPager.endNumber}
+                      itemLabel="siswa"
+                      compact
+                      onPageChange={dashboardRecentStudentsPager.setPage}
+                    />
                   </div>
                 </div>
 
@@ -2320,42 +2362,54 @@ export function AdminDashboardClient({
                     </button>
                   </div>
 
-                  <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs">
-                      <thead>
-                        <tr className="text-slate-600 border-b border-slate-100">
-                          <th className="py-3.5 pl-5 pr-2 font-semibold">#</th>
-                          <th className="py-3.5 px-2 font-semibold">Kelas</th>
-                          <th className="py-3.5 px-2 font-semibold">Siswa</th>
-                          <th className="py-3.5 pl-2 pr-5 font-semibold text-right">Kartu</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-50">
-                        {programs.map((prog, idx) => {
-                          const count = students.filter((s) => s.classSlug === prog.slug).length;
-                          return (
-                            <tr
-                              key={prog.slug}
-                              onClick={() => jumpToClassCards(prog.slug)}
-                              className="cursor-pointer hover:bg-slate-50/70 transition-colors"
-                            >
-                              <td className="py-3 pl-5 pr-2 text-slate-600 tabular-nums">
-                                {idx + 1}
-                              </td>
-                              <td className="py-3 px-2 font-semibold text-[#2D1216]">
-                                {prog.shortLabel}
-                              </td>
-                              <td className="py-3 px-2 text-slate-600 tabular-nums">
-                                {count} siswa
-                              </td>
-                              <td className="py-3 pl-2 pr-5 text-right font-semibold text-[#7F101D]">
-                                Buka →
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+                  <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
+                    <div className="max-h-[300px] overflow-y-auto overflow-x-auto overscroll-contain">
+                      <table className="w-full text-left border-collapse text-xs">
+                        <thead className="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_rgba(241,245,249,1)]">
+                          <tr className="text-slate-600">
+                            <th className="py-3.5 pl-5 pr-2 font-semibold">#</th>
+                            <th className="py-3.5 px-2 font-semibold">Kelas</th>
+                            <th className="py-3.5 px-2 font-semibold">Siswa</th>
+                            <th className="py-3.5 pl-2 pr-5 font-semibold text-right">Kartu</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-50">
+                          {dashboardClassPager.pageItems.map((prog, idx) => {
+                            const count = students.filter((s) => s.classSlug === prog.slug).length;
+                            return (
+                              <tr
+                                key={prog.slug}
+                                onClick={() => jumpToClassCards(prog.slug)}
+                                className="cursor-pointer hover:bg-slate-50/70 transition-colors"
+                              >
+                                <td className="py-3 pl-5 pr-2 text-slate-600 tabular-nums">
+                                  {dashboardClassPager.startNumber + idx}
+                                </td>
+                                <td className="py-3 px-2 font-semibold text-[#2D1216]">
+                                  {prog.shortLabel}
+                                </td>
+                                <td className="py-3 px-2 text-slate-600 tabular-nums">
+                                  {count} siswa
+                                </td>
+                                <td className="py-3 pl-2 pr-5 text-right font-semibold text-[#7F101D]">
+                                  Buka →
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                    <AdminSlidePager
+                      currentPage={dashboardClassPager.currentPage}
+                      totalPages={dashboardClassPager.totalPages}
+                      totalItems={dashboardClassPager.totalItems}
+                      startNumber={dashboardClassPager.startNumber}
+                      endNumber={dashboardClassPager.endNumber}
+                      itemLabel="kelas"
+                      compact
+                      onPageChange={dashboardClassPager.setPage}
+                    />
                   </div>
                 </div>
               </div>
@@ -2427,27 +2481,28 @@ export function AdminDashboardClient({
                 </span>
               </div>
 
-              {/* Registrations Table */}
-              <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[880px]">
-                  <thead>
-                    <tr className="text-slate-600 border-b border-slate-100 text-xs">
-                      <th className="py-3.5 pl-5 pr-3 font-semibold">Pendaftar &amp; Nomor</th>
-                      <th className="py-3.5 px-3 font-semibold">Kelas Pilihan</th>
-                      <th className="py-3.5 px-3 font-semibold">Kontak &amp; Wali</th>
-                      <th className="py-3.5 px-3 font-semibold">Status</th>
-                      <th className="py-3.5 pl-3 pr-5 font-semibold text-right print:hidden">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredRegistrations.length === 0 ? (
-                      <tr>
-                        <td colSpan={5} className="py-12 px-6 text-center text-sm text-slate-600">
-                          Belum ada data pendaftaran online yang cocok dengan filter ini.
-                        </td>
+              {/* Registrations Table (Max-Height Capped + Slide Pagination) */}
+              <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
+                <div className="max-h-[440px] overflow-y-auto overflow-x-auto overscroll-contain">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[880px]">
+                    <thead className="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_rgba(241,245,249,1)]">
+                      <tr className="text-slate-600 text-xs">
+                        <th className="py-3.5 pl-5 pr-3 font-semibold">Pendaftar &amp; Nomor</th>
+                        <th className="py-3.5 px-3 font-semibold">Kelas Pilihan</th>
+                        <th className="py-3.5 px-3 font-semibold">Kontak &amp; Wali</th>
+                        <th className="py-3.5 px-3 font-semibold">Status</th>
+                        <th className="py-3.5 pl-3 pr-5 font-semibold text-right print:hidden">Aksi</th>
                       </tr>
-                    ) : (
-                      filteredRegistrations.map((reg) => {
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {registrationsPager.pageItems.length === 0 ? (
+                        <tr>
+                          <td colSpan={5} className="py-12 px-6 text-center text-sm text-slate-600">
+                            Belum ada data pendaftaran online yang cocok dengan filter ini.
+                          </td>
+                        </tr>
+                      ) : (
+                        registrationsPager.pageItems.map((reg) => {
                         const prog = programMap.get(reg.programSlug);
                         const isBusy = busyRecordId === reg.id;
                         const waGreeting = `Halo ${reg.fullName}, terima kasih telah mendaftar di Nirwana Art Studio Wonosobo (${reg.registrationNo}) untuk ${prog?.name ?? reg.programSlug}.`;
@@ -2550,8 +2605,18 @@ export function AdminDashboardClient({
                         );
                       })
                     )}
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
+                <AdminSlidePager
+                  currentPage={registrationsPager.currentPage}
+                  totalPages={registrationsPager.totalPages}
+                  totalItems={registrationsPager.totalItems}
+                  startNumber={registrationsPager.startNumber}
+                  endNumber={registrationsPager.endNumber}
+                  itemLabel="pendaftar"
+                  onPageChange={registrationsPager.setPage}
+                />
               </div>
             </div>
           )}
@@ -2629,27 +2694,28 @@ export function AdminDashboardClient({
                 </span>
               </div>
 
-              <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
-                <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[820px]">
-                  <thead>
-                    <tr className="text-slate-600 border-b border-slate-100 text-xs">
-                      <th className="py-3.5 pl-5 pr-3 font-semibold">Nama Siswa &amp; Kelas</th>
-                      <th className="py-3.5 px-3 font-semibold">Tanggal Masuk</th>
-                      <th className="py-3.5 px-3 font-semibold">Status Payment</th>
-                      <th className="py-3.5 px-3 font-semibold">Beasiswa</th>
-                      <th className="py-3.5 px-3 font-semibold text-right">Harus Dibayar</th>
-                      <th className="py-3.5 pl-3 pr-5 font-semibold text-right print:hidden">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100">
-                    {filteredStudents.length === 0 ? (
-                      <tr>
-                        <td colSpan={6} className="py-12 px-6 text-center text-sm text-slate-600">
-                          Tidak ada data siswa yang cocok dengan filter ini.
-                        </td>
+              <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
+                <div className="max-h-[460px] overflow-y-auto overflow-x-auto overscroll-contain">
+                  <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[820px]">
+                    <thead className="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_rgba(241,245,249,1)]">
+                      <tr className="text-slate-600 text-xs">
+                        <th className="py-3.5 pl-5 pr-3 font-semibold">Nama Siswa &amp; Kelas</th>
+                        <th className="py-3.5 px-3 font-semibold">Tanggal Masuk</th>
+                        <th className="py-3.5 px-3 font-semibold">Status Payment</th>
+                        <th className="py-3.5 px-3 font-semibold">Beasiswa</th>
+                        <th className="py-3.5 px-3 font-semibold text-right">Harus Dibayar</th>
+                        <th className="py-3.5 pl-3 pr-5 font-semibold text-right print:hidden">Aksi</th>
                       </tr>
-                    ) : (
-                      filteredStudents.map((student) => {
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {studentsPager.pageItems.length === 0 ? (
+                        <tr>
+                          <td colSpan={6} className="py-12 px-6 text-center text-sm text-slate-600">
+                            Tidak ada data siswa yang cocok dengan filter ini.
+                          </td>
+                        </tr>
+                      ) : (
+                        studentsPager.pageItems.map((student) => {
                         const prog = programMap.get(student.classSlug);
                         const payBadge = getPaymentBadge(student.paymentStatus);
                         const remaining = Math.max(0, student.totalDueIDR - student.paidAmountIDR);
@@ -2829,8 +2895,18 @@ export function AdminDashboardClient({
                         );
                       })
                     )}
-                  </tbody>
-                </table>
+                    </tbody>
+                  </table>
+                </div>
+                <AdminSlidePager
+                  currentPage={studentsPager.currentPage}
+                  totalPages={studentsPager.totalPages}
+                  totalItems={studentsPager.totalItems}
+                  startNumber={studentsPager.startNumber}
+                  endNumber={studentsPager.endNumber}
+                  itemLabel="siswa"
+                  onPageChange={studentsPager.setPage}
+                />
               </div>
             </div>
           )}
@@ -2923,245 +2999,275 @@ export function AdminDashboardClient({
                 })}
               </div>
 
-              {studentsByClass
-                .filter((g) => classFilter === "ALL" || g.program.slug === classFilter)
-                .map(({ program, members, paidCount, scholarshipCount }) => (
-                  <div key={program.slug} className="space-y-4">
-                    <div className="flex flex-wrap items-end justify-between gap-3 pb-3 border-b border-slate-200/80">
+              {/* Active Class Header + Capped Slide Deck (4 cards per slide) */}
+              {(() => {
+                const activeGroup =
+                  classFilter === "ALL"
+                    ? null
+                    : studentsByClass.find((g) => g.program.slug === classFilter) ?? null;
+                const deckPaid = cardDeckEntries.filter(
+                  ({ student }) => student.paymentStatus === "PAID"
+                ).length;
+                const deckScholarship = cardDeckEntries.filter(
+                  ({ student }) => student.hasScholarship
+                ).length;
+
+                return (
+                  <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
+                    <div className="px-5 py-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-3">
                       <div>
                         <div className="flex items-center gap-2">
                           <span
                             className={`w-2 h-2 rounded-full ${
-                              CLASS_DOT_COLORS[program.slug] ?? "bg-[#7F101D]"
+                              activeGroup
+                                ? (CLASS_DOT_COLORS[activeGroup.program.slug] ?? "bg-[#7F101D]")
+                                : "bg-[#7F101D]"
                             }`}
                           />
                           <h2 className="text-base sm:text-lg font-extrabold text-[#2D1216]">
-                            {program.name}
+                            {activeGroup ? activeGroup.program.name : "Semua Kelas Sanggar"}
                           </h2>
-                          <span className="text-xs text-slate-600 font-medium">
-                            ({program.level})
-                          </span>
+                          {activeGroup && (
+                            <span className="text-xs text-slate-600 font-medium">
+                              ({activeGroup.program.level})
+                            </span>
+                          )}
                         </div>
-                        <p className="text-xs text-slate-600 mt-1">
-                          {members.length} siswa • {paidCount} lunas • {scholarshipCount} beasiswa
+                        <p className="text-xs text-slate-600 mt-0.5">
+                          {cardDeckEntries.length} siswa • {deckPaid} lunas • {deckScholarship} beasiswa
                         </p>
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={() => openCreateModal(program.slug)}
-                        className="rounded-lg border border-slate-200 bg-white hover:border-[#7F101D] text-[#7F101D] text-xs font-bold px-3.5 py-1.5 transition-colors print:hidden"
-                      >
-                        + Tambah ke {program.shortLabel}
-                      </button>
+                      {allowManageStudents && (
+                        <button
+                          type="button"
+                          onClick={() => openCreateModal(activeGroup?.program.slug)}
+                          className="rounded-lg border border-slate-200 bg-white hover:border-[#7F101D] text-[#7F101D] text-xs font-bold px-3.5 py-1.5 transition-colors print:hidden"
+                        >
+                          {activeGroup ? `+ Tambah ke ${activeGroup.program.shortLabel}` : "+ Input Siswa"}
+                        </button>
+                      )}
                     </div>
 
-                    {members.length === 0 ? (
-                      <div className="rounded-2xl bg-white border border-dashed border-slate-200 py-8 text-center text-xs text-slate-600">
-                        Belum ada siswa pada {program.name}.
+                    {cardsPager.pageItems.length === 0 ? (
+                      <div className="py-12 px-6 text-center text-xs text-slate-600">
+                        Belum ada siswa pada {activeGroup ? activeGroup.program.name : "filter ini"}.
                       </div>
                     ) : (
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        {members.map((student) => {
-                          const badge = getPaymentBadge(student.paymentStatus);
-                          const remaining = Math.max(
-                            0,
-                            student.totalDueIDR - student.paidAmountIDR
-                          );
-                          const isBusy = busyRecordId === student.id;
+                      <div className="max-h-[540px] overflow-y-auto overscroll-contain p-4 sm:p-5 bg-[#F7F8FA]/60">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {cardsPager.pageItems.map(({ student, program }) => {
+                            const badge = getPaymentBadge(student.paymentStatus);
+                            const remaining = Math.max(
+                              0,
+                              student.totalDueIDR - student.paidAmountIDR
+                            );
+                            const isBusy = busyRecordId === student.id;
 
-                          return (
-                            <article
-                              key={student.id}
-                              className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4 break-inside-avoid"
-                            >
-                              <div className="space-y-4">
-                                <div className="flex items-start justify-between gap-3">
-                                  <div className="flex items-center gap-3.5 min-w-0">
-                                    <div
-                                      className={`w-11 h-11 rounded-full shrink-0 text-white text-xs font-extrabold flex items-center justify-center ${
-                                        CLASS_DOT_COLORS[student.classSlug] ?? "bg-[#7F101D]"
-                                      }`}
-                                    >
-                                      {getInitials(student.fullName)}
+                            return (
+                              <article
+                                key={student.id}
+                                className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-5 flex flex-col justify-between gap-4 break-inside-avoid"
+                              >
+                                <div className="space-y-4">
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="flex items-center gap-3.5 min-w-0">
+                                      <div
+                                        className={`w-11 h-11 rounded-full shrink-0 text-white text-xs font-extrabold flex items-center justify-center ${
+                                          CLASS_DOT_COLORS[student.classSlug] ?? "bg-[#7F101D]"
+                                        }`}
+                                      >
+                                        {getInitials(student.fullName)}
+                                      </div>
+                                      <div className="min-w-0">
+                                        <h3 className="text-sm font-extrabold text-[#2D1216] truncate">
+                                          {student.fullName}
+                                        </h3>
+                                        <p className="text-[11px] text-slate-600 font-medium">
+                                          {student.studentCode} • {program.shortLabel}
+                                        </p>
+                                      </div>
                                     </div>
-                                    <div className="min-w-0">
-                                      <h3 className="text-sm font-extrabold text-[#2D1216] truncate">
-                                        {student.fullName}
-                                      </h3>
-                                      <p className="text-[11px] text-slate-600 font-medium">
-                                        {student.studentCode} • {program.shortLabel}
+
+                                    <span
+                                      className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge.className}`}
+                                    >
+                                      {badge.label}
+                                    </span>
+                                  </div>
+
+                                  {student.hasScholarship && (
+                                    <div className="rounded-xl bg-amber-50/80 border border-amber-200/70 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
+                                      <span className="font-bold text-amber-900">
+                                        Beasiswa {student.scholarshipPercent}%
+                                      </span>
+                                      <span className="text-amber-800 truncate">
+                                        {student.scholarshipType}
+                                      </span>
+                                    </div>
+                                  )}
+
+                                  <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs pt-2 border-t border-slate-100">
+                                    <div>
+                                      <dt className="text-slate-600 text-[11px]">Tanggal Masuk</dt>
+                                      <dd className="font-semibold text-slate-700 mt-0.5">
+                                        {formatDateId(student.enrollmentDate)}
+                                      </dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-slate-600 text-[11px]">Usia</dt>
+                                      <dd className="font-semibold text-slate-700 mt-0.5">
+                                        {student.age !== null ? `${student.age} tahun` : "-"}
+                                      </dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-slate-600 text-[11px]">Sekolah / Instansi</dt>
+                                      <dd className="font-semibold text-slate-700 mt-0.5 truncate">
+                                        {student.schoolName ?? "-"}
+                                      </dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-slate-600 text-[11px]">Orang Tua / Wali</dt>
+                                      <dd className="font-semibold text-slate-700 mt-0.5 truncate">
+                                        {student.guardianName ?? "Mandiri / Dewasa"}
+                                      </dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-slate-600 text-[11px]">WhatsApp</dt>
+                                      <dd className="mt-0.5">
+                                        <a
+                                          href={toWaHref(student.phone)}
+                                          target="_blank"
+                                          rel="noopener noreferrer"
+                                          className="font-semibold text-emerald-700 hover:underline"
+                                        >
+                                          {student.phone} ↗
+                                        </a>
+                                      </dd>
+                                    </div>
+                                    <div>
+                                      <dt className="text-slate-600 text-[11px]">Alamat</dt>
+                                      <dd className="font-medium text-slate-600 mt-0.5 truncate">
+                                        {student.address ?? "-"}
+                                      </dd>
+                                    </div>
+                                  </dl>
+
+                                  <div className="rounded-xl bg-[#F7F8FA] px-3.5 py-2.5 flex items-center justify-between gap-3">
+                                    <div>
+                                      <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
+                                        Total Harus Dibayar
+                                      </p>
+                                      {remaining > 0 && student.paymentStatus !== "PAID" && (
+                                        <p className="text-[11px] font-semibold text-red-700">
+                                          Sisa {formatIDR(remaining)}
+                                        </p>
+                                      )}
+                                    </div>
+                                    <div className="text-right">
+                                      {student.scholarshipDiscountIDR > 0 && (
+                                        <p className="text-[10px] text-slate-600 line-through tabular-nums">
+                                          {formatIDR(student.baseFeeIDR)}
+                                        </p>
+                                      )}
+                                      <p className="text-sm font-extrabold text-[#2D1216] tabular-nums">
+                                        {formatIDR(student.totalDueIDR)}
                                       </p>
                                     </div>
                                   </div>
-
-                                  <span
-                                    className={`shrink-0 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${badge.className}`}
-                                  >
-                                    {badge.label}
-                                  </span>
                                 </div>
 
-                                {student.hasScholarship && (
-                                  <div className="rounded-xl bg-amber-50/80 border border-amber-200/70 px-3 py-2 flex items-center justify-between gap-2 text-[11px]">
-                                    <span className="font-bold text-amber-900">
-                                      Beasiswa {student.scholarshipPercent}%
-                                    </span>
-                                    <span className="text-amber-800 truncate">
-                                      {student.scholarshipType}
-                                    </span>
-                                  </div>
-                                )}
-
-                                <dl className="grid grid-cols-2 gap-x-3 gap-y-2 text-xs pt-2 border-t border-slate-100">
-                                  <div>
-                                    <dt className="text-slate-600 text-[11px]">Tanggal Masuk</dt>
-                                    <dd className="font-semibold text-slate-700 mt-0.5">
-                                      {formatDateId(student.enrollmentDate)}
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-slate-600 text-[11px]">Usia</dt>
-                                    <dd className="font-semibold text-slate-700 mt-0.5">
-                                      {student.age !== null ? `${student.age} tahun` : "-"}
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-slate-600 text-[11px]">Sekolah / Instansi</dt>
-                                    <dd className="font-semibold text-slate-700 mt-0.5 truncate">
-                                      {student.schoolName ?? "-"}
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-slate-600 text-[11px]">Orang Tua / Wali</dt>
-                                    <dd className="font-semibold text-slate-700 mt-0.5 truncate">
-                                      {student.guardianName ?? "Mandiri / Dewasa"}
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-slate-600 text-[11px]">WhatsApp</dt>
-                                    <dd className="mt-0.5">
+                                <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 print:hidden">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setDrawerStudentId(student.id)}
+                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 text-slate-700 hover:border-[#7F101D] hover:text-[#7F101D]"
+                                    >
+                                      Kartu 12 Bln
+                                    </button>
+                                    {allowManageFinance && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy || student.totalDueIDR === 0}
+                                        onClick={() => void handleTogglePayment(student)}
+                                        className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-40 ${
+                                          student.paymentStatus === "PAID"
+                                            ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                            : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
+                                        }`}
+                                      >
+                                        {student.paymentStatus === "PAID"
+                                          ? "Set Belum Bayar"
+                                          : "Tandai Lunas"}
+                                      </button>
+                                    )}
+                                    {(student.paymentStatus === "PAID" ||
+                                      student.paymentStatus === "PARTIAL") && (
+                                      <button
+                                        type="button"
+                                        onClick={() => openInitialBillReceipt(student)}
+                                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white transition-colors"
+                                      >
+                                        Kuitansi
+                                      </button>
+                                    )}
+                                    {remaining > 0 && student.paymentStatus !== "PAID" && (
                                       <a
-                                        href={toWaHref(student.phone)}
+                                        href={buildInitialBillReminderWaLink({
+                                          student,
+                                          programName: program.name
+                                        })}
                                         target="_blank"
                                         rel="noopener noreferrer"
-                                        className="font-semibold text-emerald-700 hover:underline"
+                                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
                                       >
-                                        {student.phone} ↗
+                                        Tagih WA ↗
                                       </a>
-                                    </dd>
-                                  </div>
-                                  <div>
-                                    <dt className="text-slate-600 text-[11px]">Alamat</dt>
-                                    <dd className="font-medium text-slate-600 mt-0.5 truncate">
-                                      {student.address ?? "-"}
-                                    </dd>
-                                  </div>
-                                </dl>
-
-                                <div className="rounded-xl bg-[#F7F8FA] px-3.5 py-2.5 flex items-center justify-between gap-3">
-                                  <div>
-                                    <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-600">
-                                      Total Harus Dibayar
-                                    </p>
-                                    {remaining > 0 && student.paymentStatus !== "PAID" && (
-                                      <p className="text-[11px] font-semibold text-red-700">
-                                        Sisa {formatIDR(remaining)}
-                                      </p>
                                     )}
                                   </div>
-                                  <div className="text-right">
-                                    {student.scholarshipDiscountIDR > 0 && (
-                                      <p className="text-[10px] text-slate-600 line-through tabular-nums">
-                                        {formatIDR(student.baseFeeIDR)}
-                                      </p>
+                                  <div className="flex items-center gap-1.5">
+                                    {allowManageStudents && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => openEditModal(student)}
+                                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D]"
+                                      >
+                                        Edit
+                                      </button>
                                     )}
-                                    <p className="text-sm font-extrabold text-[#2D1216] tabular-nums">
-                                      {formatIDR(student.totalDueIDR)}
-                                    </p>
+                                    {allowDelete && (
+                                      <button
+                                        type="button"
+                                        disabled={isBusy}
+                                        onClick={() => void handleDeleteStudent(student)}
+                                        className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50"
+                                      >
+                                        Hapus
+                                      </button>
+                                    )}
                                   </div>
                                 </div>
-                              </div>
-
-                              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 print:hidden">
-                                <div className="flex flex-wrap items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    onClick={() => setDrawerStudentId(student.id)}
-                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 text-slate-700 hover:border-[#7F101D] hover:text-[#7F101D]"
-                                  >
-                                    Kartu 12 Bln
-                                  </button>
-                                  {allowManageFinance && (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy || student.totalDueIDR === 0}
-                                      onClick={() => void handleTogglePayment(student)}
-                                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-40 ${
-                                        student.paymentStatus === "PAID"
-                                          ? "border-slate-200 text-slate-600 hover:bg-slate-50"
-                                          : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
-                                      }`}
-                                    >
-                                      {student.paymentStatus === "PAID"
-                                        ? "Set Belum Bayar"
-                                        : "Tandai Lunas"}
-                                    </button>
-                                  )}
-                                  {(student.paymentStatus === "PAID" ||
-                                    student.paymentStatus === "PARTIAL") && (
-                                    <button
-                                      type="button"
-                                      onClick={() => openInitialBillReceipt(student)}
-                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white transition-colors"
-                                    >
-                                      Kuitansi
-                                    </button>
-                                  )}
-                                  {remaining > 0 && student.paymentStatus !== "PAID" && (
-                                    <a
-                                      href={buildInitialBillReminderWaLink({
-                                        student,
-                                        programName: program.name
-                                      })}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
-                                    >
-                                      Tagih WA ↗
-                                    </a>
-                                  )}
-                                </div>
-                                <div className="flex items-center gap-1.5">
-                                  {allowManageStudents && (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() => openEditModal(student)}
-                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D]"
-                                    >
-                                      Edit
-                                    </button>
-                                  )}
-                                  {allowDelete && (
-                                    <button
-                                      type="button"
-                                      disabled={isBusy}
-                                      onClick={() => void handleDeleteStudent(student)}
-                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50"
-                                    >
-                                      Hapus
-                                    </button>
-                                  )}
-                                </div>
-                              </div>
-                            </article>
-                          );
-                        })}
+                              </article>
+                            );
+                          })}
+                        </div>
                       </div>
                     )}
+
+                    <AdminSlidePager
+                      currentPage={cardsPager.currentPage}
+                      totalPages={cardsPager.totalPages}
+                      totalItems={cardsPager.totalItems}
+                      startNumber={cardsPager.startNumber}
+                      endNumber={cardsPager.endNumber}
+                      itemLabel="kartu siswa"
+                      onPageChange={cardsPager.setPage}
+                    />
                   </div>
-                ))}
+                );
+              })()}
             </div>
           )}
         </main>

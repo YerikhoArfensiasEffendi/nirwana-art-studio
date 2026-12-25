@@ -13,6 +13,7 @@ import {
   generateReceiptNumber,
   type StudentRecord
 } from "@/modules/students/domain/entities/student";
+import { AdminSlidePager, useSlidePagination } from "@/shared/components/AdminSlidePager";
 import { downloadAdminExcelReport } from "@/shared/utils/admin-report";
 import { buildSppLedgerReportPayload } from "@/shared/utils/admin-report-builders";
 import {
@@ -206,6 +207,8 @@ export function SppLedgerPanel({
       return true;
     });
   }, [rows, classFilter, statusFilter]);
+
+  const sppPager = useSlidePagination(filteredRows, 7);
 
   const handleOpenRowReceipt = (row: SppLedgerRow) => {
     const progName = programMap.get(row.student.classSlug)?.name ?? row.student.classSlug;
@@ -417,33 +420,34 @@ export function SppLedgerPanel({
         )}
       </div>
 
-      {/* Monthly SPP Table */}
-      <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[840px]">
-          <thead>
-            <tr className="text-slate-600 border-b border-slate-100 text-xs">
-              <th className="py-3.5 pl-5 pr-3 font-semibold">Siswa &amp; Kelas</th>
-              <th className="py-3.5 px-3 font-semibold text-right">SPP Bulan Ini</th>
-              <th className="py-3.5 px-3 font-semibold">Status</th>
-              <th className="py-3.5 px-3 font-semibold">Pencatat &amp; Kuitansi</th>
-              <th className="py-3.5 pl-3 pr-5 font-semibold text-right">Layanan &amp; Aksi</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-slate-100">
-            {loading ? (
-              <tr>
-                <td colSpan={5} className="py-10 text-center text-xs text-slate-500">
-                  Memuat buku SPP {formatPeriodIndonesian(period)}...
-                </td>
+      {/* Monthly SPP Table (Max-Height Capped + Slide Pagination) */}
+      <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
+        <div className="max-h-[440px] overflow-y-auto overflow-x-auto overscroll-contain">
+          <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[840px]">
+            <thead className="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_rgba(241,245,249,1)]">
+              <tr className="text-slate-600 text-xs">
+                <th className="py-3.5 pl-5 pr-3 font-semibold">Siswa &amp; Kelas</th>
+                <th className="py-3.5 px-3 font-semibold text-right">SPP Bulan Ini</th>
+                <th className="py-3.5 px-3 font-semibold">Status</th>
+                <th className="py-3.5 px-3 font-semibold">Pencatat &amp; Kuitansi</th>
+                <th className="py-3.5 pl-3 pr-5 font-semibold text-right">Layanan &amp; Aksi</th>
               </tr>
-            ) : filteredRows.length === 0 ? (
-              <tr>
-                <td colSpan={5} className="py-12 px-6 text-center text-sm text-slate-600">
-                  Belum ada tagihan SPP aktif untuk periode {formatPeriodIndonesian(period)}.
-                </td>
-              </tr>
-            ) : (
-              filteredRows.map((row) => {
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={5} className="py-10 text-center text-xs text-slate-500">
+                    Memuat buku SPP {formatPeriodIndonesian(period)}...
+                  </td>
+                </tr>
+              ) : sppPager.pageItems.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="py-12 px-6 text-center text-sm text-slate-600">
+                    Belum ada tagihan SPP aktif untuk periode {formatPeriodIndonesian(period)}.
+                  </td>
+                </tr>
+              ) : (
+                sppPager.pageItems.map((row) => {
                 const badge = getSppBadge(row.status, row.isOverdue);
                 const prog = programMap.get(row.student.classSlug);
                 const progName = prog?.name ?? row.student.classSlug;
@@ -568,8 +572,20 @@ export function SppLedgerPanel({
                 );
               })
             )}
-          </tbody>
-        </table>
+            </tbody>
+          </table>
+        </div>
+        {!loading && (
+          <AdminSlidePager
+            currentPage={sppPager.currentPage}
+            totalPages={sppPager.totalPages}
+            totalItems={sppPager.totalItems}
+            startNumber={sppPager.startNumber}
+            endNumber={sppPager.endNumber}
+            itemLabel="tagihan SPP"
+            onPageChange={sppPager.setPage}
+          />
+        )}
       </div>
     </div>
   );

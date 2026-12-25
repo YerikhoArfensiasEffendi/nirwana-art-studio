@@ -7,6 +7,7 @@ import {
   type AdminRole,
   type PublicAdminUser
 } from "@/modules/admin-users/domain/admin-user";
+import { AdminSlidePager, useSlidePagination } from "@/shared/components/AdminSlidePager";
 
 interface AdminAccountSecurityPanelProps {
   readonly currentUser: {
@@ -31,6 +32,7 @@ export function AdminAccountSecurityPanel({
   onAuditMutated
 }: AdminAccountSecurityPanelProps) {
   const [users, setUsers] = useState<PublicAdminUser[]>([...initialUsers]);
+  const usersPager = useSlidePagination(users, 5);
   const [busyUserId, setBusyUserId] = useState<string | null>(null);
 
   // Own password form
@@ -290,7 +292,7 @@ export function AdminAccountSecurityPanel({
       {/* 2. Multi-Account Staff Management (SUPER_ADMIN only) */}
       {canManageUsers && (
         <div className="space-y-4">
-          <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
+          <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-100 flex items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-bold text-[#2D1216]">
@@ -302,17 +304,18 @@ export function AdminAccountSecurityPanel({
               </div>
             </div>
 
-            <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[760px]">
-              <thead>
-                <tr className="text-slate-600 border-b border-slate-100 text-xs">
-                  <th className="py-3 pl-5 pr-3 font-semibold">Nama &amp; Username</th>
-                  <th className="py-3 px-3 font-semibold">Hak Akses (Role)</th>
-                  <th className="py-3 px-3 font-semibold">Status &amp; Login Terakhir</th>
-                  <th className="py-3 pl-3 pr-5 font-semibold text-right">Aksi</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {users.map((user) => {
+            <div className="max-h-[360px] overflow-y-auto overflow-x-auto overscroll-contain">
+              <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[760px]">
+                <thead className="sticky top-0 z-10 bg-white shadow-[0_1px_0_0_rgba(241,245,249,1)]">
+                  <tr className="text-slate-600 text-xs">
+                    <th className="py-3 pl-5 pr-3 font-semibold">Nama &amp; Username</th>
+                    <th className="py-3 px-3 font-semibold">Hak Akses (Role)</th>
+                    <th className="py-3 px-3 font-semibold">Status &amp; Login Terakhir</th>
+                    <th className="py-3 pl-3 pr-5 font-semibold text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {usersPager.pageItems.map((user) => {
                   const isBusy = busyUserId === user.id;
                   const isSelf =
                     user.username.toLowerCase() === currentUser.username.toLowerCase();
@@ -408,8 +411,18 @@ export function AdminAccountSecurityPanel({
                     </tr>
                   );
                 })}
-              </tbody>
-            </table>
+                </tbody>
+              </table>
+            </div>
+            <AdminSlidePager
+              currentPage={usersPager.currentPage}
+              totalPages={usersPager.totalPages}
+              totalItems={usersPager.totalItems}
+              startNumber={usersPager.startNumber}
+              endNumber={usersPager.endNumber}
+              itemLabel="akun pengurus"
+              onPageChange={usersPager.setPage}
+            />
           </div>
 
           {/* Add New Pengurus Account Form */}
