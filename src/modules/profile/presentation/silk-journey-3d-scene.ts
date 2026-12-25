@@ -1157,17 +1157,13 @@ function buildMonumentByChapter(
 
     hero.add(astrolabe);
   } else {
-    // 2026 FINALE: Custom 3D PBR Emblem Nirwana Art Studio Wonosobo (loaded asynchronously with Gunungan fallback)
-    const plinth = buildFloatingLotusPlinth(mats, 0.86);
-    plinth.position.y = -0.9;
-    hero.add(plinth);
-
+    // 2026 FINALE: Custom 3D PBR Emblem Nirwana Art Studio Wonosobo (centered floating hero, unobstructed)
     const sanctuary = new THREE.Group();
-    sanctuary.position.y = -0.8;
 
     // Temporary lightweight fallback shown only until /models/nirwana-finale-3d.glb finishes loading
     const fallbackGroup = new THREE.Group();
     fallbackGroup.name = "finale-fallback";
+    fallbackGroup.position.y = -0.92;
 
     const kayonShape = new THREE.Shape();
     kayonShape.moveTo(0, 0);
@@ -1212,27 +1208,25 @@ function buildMonumentByChapter(
     fallbackGroup.add(innerBack);
     sanctuary.add(fallbackGroup);
 
-    // Mount point for the real PBR GLB hero model
+    // Mount point for the real PBR GLB hero model (centered cleanly around y = 0)
     const glbSlot = new THREE.Group();
     glbSlot.name = "finale-glb-slot";
-    glbSlot.position.y = 0.14;
     sanctuary.add(glbSlot);
 
-    // Radiant golden halo ring framing the 3D finale monument
+    // Subtle stationary golden halo resting gently behind the emblem (never spins across the front)
     const haloRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.28, 0.02, 12, 72),
+      new THREE.TorusGeometry(1.22, 0.015, 12, 72),
       mats.antiqueGold
     );
-    haloRing.position.set(0, 1.12, -0.18);
+    haloRing.position.set(0, 0, -0.22);
     sanctuary.add(haloRing);
-    accentSpinners.push(haloRing);
 
-    const finaleKeyLight = new THREE.PointLight(0xffe6a8, 4.4, 14, 1.4);
-    finaleKeyLight.position.set(0.5, 1.35, 2.2);
+    const finaleKeyLight = new THREE.PointLight(0xffe9b5, 4.6, 15, 1.35);
+    finaleKeyLight.position.set(0.6, 0.85, 2.5);
     sanctuary.add(finaleKeyLight);
 
-    const finaleRimLight = new THREE.PointLight(0xd92646, 2.2, 11, 1.5);
-    finaleRimLight.position.set(-1.3, 1.0, -1.6);
+    const finaleRimLight = new THREE.PointLight(0xd92646, 2.3, 12, 1.5);
+    finaleRimLight.position.set(-1.3, 0.4, -1.6);
     sanctuary.add(finaleRimLight);
 
     hero.add(sanctuary);
@@ -1391,21 +1385,21 @@ export function createSilkJourney3DScene(
 
   for (let i = 0; i < totalStops; i++) {
     const isLast = i === totalStops - 1;
-    // Frame monuments cleanly opposite desktop editorial text overlays
-    const x = isLast ? 0 : i % 2 === 0 ? 1.85 : -1.85;
-    const y = Math.sin(i * 0.85) * 0.64;
+    // Frame monuments cleanly opposite desktop editorial text overlays (including finale on right half!)
+    const x = i % 2 === 0 ? 1.85 : -1.85;
+    const y = isLast ? 0.05 : Math.sin(i * 0.85) * 0.64;
     const z = -i * stopSpacing;
     monumentPoints.push(new THREE.Vector3(x, y, z));
 
     // Thread the fine silk curve gracefully in front & around each monument's base
-    const silkOffsetX = isLast ? 0 : i % 2 === 0 ? -0.45 : 0.45;
-    silkWaypoints.push(new THREE.Vector3(x + silkOffsetX, y - 0.58, z + 0.62));
+    const silkOffsetX = i % 2 === 0 ? -0.45 : 0.45;
+    silkWaypoints.push(new THREE.Vector3(x + silkOffsetX, y - (isLast ? 0.92 : 0.58), z + 0.62));
   }
 
   const curveControlPoints: THREE.Vector3[] = [
     new THREE.Vector3(-0.35, 0.35, 3.6),
     ...silkWaypoints,
-    new THREE.Vector3(0, -0.82, -(totalStops - 1) * stopSpacing - 2.4)
+    new THREE.Vector3(1.85, -1.05, -(totalStops - 1) * stopSpacing - 2.4)
   ];
   const silkCurve = new THREE.CatmullRomCurve3(curveControlPoints, false, "catmullrom", 0.55);
 
@@ -1560,22 +1554,22 @@ export function createSilkJourney3DScene(
           return;
         }
 
-        // Orient front carved relief toward the camera (+Z) and normalize height cleanly above lotus plinth
+        // Orient front carved relief toward the camera (+Z) and center cleanly around origin
         model.rotation.y = -Math.PI / 2;
         model.updateMatrixWorld(true);
 
         const rawBox = new THREE.Box3().setFromObject(model);
         const rawSize = rawBox.getSize(new THREE.Vector3());
-        const targetHeight = 2.08;
-        const uniformScale = rawSize.y > 0.001 ? targetHeight / rawSize.y : 2.05;
+        const targetHeight = 2.02;
+        const uniformScale = rawSize.y > 0.001 ? targetHeight / rawSize.y : 2.0;
         model.scale.setScalar(uniformScale);
         model.updateMatrixWorld(true);
 
         const scaledBox = new THREE.Box3().setFromObject(model);
         const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
         model.position.x -= scaledCenter.x;
+        model.position.y -= scaledCenter.y;
         model.position.z -= scaledCenter.z;
-        model.position.y -= scaledBox.min.y;
 
         model.traverse((child) => {
           if (child instanceof THREE.Mesh) {
@@ -1684,8 +1678,8 @@ export function createSilkJourney3DScene(
       // Mobile portrait & narrow tablet/windowed: center monument in upper 40% cleanly above text sheet
       const narrowPullback =
         viewportAspect < 0.74 ? (0.74 - viewportAspect) * 4.2 : 0;
-      const camDistZ = 6.0 + narrowPullback + finaleWeight * 0.45;
-      const lookDrop = viewportAspect < 0.7 ? 1.12 : 0.86;
+      const camDistZ = 6.0 + narrowPullback + finaleWeight * 0.72;
+      const lookDrop = viewportAspect < 0.7 ? 1.12 + finaleWeight * 0.14 : 0.86 + finaleWeight * 0.12;
 
       outCam.set(
         focusPt.x * 0.94 + smoothPtrX * 0.22,
@@ -1696,11 +1690,11 @@ export function createSilkJourney3DScene(
     } else {
       // Side-by-side desktop & short non-fullscreen laptop: frame monument opposite editorial column
       const shortPullback = isShortDesktop ? 0.55 : 0;
-      const camDistZ = 5.15 + shortPullback + finaleWeight * 0.55;
-      const camOffsetX = focusPt.x * (0.32 * (1 - finaleWeight));
-      const camOffsetY = focusPt.y + 0.28 - finaleWeight * 0.22;
-      const lookX = focusPt.x * (0.62 * (1 - finaleWeight));
-      const lookY = focusPt.y + 0.04 - finaleWeight * 0.56;
+      const camDistZ = 5.15 + shortPullback + finaleWeight * 0.35;
+      const camOffsetX = focusPt.x * 0.32;
+      const camOffsetY = focusPt.y + 0.28 - finaleWeight * 0.16;
+      const lookX = focusPt.x * 0.62;
+      const lookY = focusPt.y + 0.04;
 
       outCam.set(
         camOffsetX + smoothPtrX * 0.42,

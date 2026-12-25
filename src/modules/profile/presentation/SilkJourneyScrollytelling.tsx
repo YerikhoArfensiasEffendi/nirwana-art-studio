@@ -308,8 +308,8 @@ export function SilkJourneyScrollytelling({
   };
 
   const activeStop = stops[activeIndex] ?? stops[0]!;
-  const isLeftDesktop = activeIndex % 2 === 0 && !activeStop.isFinale;
-  const isRightDesktop = activeIndex % 2 === 1 && !activeStop.isFinale;
+  const isLeftDesktop = activeIndex % 2 === 0;
+  const isRightDesktop = activeIndex % 2 === 1;
 
   return (
     <div className="w-full">
@@ -367,17 +367,15 @@ export function SilkJourneyScrollytelling({
                   "linear-gradient(180deg, rgba(14,3,7,0) 0%, rgba(14,3,7,0.78) 28%, rgba(14,3,7,0.95) 68%, rgba(14,3,7,0.98) 100%)"
               }}
             />
-            {!activeStop.isFinale && (
-              <div
-                aria-hidden="true"
-                className="pointer-events-none hidden lg:block absolute inset-0 transition-opacity duration-500"
-                style={{
-                  background: isLeftDesktop
-                    ? "linear-gradient(90deg, rgba(14,3,7,0.88) 0%, rgba(14,3,7,0.62) 34%, rgba(14,3,7,0) 58%)"
-                    : "linear-gradient(270deg, rgba(14,3,7,0.88) 0%, rgba(14,3,7,0.62) 34%, rgba(14,3,7,0) 58%)"
-                }}
-              />
-            )}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none hidden lg:block absolute inset-0 transition-opacity duration-500"
+              style={{
+                background: isLeftDesktop
+                  ? "linear-gradient(90deg, rgba(14,3,7,0.88) 0%, rgba(14,3,7,0.62) 34%, rgba(14,3,7,0) 58%)"
+                  : "linear-gradient(270deg, rgba(14,3,7,0.88) 0%, rgba(14,3,7,0.62) 34%, rgba(14,3,7,0) 58%)"
+              }}
+            />
 
             {/* OPEN EDITORIAL STORY OVERLAY (Safe-boxed between SiteHeader and Sound pill on ALL viewports) */}
             <div
@@ -388,38 +386,26 @@ export function SilkJourneyScrollytelling({
             >
               <div
                 className={`w-full h-full min-h-0 flex ${
-                  activeStop.isFinale
-                    ? "items-end justify-center"
-                    : isLeftDesktop
-                      ? "items-end lg:items-center justify-center lg:justify-start"
-                      : isRightDesktop
-                        ? "items-end lg:items-center justify-center lg:justify-end"
-                        : "items-end lg:items-center justify-center"
+                  isLeftDesktop
+                    ? "items-end lg:items-center justify-center lg:justify-start"
+                    : isRightDesktop
+                      ? "items-end lg:items-center justify-center lg:justify-end"
+                      : "items-end lg:items-center justify-center"
                 }`}
               >
                 <article
                   ref={storyOverlayRef}
-                  className={`pointer-events-auto w-full max-h-[50dvh] sm:max-h-[52dvh] lg:max-h-full flex flex-col ${
-                    activeStop.isFinale
-                      ? "max-w-xl text-center rounded-2xl bg-[#16040A]/82 backdrop-blur-md px-5 py-4 sm:px-7 sm:py-5 border border-[#D4AF37]/35"
-                      : "max-w-lg lg:max-w-[465px] xl:max-w-[500px]"
-                  }`}
+                  className="pointer-events-auto w-full max-h-[50dvh] sm:max-h-[52dvh] lg:max-h-full flex flex-col max-w-lg lg:max-w-[465px] xl:max-w-[500px]"
                 >
                   <div className="shrink-0">
                     {(activeStop.isClimax || activeStop.isFinale) && (
                       <div
                         aria-hidden="true"
-                        className={`mb-2 sm:mb-3 h-[2px] w-24 bg-gradient-to-r from-[#F5C542] to-transparent ${
-                          activeStop.isFinale ? "mx-auto w-36 via-[#F5C542] from-transparent" : ""
-                        }`}
+                        className="mb-2 sm:mb-3 h-[2px] w-24 bg-gradient-to-r from-[#F5C542] to-transparent"
                       />
                     )}
 
-                    <div
-                      className={`flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 ${
-                        activeStop.isFinale ? "justify-center" : "justify-between"
-                      }`}
-                    >
+                    <div className="flex flex-wrap items-baseline justify-between gap-x-2.5 gap-y-0.5">
                       <div className="flex items-baseline gap-2">
                         <span className="silk-story-year font-serif text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#F5C542] tabular-nums leading-none">
                           {activeStop.yearLabel}
@@ -428,11 +414,9 @@ export function SilkJourneyScrollytelling({
                           • {activeStop.scope}
                         </span>
                       </div>
-                      {!activeStop.isFinale && (
-                        <span className="text-[11px] sm:text-xs font-medium text-rose-200/75">
-                          {activeStop.locationTag}
-                        </span>
-                      )}
+                      <span className="text-[11px] sm:text-xs font-medium text-rose-200/75">
+                        {activeStop.locationTag}
+                      </span>
                     </div>
 
                     <h3 className="silk-story-title mt-1.5 sm:mt-2.5 text-base sm:text-xl lg:text-2xl font-extrabold text-white leading-snug">
@@ -448,9 +432,7 @@ export function SilkJourneyScrollytelling({
                   <ul
                     ref={listRef}
                     onWheel={handleListWheel}
-                    className={`silk-story-list no-scrollbar min-h-0 flex-1 overflow-y-auto mt-2.5 sm:mt-3.5 flex flex-col gap-1.5 sm:gap-2 ${
-                      activeStop.isFinale ? "text-left" : ""
-                    }`}
+                    className="silk-story-list no-scrollbar min-h-0 flex-1 overflow-y-auto mt-2.5 sm:mt-3.5 flex flex-col gap-1.5 sm:gap-2"
                   >
                     {activeStop.items.map((item) => (
                       <li
