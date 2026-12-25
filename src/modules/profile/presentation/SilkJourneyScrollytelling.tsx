@@ -81,6 +81,8 @@ export function SilkJourneyScrollytelling({
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [hasScrolledIn, setHasScrolledIn] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [sceneSettled, setSceneSettled] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
@@ -143,6 +145,7 @@ export function SilkJourneyScrollytelling({
     let mounted = false;
     let isNearTrack = false;
     let refreshTimer: number | null = null;
+    let settleTimer: number | null = null;
     let resizeObserver: ResizeObserver | null = null;
 
     const handleResize = () => {
@@ -181,6 +184,14 @@ export function SilkJourneyScrollytelling({
           const initialP = Math.min(1, Math.max(0, -rect.top / span));
           controller.setProgress(initialP);
           syncRunningState();
+          // Smooth one-time blur-to-sharp entrance when 3D scene mounts (no sudden blink)
+          window.requestAnimationFrame(() => {
+            if (cancelled) return;
+            setSceneReady(true);
+            settleTimer = window.setTimeout(() => {
+              if (!cancelled) setSceneSettled(true);
+            }, 820);
+          });
         })
         .catch(() => {
           if (!cancelled) setWebglUnavailable(true);
@@ -213,6 +224,7 @@ export function SilkJourneyScrollytelling({
     return () => {
       cancelled = true;
       if (refreshTimer !== null) window.clearTimeout(refreshTimer);
+      if (settleTimer !== null) window.clearTimeout(settleTimer);
       resizeObserver?.disconnect();
       intersectionObserver.disconnect();
       window.removeEventListener("resize", handleResize);
@@ -376,11 +388,17 @@ export function SilkJourneyScrollytelling({
             onPointerLeave={handlePointerLeave}
             className="sticky top-0 h-[100dvh] w-full overflow-hidden bg-[#120308]"
           >
-            {/* Three.js WebGL Full-Bleed Canvas */}
+            {/* Three.js WebGL Full-Bleed Canvas (smooth blur-to-sharp reveal on mount, 0 idle filter cost) */}
             <canvas
               ref={canvasRef}
               aria-hidden="true"
-              className="absolute inset-0 w-full h-full block"
+              className={`absolute inset-0 w-full h-full block transition-[opacity,transform,filter] duration-700 ease-out ${
+                sceneSettled
+                  ? "opacity-100"
+                  : sceneReady
+                    ? "opacity-100 scale-100 blur-0"
+                    : "opacity-0 scale-[1.03] blur-md"
+              }`}
             />
 
             {/* Theatrical Edge Vignette & Directional Readability Scrim */}

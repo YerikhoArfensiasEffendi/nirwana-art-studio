@@ -81,11 +81,13 @@ interface RealisticMonumentNode {
   readonly glowMaterials: readonly THREE.MeshStandardMaterial[];
   readonly accentSpinners: readonly THREE.Object3D[];
   readonly haloSprite: THREE.Sprite | null;
+  readonly defocusVeil: THREE.Sprite | null;
   readonly basePos: THREE.Vector3;
   readonly baseScale: number;
   readonly isClimax: boolean;
   readonly isFinale: boolean;
   readonly isFrontShowcase: boolean;
+  loadReveal: number;
 }
 
 interface ProceduralTextures {
@@ -95,6 +97,7 @@ interface ProceduralTextures {
   readonly gununganColor: THREE.CanvasTexture | null;
   readonly gununganBump: THREE.CanvasTexture | null;
   readonly softGlow: THREE.CanvasTexture | null;
+  readonly velvetMist: THREE.CanvasTexture | null;
   readonly starFlare: THREE.CanvasTexture | null;
 }
 
@@ -174,6 +177,7 @@ function createProceduralTextures(): ProceduralTextures {
       gununganColor: null,
       gununganBump: null,
       softGlow: null,
+      velvetMist: null,
       starFlare: null
     };
   }
@@ -373,6 +377,23 @@ function createProceduralTextures(): ProceduralTextures {
   }
   const softGlow = new THREE.CanvasTexture(sg);
 
+  // D2. Soft velvet Gaussian depth-blur mist for background monuments & smooth GLB emergence
+  const vm = document.createElement("canvas");
+  vm.width = 128;
+  vm.height = 128;
+  const vmctx = vm.getContext("2d");
+  if (vmctx) {
+    const vGrad = vmctx.createRadialGradient(64, 64, 6, 64, 64, 64);
+    vGrad.addColorStop(0, "rgba(26, 5, 13, 0.94)");
+    vGrad.addColorStop(0.38, "rgba(22, 4, 11, 0.78)");
+    vGrad.addColorStop(0.7, "rgba(18, 3, 8, 0.36)");
+    vGrad.addColorStop(1, "rgba(18, 3, 8, 0)");
+    vmctx.fillStyle = vGrad;
+    vmctx.fillRect(0, 0, 128, 128);
+  }
+  const velvetMist = new THREE.CanvasTexture(vm);
+  velvetMist.colorSpace = THREE.SRGBColorSpace;
+
   // E. Crisp 4-point celestial star flare for the silk needle tip
   const sf = document.createElement("canvas");
   sf.width = 128;
@@ -418,6 +439,7 @@ function createProceduralTextures(): ProceduralTextures {
     gununganColor,
     gununganBump,
     softGlow,
+    velvetMist,
     starFlare
   };
 }
@@ -1130,19 +1152,37 @@ export function createSilkJourney3DScene(
       canvas,
       antialias: true,
       alpha: false,
+      preserveDrawingBuffer: true,
       powerPreference: "high-performance"
     });
   } catch {
     return null;
   }
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.autoClear = false;
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
 
+  const bgColor = new THREE.Color(0x120308);
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x120308);
-  scene.fog = new THREE.FogExp2(0x120308, 0.042);
+  scene.background = bgColor;
+  // Slightly richer velvet depth fog dissolves distant monuments naturally before culling (0 blink)
+  scene.fog = new THREE.FogExp2(0x120308, 0.068);
+
+  // Ultra-lightweight 2-triangle fullscreen quad for silky scroll motion-blur accumulation
+  const fadeScene = new THREE.Scene();
+  const fadeCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const fadeQuadGeom = new THREE.PlaneGeometry(2, 2);
+  const fadeQuadMat = new THREE.MeshBasicMaterial({
+    color: 0x120308,
+    transparent: true,
+    opacity: 1,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false
+  });
+  fadeScene.add(new THREE.Mesh(fadeQuadGeom, fadeQuadMat));
 
   // Studio PMREM reflection environment for lifelike brass, silver needle & satin silk
   const envRT = createSanctuaryEnvMap(renderer);
@@ -1430,6 +1470,22 @@ export function createSilkJourney3DScene(
       group.add(haloSprite);
     }
 
+    // Soft velvety depth-blur veil in front of monument: blurs background stops & dissolves into focus
+    let defocusVeil: THREE.Sprite | null = null;
+    if (textures.velvetMist) {
+      const veilMat = new THREE.SpriteMaterial({
+        map: textures.velvetMist,
+        color: 0xffffff,
+        transparent: true,
+        opacity: idx === 0 ? 0 : 0.72,
+        depthWrite: false
+      });
+      defocusVeil = new THREE.Sprite(veilMat);
+      defocusVeil.position.set(0, 0.05, 1.15);
+      defocusVeil.scale.setScalar(isClimax || isFinale ? 4.4 : 3.7);
+      group.add(defocusVeil);
+    }
+
     scene.add(group);
     return {
       group,
@@ -1437,11 +1493,13 @@ export function createSilkJourney3DScene(
       glowMaterials,
       accentSpinners,
       haloSprite,
+      defocusVeil,
       basePos: pt.clone(),
       baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 || idx === 6 || idx === 4 || idx === 3 || idx === 2 ? 1.02 : 0.94,
       isClimax,
       isFinale,
-      isFrontShowcase: isFinale || idx === 7 || idx === 6 || idx === 5 || idx === 4 || idx === 3 || idx === 2
+      isFrontShowcase: isFinale || idx === 7 || idx === 6 || idx === 5 || idx === 4 || idx === 3 || idx === 2,
+      loadReveal: 1
     };
   });
 
@@ -1513,7 +1571,13 @@ export function createSilkJourney3DScene(
 
         loadedCustomModels.push(model);
         slot.add(model);
+        if (opts.node) {
+          // Trigger silky blur-to-sharp emergence instead of a sudden 1-frame pop/blink
+          opts.node.loadReveal = 0;
+        }
         if (!isRunning) {
+          scene.background = bgColor;
+          renderer.clear(true, true, true);
           renderer.render(scene, camera);
         }
       },
@@ -1703,7 +1767,13 @@ export function createSilkJourney3DScene(
               });
             }
 
+            if (pos6Node) {
+              pos6Node.loadReveal = 0;
+            }
+
             if (!isRunning) {
+              scene.background = bgColor;
+              renderer.clear(true, true, true);
               renderer.render(scene, camera);
             }
           },
@@ -1744,7 +1814,7 @@ export function createSilkJourney3DScene(
 
   const triggerNearbyModels = (currentStopFloat: number) => {
     for (const task of deferredModelTasks) {
-      if (!task.loaded && Math.abs(currentStopFloat - task.stopIndex) <= 2.45) {
+      if (!task.loaded && Math.abs(currentStopFloat - task.stopIndex) <= 2.65) {
         task.loaded = true;
         task.trigger();
       }
@@ -1794,6 +1864,7 @@ export function createSilkJourney3DScene(
   // Runtime Animation State
   let targetProgress = 0;
   let smoothProgress = 0;
+  let smoothMotionBlur = 0;
   let targetPtrX = 0;
   let targetPtrY = 0;
   let smoothPtrX = 0;
@@ -1805,6 +1876,7 @@ export function createSilkJourney3DScene(
   let isShortDesktop = false;
   let viewportAspect = 16 / 9;
   const clock = new THREE.Clock();
+  let elapsed = 0;
 
   const zForward = new THREE.Vector3(0, 0, 1);
   const desiredCamPos = new THREE.Vector3();
@@ -1867,16 +1939,28 @@ export function createSilkJourney3DScene(
     camera.fov = isStackedViewport ? (viewportAspect < 0.65 ? 52 : 50) : isShortDesktop ? 45 : 43;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    smoothMotionBlur = 0;
+    scene.background = bgColor;
+    renderer.clear(true, true, true);
   };
 
   const renderFrame = () => {
     if (!isRunning || isDisposed) return;
     rafId = window.requestAnimationFrame(renderFrame);
 
-    const elapsed = clock.getElapsedTime();
+    const dt = Math.min(0.08, Math.max(0.001, clock.getDelta()));
+    elapsed += dt;
+
+    const prevSmoothProgress = smoothProgress;
     smoothProgress += (targetProgress - smoothProgress) * 0.075;
     smoothPtrX += (targetPtrX - smoothPtrX) * 0.07;
     smoothPtrY += (targetPtrY - smoothPtrY) * 0.07;
+
+    // Track scroll velocity for ultra-lightweight silky WebGL motion blur (0 cost at rest)
+    const progressDelta = Math.abs(smoothProgress - prevSmoothProgress) / Math.max(0.014, dt);
+    const targetMotion = Math.min(1, progressDelta * 3.6);
+    smoothMotionBlur +=
+      (targetMotion - smoothMotionBlur) * (targetMotion > smoothMotionBlur ? 0.28 : 0.12);
 
     // Map scroll progress with off-screen needle entry + smooth slow-down dwell at every milestone
     const mapped = mapScrollToSilkJourney(smoothProgress, totalStops);
@@ -1951,20 +2035,37 @@ export function createSilkJourney3DScene(
     // Subtle cinematic banking on curved turns (gentler on mobile portrait)
     camera.rotation.z += -tempFocusPt.x * (isStackedViewport ? 0.006 : 0.014);
 
-    // Animate visible nearby monuments and cull distant monuments buried in fog (cuts GPU draw load ~70%)
+    // Animate visible nearby monuments with smooth blur-to-sharp depth focus (0 hard pop/blink)
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i]!;
       const dist = Math.abs(stopFloat - i);
-      const isVisible = dist <= 2.45;
+      const isVisible = dist <= 2.75;
       node.group.visible = isVisible;
       if (!isVisible) continue;
 
-      const proximity = Math.max(0, 1 - dist * 1.15);
+      // Advance silky 0.85s blur-to-sharp reveal whenever a streamed GLB finishes loading
+      if (node.loadReveal < 1) {
+        node.loadReveal = Math.min(1, node.loadReveal + dt * 1.25);
+      }
+      const revealEase = 1 - Math.pow(1 - node.loadReveal, 3);
 
-      const scaleTarget = node.baseScale * (0.82 + proximity * 0.32);
+      const proximity = Math.max(0, 1 - dist * 1.15);
+      // Smooth envelope at culling horizon (dist 2.75 -> 2.1) so monuments never blink in/out
+      const horizonFade = Math.min(1, Math.max(0, (2.75 - dist) / 0.65));
+      // Background depth-blur amount: 0 when in focus, rises smoothly for monuments behind
+      const bgDefocus = Math.min(1, Math.max(0, (dist - 0.35) / 1.15));
+      const loadSoftBlur = 1 - revealEase;
+
+      const scaleTarget =
+        node.baseScale *
+        (0.76 + proximity * 0.38) *
+        (0.9 + 0.1 * horizonFade) *
+        (0.88 + 0.12 * revealEase);
       node.group.scale.setScalar(scaleTarget);
       node.group.position.y =
-        node.basePos.y + Math.sin(elapsed * 1.05 + i * 1.2) * (0.08 + proximity * 0.045);
+        node.basePos.y -
+        loadSoftBlur * 0.14 +
+        Math.sin(elapsed * 1.05 + i * 1.2) * (0.08 + proximity * 0.045);
 
       // Gentle dignified exhibition turn (custom PBR showcase models sway front-facing so details stay clearly visible)
       if (node.isFrontShowcase) {
@@ -1974,7 +2075,8 @@ export function createSilkJourney3DScene(
       }
 
       for (const gm of node.glowMaterials) {
-        gm.emissiveIntensity = 0.85 + proximity * 0.85 + Math.sin(elapsed * 3.2 + i) * 0.12;
+        gm.emissiveIntensity =
+          (0.65 + proximity * 1.05 + Math.sin(elapsed * 3.2 + i) * 0.12) * revealEase;
       }
 
       node.accentSpinners.forEach((spinner, sIdx) => {
@@ -1983,16 +2085,48 @@ export function createSilkJourney3DScene(
       });
 
       if (node.haloSprite) {
+        const baseHaloScale = node.isClimax || node.isFinale ? 3.2 : 2.35;
+        // Expand halo into wider dreamy bokeh behind blurred background stops & during GLB reveal
+        node.haloSprite.scale.setScalar(
+          baseHaloScale * (1 + bgDefocus * 0.42 + loadSoftBlur * 0.48)
+        );
         const baseOp = node.isClimax || node.isFinale ? 0.34 : 0.2;
         (node.haloSprite.material as THREE.SpriteMaterial).opacity =
-          baseOp + proximity * 0.24;
+          (baseOp + proximity * 0.24 + loadSoftBlur * 0.26) * horizonFade;
+      }
+
+      if (node.defocusVeil) {
+        // Soft velvety blur veil covers background monuments & newly streamed GLBs, melting to 0 in focus
+        const veilOpacity = Math.min(
+          0.94,
+          bgDefocus * 0.78 + loadSoftBlur * 0.82 + (1 - horizonFade) * 0.9
+        );
+        node.defocusVeil.visible = veilOpacity > 0.015;
+        if (node.defocusVeil.visible) {
+          const baseVeilScale = node.isClimax || node.isFinale ? 4.4 : 3.7;
+          node.defocusVeil.scale.setScalar(
+            baseVeilScale * (0.95 + bgDefocus * 0.35 + loadSoftBlur * 0.22)
+          );
+          (node.defocusVeil.material as THREE.SpriteMaterial).opacity = veilOpacity;
+        }
       }
     }
 
     particles.rotation.z = elapsed * 0.01;
     particles.position.y = Math.sin(elapsed * 0.32) * 0.18;
 
-    renderer.render(scene, camera);
+    // Render with silky 2-triangle motion-blur trail while scrolling; 100% crisp full clear at rest
+    if (smoothMotionBlur >= 0.02) {
+      scene.background = null;
+      fadeQuadMat.opacity = 1 - smoothMotionBlur * 0.42;
+      renderer.render(fadeScene, fadeCamera);
+      renderer.clearDepth();
+      renderer.render(scene, camera);
+    } else {
+      scene.background = bgColor;
+      renderer.clear(true, true, true);
+      renderer.render(scene, camera);
+    }
   };
 
   resize();
@@ -2013,6 +2147,8 @@ export function createSilkJourney3DScene(
   computeCameraTargets(monumentPoints[0]!, 0, desiredCamPos, smoothLookAt);
   camera.position.copy(desiredCamPos);
   camera.lookAt(smoothLookAt);
+  scene.background = bgColor;
+  renderer.clear(true, true, true);
   renderer.render(scene, camera);
 
   // Graceful recovery if mobile browser suspends WebGL context during backgrounding
@@ -2051,6 +2187,7 @@ export function createSilkJourney3DScene(
     start() {
       if (isRunning || isDisposed) return;
       isRunning = true;
+      smoothMotionBlur = 0;
       clock.start();
       renderFrame();
     },
@@ -2075,12 +2212,15 @@ export function createSilkJourney3DScene(
       }
       loadedCustomModels.length = 0;
       disposeObjectResources(scene);
+      fadeQuadGeom.dispose();
+      fadeQuadMat.dispose();
       textures.silkColor?.dispose();
       textures.silkBump?.dispose();
       textures.hammeredBump?.dispose();
       textures.gununganColor?.dispose();
       textures.gununganBump?.dispose();
       textures.softGlow?.dispose();
+      textures.velvetMist?.dispose();
       textures.starFlare?.dispose();
       envRT.dispose();
       renderer.dispose();
