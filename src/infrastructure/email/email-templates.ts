@@ -165,6 +165,28 @@ function renderFeeTable(title: string, rows: readonly EmailFeeRow[]): string {
     </table>`;
 }
 
+function renderPaymentAccountSection(waMessage: string): string {
+  const pay = SITE_CONFIG.paymentAccount;
+  const waProofUrl = `${pay.confirmationWaHref}?text=${encodeURIComponent(waMessage)}`;
+
+  const bankTable = renderDetailTable("Rekening Resmi Pembayaran Sanggar", [
+    { label: "Nama Bank", value: pay.bankName },
+    {
+      label: "Nomor Rekening",
+      value: pay.accountNumber,
+      mono: true,
+      emphasisColor: "#0B3B66"
+    },
+    { label: "Atas Nama", value: pay.accountHolder }
+  ]);
+
+  return `${bankTable}
+    <p style="margin:12px 0 0 0;font-family:${SANS_FONT};font-size:13px;line-height:1.65;color:#554E48;">
+      Kirimkan bukti pembayaran ke nomor WhatsApp Bendahara (${escapeHtml(SITE_CONFIG.contacts.admin2.name)}):
+      <a href="${escapeHtml(waProofUrl)}" target="_blank" rel="noopener noreferrer" style="color:#8D0E22;font-weight:700;text-decoration:underline;font-variant-numeric:tabular-nums;">${escapeHtml(pay.confirmationPhoneDisplay)}</a>
+    </p>`;
+}
+
 function renderButtons(buttons: readonly EmailCtaButton[]): string {
   if (buttons.length === 0) return "";
   const items = buttons
@@ -397,7 +419,10 @@ export function buildApplicantConfirmationEmail(params: {
     ],
     sectionsHtml:
       renderDetailTable("Rincian Pendaftaran Anda", detailRows) +
-      renderFeeTable("Rincian Biaya Resmi Sanggar", feeRows),
+      renderFeeTable("Rincian Biaya Resmi Sanggar", feeRows) +
+      renderPaymentAccountSection(
+        `Halo Bendahara Nirwana Art Studio Wonosobo, saya ${params.fullName} (${params.registrationNo} — ${params.programName}) ingin mengirimkan bukti pembayaran.`
+      ),
     noteBox:
       "Ingin langsung konfirmasi jadwal latihan hari Sabtu ini? Anda dapat menghubungi Admin 1 (Waket) atau Admin 2 (Dinta) melalui tautan WhatsApp di bawah atau langsung membalas email ini.",
     buttons: [
@@ -414,6 +439,7 @@ export function buildApplicantConfirmationEmail(params: {
     ]
   });
 
+  const pay = SITE_CONFIG.paymentAccount;
   const text = [
     `Halo ${params.fullName},`,
     "",
@@ -430,6 +456,11 @@ export function buildApplicantConfirmationEmail(params: {
     "• Biaya Pendaftaran : Rp 50.000 (sekali di awal)",
     "• SPP Bulanan       : Rp 75.000 / bulan (jatuh tempo tgl 10 tiap bulan)",
     "• Seragam Latihan   : Rp 80.000 (Anak) / Rp 100.000 (Dewasa)",
+    "",
+    "Rekening Resmi Pembayaran:",
+    `• ${pay.bankName} ${pay.accountNumber}`,
+    `• a.n. ${pay.accountHolder}`,
+    `Kirimkan bukti pembayaran ke nomor WhatsApp Bendahara (${SITE_CONFIG.contacts.admin2.name}): ${pay.confirmationPhoneDisplay} (${pay.confirmationWaHref})`,
     "",
     "Pengurus kami akan segera menghubungi Anda. Untuk konfirmasi cepat jadwal latihan perdana:",
     `• ${SITE_CONFIG.contacts.admin1.shortName}: ${SITE_CONFIG.contacts.admin1.phoneDisplay} (${SITE_CONFIG.contacts.admin1.waHref})`,
@@ -513,13 +544,18 @@ export function buildApplicantAcceptedEmail(params: {
     ],
     sectionsHtml:
       renderDetailTable("Identitas & Penempatan Siswa", studentRows) +
+      renderPaymentAccountSection(
+        `Halo Bendahara Nirwana Art Studio Wonosobo, saya ${params.fullName} (${params.studentCode} — ${params.programName}) ingin mengirimkan bukti pembayaran.`
+      ) +
       renderDetailTable("Langkah Persiapan Latihan Perdana", onboardingRows),
     noteBox:
       "Sampai jumpa di ruang latihan! Jika ada pertanyaan seputar jadwal, kostum, atau penyesuaian kelas, silakan balas email ini atau hubungi pengurus lewat WhatsApp.",
     buttons: [
       {
-        label: `Konfirmasi ke Bendahara (${SITE_CONFIG.contacts.admin2.name})`,
-        href: SITE_CONFIG.contacts.admin2.waHref,
+        label: `Kirim Bukti Pembayaran ke Bendahara (${SITE_CONFIG.contacts.admin2.name})`,
+        href: `${SITE_CONFIG.paymentAccount.confirmationWaHref}?text=${encodeURIComponent(
+          `Halo Bendahara Nirwana Art Studio Wonosobo, saya ${params.fullName} (${params.studentCode} — ${params.programName}) ingin mengirimkan bukti pembayaran.`
+        )}`,
         variant: "primary"
       },
       {
@@ -530,6 +566,7 @@ export function buildApplicantAcceptedEmail(params: {
     ]
   });
 
+  const pay = SITE_CONFIG.paymentAccount;
   const text = [
     `Halo ${params.fullName},`,
     "",
@@ -541,7 +578,10 @@ export function buildApplicantAcceptedEmail(params: {
     "• Jadwal Latihan   : Setiap Hari Sabtu, 13.30 WIB – Selesai",
     `• Training Center  : ${SITE_CONFIG.locations.trainingCenter.name}`,
     "",
-    `Untuk informasi pembayaran awal & seragam latihan, silakan hubungi Bendahara (${SITE_CONFIG.contacts.admin2.name} — ${SITE_CONFIG.contacts.admin2.phoneDisplay}).`,
+    "Rekening Resmi Pembayaran:",
+    `• ${pay.bankName} ${pay.accountNumber}`,
+    `• a.n. ${pay.accountHolder}`,
+    `Kirimkan bukti pembayaran ke nomor WhatsApp Bendahara (${SITE_CONFIG.contacts.admin2.name}): ${pay.confirmationPhoneDisplay} (${pay.confirmationWaHref})`,
     "",
     `Sampai jumpa di ruang latihan! ${SITE_CONFIG.tagline}.`,
     SITE_CONFIG.name

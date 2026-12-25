@@ -200,6 +200,34 @@ export default function SchedulePage() {
               </div>
             ))}
           </div>
+
+          <div className="mt-10 pt-8 border-t border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#0B3B66]">
+                REKENING RESMI PEMBAYARAN
+              </p>
+              <p className="text-base sm:text-lg font-extrabold text-slate-900">
+                {SITE_CONFIG.paymentAccount.bankName}{" "}
+                <span className="tracking-wider text-[#0B3B66] tabular-nums">
+                  {SITE_CONFIG.paymentAccount.accountNumber}
+                </span>{" "}
+                <span className="font-semibold text-slate-700">
+                  a.n. {SITE_CONFIG.paymentAccount.accountHolder}
+                </span>
+              </p>
+              <p className="text-xs sm:text-sm text-slate-600">
+                Kirimkan bukti pembayaran ke nomor WhatsApp Bendahara ({SITE_CONFIG.contacts.admin2.name}):{" "}
+                <a
+                  href={SITE_CONFIG.paymentAccount.confirmationWaHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="font-bold text-[#960E23] hover:underline tabular-nums"
+                >
+                  {SITE_CONFIG.paymentAccount.confirmationPhoneDisplay} ↗
+                </a>
+              </p>
+            </div>
+          </div>
         </div>
       </section>
 

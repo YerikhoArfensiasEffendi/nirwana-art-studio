@@ -44,9 +44,14 @@ describe("Editorial HTML Email Templates", () => {
     expect(email.html).toContain("Rincian Biaya Resmi Sanggar");
     expect(email.html).toContain("Rp 50.000");
     expect(email.html).toContain("Rp 75.000 / bln");
+    expect(email.html).toContain("Bank Mandiri");
+    expect(email.html).toContain("1850011440010");
+    expect(email.html).toContain("Dinta Candra Pri Ar");
+    expect(email.html).toContain("0895-6196-26333");
     expect(email.html).not.toContain("<script>");
     expect(email.html).toContain("&lt;script&gt;");
     expect(email.text).toContain("NASW-20261225-ABC123");
+    expect(email.text).toContain("1850011440010");
   });
 
   it("builds applicant acceptance email with pure-font student code, class placement, and onboarding table", () => {
@@ -63,6 +68,9 @@ describe("Editorial HTML Email Templates", () => {
     expect(email.html).not.toContain("<img ");
     expect(email.html).not.toContain("border-radius:999px");
     expect(email.html).toContain("Identitas &amp; Penempatan Siswa");
+    expect(email.html).toContain("Rekening Resmi Pembayaran Sanggar");
+    expect(email.html).toContain("1850011440010");
+    expect(email.html).toContain("Dinta Candra Pri Ar");
     expect(email.html).toContain("Langkah Persiapan Latihan Perdana");
     expect(email.html).toContain("NASW-2026-001");
   });

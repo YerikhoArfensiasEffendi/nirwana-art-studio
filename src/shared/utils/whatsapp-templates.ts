@@ -48,7 +48,7 @@ export function buildSppReminderWaLink(params: {
     `• Periode    : SPP ${periodLabel}`,
     `• Tagihan    : ${formatIDR(params.remainingDueIDR)}`,
     "",
-    `Pembayaran dapat dilakukan langsung saat latihan Sabtu di Training Center Don Bosco atau konfirmasi transfer melalui Bendahara (${SITE_CONFIG.contacts.admin2.name} — ${SITE_CONFIG.contacts.admin2.phoneDisplay}).`,
+    `Pembayaran dapat dilakukan langsung saat latihan Sabtu di Training Center Don Bosco atau transfer ke rekening resmi ${SITE_CONFIG.paymentAccount.bankName} ${SITE_CONFIG.paymentAccount.accountNumber} a.n. ${SITE_CONFIG.paymentAccount.accountHolder}. Kirimkan bukti pembayaran ke nomor WhatsApp Bendahara (${SITE_CONFIG.contacts.admin2.name}): ${SITE_CONFIG.paymentAccount.confirmationPhoneDisplay}.`,
     "",
     "Terima kasih atas dukungan Bapak/Ibu. Meraih Prestasi, Budaya Lestari."
   ];
@@ -78,7 +78,7 @@ export function buildInitialBillReminderWaLink(params: {
       : []),
     `• Sisa Tagihan : ${formatIDR(remaining)}`,
     "",
-    `Konfirmasi pembayaran dapat melalui Bendahara (${SITE_CONFIG.contacts.admin2.name} — ${SITE_CONFIG.contacts.admin2.phoneDisplay}) atau saat latihan Sabtu di Don Bosco Wonosobo.`,
+    `Pembayaran dapat ditransfer ke rekening resmi ${SITE_CONFIG.paymentAccount.bankName} ${SITE_CONFIG.paymentAccount.accountNumber} a.n. ${SITE_CONFIG.paymentAccount.accountHolder}, lalu kirimkan bukti pembayaran ke nomor WhatsApp Bendahara (${SITE_CONFIG.contacts.admin2.name}): ${SITE_CONFIG.paymentAccount.confirmationPhoneDisplay} (atau tunai saat latihan Sabtu di Don Bosco Wonosobo).`,
     "",
     "Terima kasih atas kerja samanya."
   ];

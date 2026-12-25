@@ -56,6 +56,14 @@ export const SITE_CONFIG = {
     },
     registrationFormUrl: "https://forms.gle/Yk8mTG86bcX6GnFKA"
   },
+  paymentAccount: {
+    bankName: "Bank Mandiri",
+    accountNumber: "1850011440010",
+    accountHolder: "Dinta Candra Pri Ar",
+    confirmationContactName: "Dinta (Bendahara)",
+    confirmationPhoneDisplay: "0895-6196-26333",
+    confirmationWaHref: "https://wa.me/62895619626333"
+  },
   locations: {
     trainingCenter: {
       label: "Training Center (Lokasi Latihan)",

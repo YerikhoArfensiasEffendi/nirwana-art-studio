@@ -129,14 +129,19 @@ export default function PaymentPolicyPage() {
             <ul className="list-disc pl-5 space-y-2">
               <li>
                 Pembayaran dapat dilakukan langsung saat jadwal latihan hari Sabtu di Training
-                Center Don Bosco Wonosobo atau melalui konfirmasi resmi kepada Bendahara (Dinta:{" "}
+                Center Don Bosco Wonosobo atau melalui transfer ke rekening resmi{" "}
+                <strong>
+                  {SITE_CONFIG.paymentAccount.bankName} {SITE_CONFIG.paymentAccount.accountNumber}
+                </strong>{" "}
+                a.n. <strong>{SITE_CONFIG.paymentAccount.accountHolder}</strong>. Kirimkan bukti
+                pembayaran ke nomor WhatsApp Bendahara ({SITE_CONFIG.contacts.admin2.name}:{" "}
                 <a
-                  href={SITE_CONFIG.contacts.admin2.waHref}
+                  href={SITE_CONFIG.paymentAccount.confirmationWaHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-[#0B3B66] font-semibold hover:underline"
                 >
-                  {SITE_CONFIG.contacts.admin2.phoneDisplay} ↗
+                  {SITE_CONFIG.paymentAccount.confirmationPhoneDisplay} ↗
                 </a>
                 ).
               </li>
