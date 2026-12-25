@@ -232,6 +232,12 @@ export function AdminDashboardClient({
   usingDefaultSecurity
 }: AdminDashboardClientProps) {
   const router = useRouter();
+  const handleUnauthorized = useCallback(() => {
+    router.replace("/admin/login");
+  }, [router]);
+  const handleCloseDrawer = useCallback(() => {
+    setDrawerStudentId(null);
+  }, []);
   const allowManageStudents = canManageStudents(currentUser.role);
   const allowManageFinance = canManageFinance(currentUser.role);
   const allowDelete = canDeleteRecords(currentUser.role);
@@ -2921,7 +2927,7 @@ export function AdminDashboardClient({
               canManageFinance={allowManageFinance}
               printedByName={currentUser.displayName}
               printedByRole={ADMIN_ROLE_LABELS[currentUser.role]}
-              onUnauthorized={() => router.replace("/admin/login")}
+              onUnauthorized={handleUnauthorized}
               onToast={showToast}
               onOpenReceipt={setActiveReceipt}
               onSelectStudent={(student) => setDrawerStudentId(student.id)}
@@ -3421,10 +3427,10 @@ export function AdminDashboardClient({
         program={drawerStudent ? programMap.get(drawerStudent.classSlug) : undefined}
         canManageFinance={allowManageFinance}
         canManageStudents={allowManageStudents}
-        onClose={() => setDrawerStudentId(null)}
+        onClose={handleCloseDrawer}
         onEditStudent={(student) => openEditModal(student)}
         onOpenReceipt={setActiveReceipt}
-        onUnauthorized={() => router.replace("/admin/login")}
+        onUnauthorized={handleUnauthorized}
         onToast={showToast}
         onDataChanged={() => {
           void handleSyncFromServer({ silent: true });

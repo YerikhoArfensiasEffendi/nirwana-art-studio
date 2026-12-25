@@ -1,11 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { DanceProgram } from "@/modules/programs";
-import type {
-  SppStatus,
-  StudentMonthCellStatus,
-  StudentYearMonthCell
+import {
+  MAX_SPP_YEAR,
+  MIN_SPP_YEAR,
+  resolveDefaultStudentCardYear,
+  type SppStatus,
+  type StudentMonthCellStatus,
+  type StudentYearMonthCell
 } from "@/modules/spp/domain/spp-record";
 import type { ReceiptModalData } from "@/modules/spp/presentation/components/PaymentReceiptModal";
 import {
@@ -108,64 +111,132 @@ export function StudentDetailDrawer({
   onDataChanged
 }: StudentDetailDrawerProps) {
   const [year, setYear] = useState<number>(() => new Date().getFullYear());
+  const [loadedYear, setLoadedYear] = useState<number | null>(null);
   const [months, setMonths] = useState<StudentYearMonthCell[]>([]);
   const [loading, setLoading] = useState(false);
   const [busyPeriod, setBusyPeriod] = useState<string | null>(null);
 
-  const loadMatrix = useCallback(
-    async (studentId: string, targetYear: number) => {
-      setLoading(true);
-      try {
-        const res = await fetch(
-          `/api/spp/student/${studentId}?year=${targetYear}`,
-          { cache: "no-store" }
-        );
-        if (res.status === 401) {
-          onUnauthorized();
-          return;
-        }
-        const data = (await res.json()) as {
-          months?: StudentYearMonthCell[];
-          error?: string;
-        };
-        if (res.ok && Array.isArray(data.months)) {
-          setMonths(data.months);
-        } else {
-          onToast(data.error ?? "Gagal memuat kalender SPP siswa.", "error");
-        }
-      } catch {
-        onToast("Gangguan jaringan saat memuat kartu SPP 12 bulan.", "error");
-      } finally {
+  // Keep latest callbacks in refs so parent re-renders or 15s sync polling never reset the selected year
+  const onUnauthorizedRef = useRef(onUnauthorized);
+  const onToastRef = useRef(onToast);
+  const onCloseRef = useRef(onClose);
+  const activeStudentIdRef = useRef<string | null>(null);
+  const yearRef = useRef<number>(year);
+  const requestSeqRef = useRef<number>(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  onUnauthorizedRef.current = onUnauthorized;
+  onToastRef.current = onToast;
+  onCloseRef.current = onClose;
+  yearRef.current = year;
+
+  const loadMatrix = useCallback(async (studentId: string, targetYear: number) => {
+    const clampedYear = Math.min(MAX_SPP_YEAR, Math.max(MIN_SPP_YEAR, targetYear));
+    const seq = ++requestSeqRef.current;
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setLoading(true);
+    try {
+      const res = await fetch(
+        `/api/spp/student/${studentId}?year=${clampedYear}`,
+        { cache: "no-store", signal: controller.signal }
+      );
+      if (seq !== requestSeqRef.current) return;
+      if (res.status === 401) {
+        onUnauthorizedRef.current();
+        return;
+      }
+      const data = (await res.json()) as {
+        year?: number;
+        months?: StudentYearMonthCell[];
+        error?: string;
+      };
+      if (seq !== requestSeqRef.current) return;
+      if (res.ok && Array.isArray(data.months)) {
+        setMonths(data.months);
+        setLoadedYear(typeof data.year === "number" ? data.year : clampedYear);
+      } else {
+        onToastRef.current(data.error ?? "Gagal memuat kalender SPP siswa.", "error");
+      }
+    } catch (err) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        return;
+      }
+      if (seq !== requestSeqRef.current) return;
+      onToastRef.current("Gangguan jaringan saat memuat kartu SPP 12 bulan.", "error");
+    } finally {
+      if (seq === requestSeqRef.current) {
         setLoading(false);
       }
-    },
-    [onUnauthorized, onToast]
-  );
+    }
+  }, []);
+
+  // Only initialize year & fetch when opening the drawer or switching to a different student ID
+  const studentId = student?.id ?? null;
+  const studentSppStart = student ? getStudentSppStartPeriod(student) : null;
+  const studentEnrollDate = student?.enrollmentDate ?? null;
 
   useEffect(() => {
-    if (!student) return;
-    const enrollYear = Number(student.enrollmentDate.slice(0, 4)) || new Date().getFullYear();
-    const initialYear = Math.max(enrollYear, new Date().getFullYear());
+    if (!studentId || !studentEnrollDate) {
+      activeStudentIdRef.current = null;
+      abortControllerRef.current?.abort();
+      setMonths([]);
+      setLoadedYear(null);
+      return;
+    }
+
+    if (activeStudentIdRef.current === studentId) {
+      return;
+    }
+
+    activeStudentIdRef.current = studentId;
+    const initialYear = resolveDefaultStudentCardYear({
+      sppStartPeriod: studentSppStart,
+      enrollmentDate: studentEnrollDate
+    });
     setYear(initialYear);
-    void loadMatrix(student.id, initialYear);
-  }, [student, loadMatrix]);
+    yearRef.current = initialYear;
+    setMonths([]);
+    setLoadedYear(null);
+    void loadMatrix(studentId, initialYear);
+  }, [studentId, studentSppStart, studentEnrollDate, loadMatrix]);
 
   useEffect(() => {
-    if (!student) return;
+    return () => {
+      abortControllerRef.current?.abort();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!studentId) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [student, onClose]);
+  }, [studentId]);
 
   if (!student) return null;
 
   const membership = getStudentMembershipStatus(student);
   const uniformStatus = getStudentUniformStatus(student);
   const sppStart = getStudentSppStartPeriod(student);
+  const defaultCardYear = resolveDefaultStudentCardYear(student);
   const programName = program?.name ?? student.classSlug;
   const remainingInitial = Math.max(0, student.totalDueIDR - student.paidAmountIDR);
+
+  const handleSelectYear = (nextYear: number) => {
+    const clamped = Math.min(MAX_SPP_YEAR, Math.max(MIN_SPP_YEAR, nextYear));
+    if (clamped === yearRef.current && loadedYear === clamped) return;
+    setYear(clamped);
+    yearRef.current = clamped;
+    setMonths([]);
+    setLoadedYear(null);
+    void loadMatrix(student.id, clamped);
+  };
 
   const handleSppAction = async (
     cell: StudentYearMonthCell,
@@ -185,24 +256,46 @@ export function StudentDetailDrawer({
         })
       });
       if (res.status === 401) {
-        onUnauthorized();
+        onUnauthorizedRef.current();
         return;
       }
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {
-        onToast(data.error ?? "Gagal memperbarui SPP.", "error");
+        onToastRef.current(data.error ?? "Gagal memperbarui SPP.", "error");
         return;
       }
-      await loadMatrix(student.id, year);
-      onToast(
+      await loadMatrix(student.id, yearRef.current);
+      onToastRef.current(
         `SPP ${formatPeriodIndonesian(cell.period)} — ${student.fullName} diperbarui.`
       );
       onDataChanged?.();
     } catch {
-      onToast("Gangguan jaringan saat menyimpan SPP.", "error");
+      onToastRef.current("Gangguan jaringan saat menyimpan SPP.", "error");
     } finally {
       setBusyPeriod(null);
     }
+  };
+
+  const handlePartialPrompt = (cell: StudentYearMonthCell) => {
+    const input = window.prompt(
+      `Masukkan nominal cicilan SPP ${formatPeriodIndonesian(cell.period)} untuk ${student.fullName} (Tagihan: ${formatIDR(cell.amountDueIDR)}):`,
+      String(cell.amountPaidIDR > 0 ? cell.amountPaidIDR : Math.round(cell.amountDueIDR / 2))
+    );
+    if (input === null) return;
+    const numeric = Number(input.replace(/[^\d]/g, ""));
+    if (!Number.isFinite(numeric) || numeric <= 0) {
+      onToastRef.current("Nominal cicilan harus berupa angka lebih dari 0.", "error");
+      return;
+    }
+    void handleSppAction(cell, "PARTIAL", numeric);
+  };
+
+  const handleResetMonth = (cell: StudentYearMonthCell) => {
+    const ok = window.confirm(
+      `Reset status SPP ${formatPeriodIndonesian(cell.period)} milik ${student.fullName} kembali ke Belum Bayar?`
+    );
+    if (!ok) return;
+    void handleSppAction(cell, "UNPAID", 0);
   };
 
   const openInitialBillReceipt = () => {
@@ -286,8 +379,11 @@ export function StudentDetailDrawer({
     });
   };
 
-  const overdueMonthsCount = months.filter((m) => m.status === "OVERDUE").length;
-  const paidMonthsCount = months.filter((m) => m.status === "PAID" || m.status === "WAIVED").length;
+  const syncedMonths = loadedYear === year ? months : [];
+  const overdueMonthsCount = syncedMonths.filter((m) => m.status === "OVERDUE").length;
+  const paidMonthsCount = syncedMonths.filter(
+    (m) => m.status === "PAID" || m.status === "WAIVED"
+  ).length;
 
   return (
     <div
@@ -307,7 +403,7 @@ export function StudentDetailDrawer({
             background: "linear-gradient(125deg, #4D0610 0%, #7F101D 100%)"
           }}
         >
-          <div>
+          <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#F5C542]">
                 KARTU SISWA &amp; RIWAYAT SPP
@@ -324,7 +420,7 @@ export function StudentDetailDrawer({
                 {MEMBERSHIP_STATUS_LABELS[membership]}
               </span>
             </div>
-            <h2 id="student-drawer-title" className="text-xl font-extrabold mt-1">
+            <h2 id="student-drawer-title" className="text-xl font-extrabold mt-1 truncate">
               {student.fullName}
             </h2>
             <p className="text-xs text-rose-100 mt-0.5">
@@ -335,9 +431,11 @@ export function StudentDetailDrawer({
             type="button"
             onClick={onClose}
             aria-label="Tutup profil siswa"
-            className="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center"
+            className="w-9 h-9 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition-colors"
           >
-            ✕
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
           </button>
         </div>
 
@@ -359,16 +457,18 @@ export function StudentDetailDrawer({
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3">
               <p className="text-[11px] text-slate-500">SPP {year} Lunas</p>
-              <p className="font-bold text-emerald-700 mt-0.5">{paidMonthsCount} bulan</p>
+              <p className="font-bold text-emerald-700 mt-0.5 tabular-nums">
+                {loading && loadedYear !== year ? "..." : `${paidMonthsCount} bulan`}
+              </p>
             </div>
             <div className="rounded-xl border border-slate-100 bg-slate-50/80 p-3">
               <p className="text-[11px] text-slate-500">Jatuh Tempo ({year})</p>
               <p
-                className={`font-bold mt-0.5 ${
+                className={`font-bold mt-0.5 tabular-nums ${
                   overdueMonthsCount > 0 ? "text-red-700" : "text-slate-700"
                 }`}
               >
-                {overdueMonthsCount} bulan
+                {loading && loadedYear !== year ? "..." : `${overdueMonthsCount} bulan`}
               </p>
             </div>
           </div>
@@ -426,55 +526,66 @@ export function StudentDetailDrawer({
 
           {/* 12-Month SPP Payment Card */}
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h3 className="text-sm font-extrabold text-[#2D1216]">
                   Kartu SPP 12 Bulan ({year})
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Jatuh tempo tanggal 10 tiap bulan • otomatis mengikuti tanggal masuk &amp; status siswa
+                  Jatuh tempo tanggal 10 tiap bulan • otomatis mengikuti tanggal mulai SPP &amp; status siswa
                 </p>
               </div>
               <div className="flex items-center gap-1.5">
+                {year !== defaultCardYear && (
+                  <button
+                    type="button"
+                    onClick={() => handleSelectYear(defaultCardYear)}
+                    className="rounded-lg bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white px-2.5 py-1 text-xs font-bold transition-colors"
+                  >
+                    Ke {defaultCardYear}
+                  </button>
+                )}
                 <button
                   type="button"
-                  onClick={() => {
-                    const nextY = year - 1;
-                    setYear(nextY);
-                    void loadMatrix(student.id, nextY);
-                  }}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-[#7F101D]"
+                  disabled={year <= MIN_SPP_YEAR}
+                  onClick={() => handleSelectYear(year - 1)}
+                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-[#7F101D] hover:text-[#7F101D] disabled:opacity-40 transition-colors"
                 >
                   ← {year - 1}
                 </button>
+                <span className="px-2 py-1 text-xs font-extrabold text-[#7F101D] tabular-nums">
+                  {year}
+                </span>
                 <button
                   type="button"
-                  onClick={() => {
-                    const nextY = year + 1;
-                    setYear(nextY);
-                    void loadMatrix(student.id, nextY);
-                  }}
-                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-[#7F101D]"
+                  disabled={year >= MAX_SPP_YEAR}
+                  onClick={() => handleSelectYear(year + 1)}
+                  className="rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-bold text-slate-700 hover:border-[#7F101D] hover:text-[#7F101D] disabled:opacity-40 transition-colors"
                 >
                   {year + 1} →
                 </button>
               </div>
             </div>
 
-            {loading ? (
+            {loading && syncedMonths.length === 0 ? (
               <div className="py-10 text-center text-xs text-slate-500">
                 Memuat kalender SPP {year}...
               </div>
             ) : (
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-                {months.map((cell) => {
+                {syncedMonths.map((cell) => {
                   const style = getCellStyle(cell.status);
                   const isBusy = busyPeriod === cell.period;
                   const canAction =
                     canManageFinance &&
                     cell.status !== "NOT_ENROLLED" &&
                     cell.status !== "INACTIVE" &&
+                    cell.status !== "WAIVED" &&
                     cell.amountDueIDR > 0;
+                  const canReset =
+                    canAction &&
+                    (cell.status === "PAID" || cell.status === "PARTIAL") &&
+                    !cell.includedInInitialBill;
 
                   return (
                     <div
@@ -504,7 +615,12 @@ export function StudentDetailDrawer({
                           Masuk {formatIDR(cell.amountPaidIDR)} • Sisa {formatIDR(cell.remainingDueIDR)}
                         </p>
                       )}
-                      {cell.recordedBy && (
+                      {cell.includedInInitialBill && (
+                        <p className="text-[10px] font-medium text-emerald-700">
+                          Termasuk di Tagihan Awal
+                        </p>
+                      )}
+                      {cell.recordedBy && !cell.includedInInitialBill && (
                         <p className="text-[10px] text-slate-500 truncate">
                           Oleh: {cell.recordedBy}
                         </p>
@@ -516,18 +632,40 @@ export function StudentDetailDrawer({
                             type="button"
                             disabled={isBusy}
                             onClick={() => void handleSppAction(cell, "PAID")}
-                            className="px-2 py-1 rounded-md bg-[#7F101D] hover:bg-[#5E0A14] text-white text-[10px] font-bold disabled:opacity-40"
+                            className="px-2 py-1 rounded-md bg-[#7F101D] hover:bg-[#5E0A14] text-white text-[10px] font-bold disabled:opacity-40 transition-colors"
                           >
-                            Lunas
+                            {isBusy ? "..." : "Lunas"}
                           </button>
                         )}
+                        {canAction &&
+                          cell.status !== "PAID" &&
+                          !cell.includedInInitialBill && (
+                            <button
+                              type="button"
+                              disabled={isBusy}
+                              onClick={() => handlePartialPrompt(cell)}
+                              className="px-2 py-1 rounded-md bg-white border border-amber-200 text-amber-800 hover:bg-amber-50 text-[10px] font-bold disabled:opacity-40 transition-colors"
+                            >
+                              Cicil
+                            </button>
+                          )}
                         {(cell.status === "PAID" || cell.status === "PARTIAL") && (
                           <button
                             type="button"
                             onClick={() => openMonthReceipt(cell)}
-                            className="px-2 py-1 rounded-md bg-white border border-slate-200 text-[#7F101D] hover:border-[#7F101D] text-[10px] font-bold"
+                            className="px-2 py-1 rounded-md bg-white border border-slate-200 text-[#7F101D] hover:border-[#7F101D] text-[10px] font-bold transition-colors"
                           >
                             Kuitansi
+                          </button>
+                        )}
+                        {canReset && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => handleResetMonth(cell)}
+                            className="px-2 py-1 rounded-md bg-white border border-slate-200 text-slate-600 hover:border-red-300 hover:text-red-700 text-[10px] font-semibold disabled:opacity-40 transition-colors"
+                          >
+                            Reset
                           </button>
                         )}
                         {(cell.status === "OVERDUE" ||
@@ -544,7 +682,7 @@ export function StudentDetailDrawer({
                               })}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold"
+                              className="px-2 py-1 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-[10px] font-bold transition-colors"
                             >
                               Tagih WA
                             </a>

@@ -120,10 +120,28 @@ export function computeStudentMonthlySppDue(student: StudentRecord): number {
   return Math.max(0, Math.round((base * (100 - pct)) / 100));
 }
 
+export const MIN_SPP_YEAR = 2020;
+export const MAX_SPP_YEAR = 2100;
+
+export function resolveDefaultStudentCardYear(
+  student: Pick<StudentRecord, "sppStartPeriod" | "enrollmentDate">,
+  now: Date = new Date()
+): number {
+  const currentYear = now.getFullYear();
+  const sppStartYear = Number(getStudentSppStartPeriod(student).slice(0, 4));
+  const enrollYear = Number(student.enrollmentDate.slice(0, 4));
+  const candidate = Math.max(
+    Number.isFinite(sppStartYear) ? sppStartYear : currentYear,
+    Number.isFinite(enrollYear) ? enrollYear : currentYear,
+    currentYear
+  );
+  return Math.min(MAX_SPP_YEAR, Math.max(MIN_SPP_YEAR, candidate));
+}
+
 function isCoveredByInitialBill(student: StudentRecord, period: string): boolean {
   return (
     student.includeMonthlySpp &&
-    period === student.enrollmentDate.slice(0, 7) &&
+    period === getStudentSppStartPeriod(student) &&
     student.paymentStatus === "PAID"
   );
 }
