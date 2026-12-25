@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DanceProgram } from "@/modules/programs";
 import type {
   MonthlySppSummary,
@@ -13,11 +13,19 @@ import {
   generateReceiptNumber,
   type StudentRecord
 } from "@/modules/students/domain/entities/student";
-import { buildCsvContent } from "@/shared/utils/csv";
+import { downloadAdminExcelReport } from "@/shared/utils/admin-report";
+import { buildSppLedgerReportPayload } from "@/shared/utils/admin-report-builders";
 import {
   buildSppReminderWaLink,
   formatPeriodIndonesian
 } from "@/shared/utils/whatsapp-templates";
+
+export interface SppExportSnapshot {
+  readonly period: string;
+  readonly rows: readonly SppLedgerRow[];
+  readonly summary: MonthlySppSummary;
+  readonly filterDescription: string;
+}
 
 interface SppLedgerPanelProps {
   readonly initialPeriod: string;
@@ -25,11 +33,14 @@ interface SppLedgerPanelProps {
   readonly initialSummary: MonthlySppSummary;
   readonly programs: readonly DanceProgram[];
   readonly canManageFinance: boolean;
+  readonly printedByName?: string;
+  readonly printedByRole?: string;
   readonly onUnauthorized: () => void;
   readonly onToast: (message: string, variant?: "info" | "error") => void;
   readonly onOpenReceipt: (receipt: ReceiptModalData) => void;
   readonly onSelectStudent?: (student: StudentRecord) => void;
   readonly onSummaryChange?: (summary: MonthlySppSummary) => void;
+  readonly onLedgerSnapshotChange?: (snapshot: SppExportSnapshot) => void;
   readonly onAuditMutated?: () => void;
 }
 
@@ -69,17 +80,21 @@ export function SppLedgerPanel({
   initialSummary,
   programs,
   canManageFinance,
+  printedByName = "Pengurus NASW",
+  printedByRole = "Admin",
   onUnauthorized,
   onToast,
   onOpenReceipt,
   onSelectStudent,
   onSummaryChange,
+  onLedgerSnapshotChange,
   onAuditMutated
 }: SppLedgerPanelProps) {
   const [period, setPeriod] = useState(initialPeriod);
   const [rows, setRows] = useState<SppLedgerRow[]>([...initialRows]);
   const [summary, setSummary] = useState<MonthlySppSummary>(initialSummary);
   const [loading, setLoading] = useState(false);
+  const [exportingExcel, setExportingExcel] = useState(false);
   const [busyStudentId, setBusyStudentId] = useState<string | null>(null);
   const [classFilter, setClassFilter] = useState("ALL");
   const [statusFilter, setStatusFilter] = useState<"ALL" | "OVERDUE" | SppStatus>("ALL");
@@ -223,47 +238,60 @@ export function SppLedgerPanel({
     });
   };
 
-  const handleExportCsv = () => {
-    const csv = buildCsvContent(
-      [
-        "Periode",
-        "No Kuitansi",
-        "Kode Siswa",
-        "Nama Siswa",
-        "Kelas",
-        "Tagihan SPP (IDR)",
-        "Terbayar (IDR)",
-        "Sisa (IDR)",
-        "Status",
-        "Jatuh Tempo",
-        "Dicatat Oleh",
-        "Tanggal Bayar"
-      ],
-      filteredRows.map((r) => [
+  const filterDescription = useMemo(() => {
+    const parts = [
+      `Periode ${formatPeriodIndonesian(period)} • Jatuh Tempo Tgl ${summary.dueDay}`
+    ];
+    if (classFilter !== "ALL") {
+      parts.push(`Kelas: ${programMap.get(classFilter)?.name ?? classFilter}`);
+    }
+    if (statusFilter !== "ALL") {
+      parts.push(
+        `Status: ${statusFilter === "OVERDUE" ? "Jatuh Tempo" : getSppBadge(statusFilter, false).label}`
+      );
+    }
+    return parts.join(" • ");
+  }, [period, summary.dueDay, classFilter, statusFilter, programMap]);
+
+  useEffect(() => {
+    onLedgerSnapshotChange?.({
+      period,
+      rows: filteredRows,
+      summary,
+      filterDescription
+    });
+  }, [period, filteredRows, summary, filterDescription, onLedgerSnapshotChange]);
+
+  const handleExportExcel = async () => {
+    if (exportingExcel) return;
+    setExportingExcel(true);
+    try {
+      const payload = buildSppLedgerReportPayload({
         period,
-        r.receiptNo ?? "-",
-        r.student.studentCode,
-        r.student.fullName,
-        programMap.get(r.student.classSlug)?.name ?? r.student.classSlug,
-        r.amountDueIDR,
-        r.amountPaidIDR,
-        r.remainingDueIDR,
-        r.status,
-        r.isOverdue ? "YA" : "TIDAK",
-        r.recordedBy ?? "-",
-        r.paidAt ? r.paidAt.slice(0, 10) : "-"
-      ])
-    );
-    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = `nasw-buku-spp-${period}.csv`;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    URL.revokeObjectURL(url);
-    onToast(`Buku SPP ${formatPeriodIndonesian(period)} berhasil diunduh.`);
+        rows: filteredRows,
+        summary,
+        programs,
+        filterDescription,
+        printedByName,
+        printedByRole
+      });
+      const result = await downloadAdminExcelReport(payload);
+      if (result.unauthorized) {
+        onUnauthorized();
+        return;
+      }
+      if (!result.ok) {
+        onToast(result.error ?? "Gagal mengekspor Excel SPP.", "error");
+        return;
+      }
+      onToast(
+        `Buku SPP ${formatPeriodIndonesian(period)} (${result.fileName}) ber-Kop Surat siap cetak berhasil diunduh.`
+      );
+    } catch {
+      onToast("Gangguan jaringan saat membuat file Excel SPP.", "error");
+    } finally {
+      setExportingExcel(false);
+    }
   };
 
   return (
@@ -310,10 +338,15 @@ export function SppLedgerPanel({
           </button>
           <button
             type="button"
-            onClick={handleExportCsv}
-            className="rounded-lg bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white px-3.5 py-2 text-xs font-bold transition-colors"
+            disabled={exportingExcel}
+            onClick={() => void handleExportExcel()}
+            title="Unduh Buku SPP format Excel (.xlsx) rapi ber-Kop Surat siap print"
+            className="inline-flex items-center gap-1.5 rounded-lg bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white px-3.5 py-2 text-xs font-bold transition-colors disabled:opacity-60"
           >
-            Export CSV SPP
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 4h10a2 2 0 012 2v4H5V6a2 2 0 012-2z" />
+            </svg>
+            <span>{exportingExcel ? "Menyiapkan Excel..." : "Export Excel SPP"}</span>
           </button>
         </div>
       </div>

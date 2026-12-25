@@ -57,6 +57,10 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   outputFileTracingRoot: path.resolve(__dirname),
+  serverExternalPackages: ["exceljs"],
+  outputFileTracingIncludes: {
+    "/api/admin/export/excel": ["./public/images/sanggar/logo-nirwana.png"]
+  },
   images: {
     unoptimized: true
   },
