@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { SITE_CONFIG } from "@/config/site";
 import { getEnv } from "@/config/env";
+import { ConsoleNotice } from "@/shared/components/ConsoleNotice";
 import "./globals.css";
 import "./viewport-clip.css";
 
@@ -59,6 +60,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="id">
       <body className="min-h-screen flex flex-col bg-white text-slate-900 antialiased">
+        <ConsoleNotice />
         {children}
       </body>
     </html>
