@@ -439,7 +439,7 @@ export function SilkJourneyScrollytelling({
             </div>
 
             {/* OPEN EDITORIAL STORY OVERLAY (Integrated directly into full-screen canvas, ZERO scrollbar) */}
-            <div className="absolute inset-x-0 bottom-0 top-[134px] sm:top-[148px] z-20 pointer-events-none flex flex-col justify-end lg:justify-center px-5 sm:px-8 lg:px-14 xl:px-20 pb-6 sm:pb-8 lg:pb-10">
+            <div className="absolute inset-x-0 bottom-0 top-[134px] sm:top-[148px] z-20 pointer-events-none flex flex-col justify-end lg:justify-center px-5 sm:px-8 lg:px-14 xl:px-20 pb-20 sm:pb-10 lg:pb-10">
               <div
                 className={`w-full flex ${
                   activeStop.isFinale
