@@ -172,9 +172,9 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Profil Pendiri & Scrollytelling Benang Sutra Rekam Jejak (2016–2025) */}
-      <section id="pendiri" className="w-full py-12 sm:py-16 lg:py-24 bg-slate-50/70 border-y border-slate-200">
-        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
+      {/* Profil Pendiri */}
+      <section id="pendiri" className="w-full py-12 sm:py-16 lg:py-20 bg-slate-50/70 border-t border-slate-200">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Founder Portrait & Identity Band */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             <div data-reveal="left" data-blur-reveal="true" className="lg:col-span-5">
@@ -216,38 +216,43 @@ export default function AboutPage() {
               </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          {/* Interactive GSAP Scrollytelling: Benang Sutra Rekam Jejak (2016–2025) */}
-          <div className="pt-12 border-t border-slate-200/90">
-            <SilkJourneyScrollytelling
-              credentials={profile.founder.credentials}
-              summary="Sepuluh tahun perjalanan merangkai panggung daerah, nasional, hingga kancah Eropa dalam 22 tonggak pencapaian yang saling bertautan."
-            />
-          </div>
+      {/* Full-Bleed 3D Scrollytelling Section: Benang Sutra Rekam Jejak (2016–2025) */}
+      <section
+        id="rekam-jejak"
+        className="relative w-full overflow-x-clip bg-[#120308] text-white border-y border-[#D4AF37]/20"
+      >
+        <SilkJourneyScrollytelling
+          credentials={profile.founder.credentials}
+          summary="Sepuluh tahun perjalanan merangkai panggung daerah, nasional, hingga kancah Eropa dalam 22 tonggak pencapaian yang saling bertautan."
+        />
+      </section>
 
-          {/* Karya Besar & Penghargaan Pementasan */}
-          <div className="pt-12 border-t border-slate-200/90">
-            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
-              REPERTOAR &amp; KARYA UTAMA
-            </p>
-            <h3 className="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900 mb-6">
-              Karya Besar &amp; Penghargaan Pementasan
-            </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-7">
-              {profile.founder.majorWorks.map((work) => (
-                <div
-                  key={work.title}
-                  data-reveal="true"
-                  className="border-t border-slate-300 pt-4"
-                >
-                  <span className="text-xs font-extrabold tracking-widest uppercase text-[#8B0000]">
-                    {work.year}
-                  </span>
-                  <h4 className="mt-1.5 text-base font-bold text-slate-900">{work.title}</h4>
-                  <p className="mt-1 text-sm text-slate-600 leading-relaxed">{work.detail}</p>
-                </div>
-              ))}
-            </div>
+      {/* Karya Besar & Penghargaan Pementasan */}
+      <section className="w-full py-12 sm:py-16 lg:py-20 bg-slate-50/70 border-b border-slate-200">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+          <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
+            REPERTOAR &amp; KARYA UTAMA
+          </p>
+          <h3 className="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900 mb-6">
+            Karya Besar &amp; Penghargaan Pementasan
+          </h3>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-7">
+            {profile.founder.majorWorks.map((work) => (
+              <div
+                key={work.title}
+                data-reveal="true"
+                className="border-t border-slate-300 pt-4"
+              >
+                <span className="text-xs font-extrabold tracking-widest uppercase text-[#8B0000]">
+                  {work.year}
+                </span>
+                <h4 className="mt-1.5 text-base font-bold text-slate-900">{work.title}</h4>
+                <p className="mt-1 text-sm text-slate-600 leading-relaxed">{work.detail}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>

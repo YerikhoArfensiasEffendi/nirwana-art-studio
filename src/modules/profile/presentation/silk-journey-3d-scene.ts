@@ -9,191 +9,1208 @@ export interface SilkJourney3DController {
   readonly dispose: () => void;
 }
 
-interface MilestoneNode3D {
+interface RealisticMonumentNode {
   readonly group: THREE.Group;
-  readonly coreMesh: THREE.Mesh;
-  readonly coreMat: THREE.MeshStandardMaterial;
-  readonly rings: readonly THREE.Object3D[];
+  readonly heroPivot: THREE.Group;
+  readonly glowMaterials: readonly THREE.MeshStandardMaterial[];
+  readonly accentSpinners: readonly THREE.Object3D[];
+  readonly haloSprite: THREE.Sprite | null;
   readonly basePos: THREE.Vector3;
   readonly baseScale: number;
   readonly isClimax: boolean;
   readonly isFinale: boolean;
 }
 
-function createSoftParticleTexture(): THREE.CanvasTexture | null {
-  if (typeof document === "undefined") return null;
-  const size = 64;
-  const c = document.createElement("canvas");
-  c.width = size;
-  c.height = size;
-  const ctx = c.getContext("2d");
-  if (!ctx) return null;
-
-  const grad = ctx.createRadialGradient(
-    size / 2,
-    size / 2,
-    0,
-    size / 2,
-    size / 2,
-    size / 2
-  );
-  grad.addColorStop(0, "rgba(255, 249, 224, 1)");
-  grad.addColorStop(0.32, "rgba(245, 197, 66, 0.85)");
-  grad.addColorStop(0.7, "rgba(180, 32, 54, 0.22)");
-  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, size, size);
-
-  const tex = new THREE.CanvasTexture(c);
-  tex.needsUpdate = true;
-  return tex;
+interface ProceduralTextures {
+  readonly silkColor: THREE.CanvasTexture | null;
+  readonly silkBump: THREE.CanvasTexture | null;
+  readonly hammeredBump: THREE.CanvasTexture | null;
+  readonly gununganColor: THREE.CanvasTexture | null;
+  readonly gununganBump: THREE.CanvasTexture | null;
+  readonly softGlow: THREE.CanvasTexture | null;
+  readonly starFlare: THREE.CanvasTexture | null;
 }
 
-function buildMilestoneSculpture(
-  index: number,
-  totalStops: number,
-  climaxIndex: number,
-  goldMat: THREE.MeshStandardMaterial,
-  darkGoldMat: THREE.MeshStandardMaterial,
-  pos: THREE.Vector3
-): MilestoneNode3D {
-  const isClimax = index === climaxIndex;
-  const isFinale = index === totalStops - 1;
-  const group = new THREE.Group();
-  group.position.copy(pos);
+interface SharedPBRMaterials {
+  readonly antiqueGold: THREE.MeshPhysicalMaterial;
+  readonly brightGold: THREE.MeshPhysicalMaterial;
+  readonly burnishedBronze: THREE.MeshPhysicalMaterial;
+  readonly silverSteel: THREE.MeshPhysicalMaterial;
+  readonly lacquerCrimson: THREE.MeshPhysicalMaterial;
+  readonly carvedTeak: THREE.MeshStandardMaterial;
+  readonly obsidianStone: THREE.MeshStandardMaterial;
+  readonly silkSpool: THREE.MeshPhysicalMaterial;
+  readonly gununganFace: THREE.MeshPhysicalMaterial;
+}
 
-  const rings: THREE.Object3D[] = [];
+/* ============================================================================
+   1. PROCEDURAL STUDIO PMREM ENVIRONMENT MAP (Photorealistic Metallic Reflections)
+   ============================================================================ */
+function createSanctuaryEnvMap(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
 
-  const coreMat = new THREE.MeshStandardMaterial({
-    color: isClimax ? 0xf5c542 : isFinale ? 0xe5b93b : 0x9e1227,
-    emissive: isClimax ? 0x6b4706 : isFinale ? 0x4f0a16 : 0x3b050f,
-    emissiveIntensity: isClimax ? 0.55 : 0.3,
-    metalness: isClimax || isFinale ? 0.88 : 0.56,
-    roughness: isClimax ? 0.16 : 0.26,
-    flatShading: true
-  });
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x14040a);
 
-  let coreGeom: THREE.BufferGeometry;
-  if (isClimax) {
-    coreGeom = new THREE.DodecahedronGeometry(0.68, 0);
-  } else if (isFinale) {
-    // Stylized 3D Gunungan diamond-spire silhouette
-    coreGeom = new THREE.ConeGeometry(0.62, 1.55, 6);
-  } else if (index % 3 === 0) {
-    coreGeom = new THREE.OctahedronGeometry(0.56, 0);
-  } else if (index % 3 === 1) {
-    coreGeom = new THREE.IcosahedronGeometry(0.52, 0);
-  } else {
-    coreGeom = new THREE.OctahedronGeometry(0.54, 1);
+  const panels: Array<{
+    pos: [number, number, number];
+    rot: [number, number, number];
+    size: [number, number];
+    color: number;
+  }> = [
+    // Overhead warm ivory key softbox
+    { pos: [0, 8, 2], rot: [Math.PI / 2, 0, 0], size: [12, 8], color: 0xfff4dd },
+    // Right champagne-gold studio reflector
+    { pos: [9, 2.5, 3], rot: [0, -Math.PI / 2, 0], size: [10, 7], color: 0xffd77a },
+    // Left warm crimson-amber accent reflector
+    { pos: [-9, 1.5, 2], rot: [0, Math.PI / 2, 0], size: [9, 6], color: 0xc92a47 },
+    // Rear-top crisp silver-pearl glint strip for razor highlights on the needle blade
+    { pos: [1.5, 5.5, -8], rot: [0.35, 0, 0], size: [11, 2.4], color: 0xfff8eb },
+    // Front fill strip
+    { pos: [-2, 3, 9], rot: [0, Math.PI, 0], size: [8, 4], color: 0xffe4b3 },
+    // Warm bronze floor bounce
+    { pos: [0, -7, 0], rot: [-Math.PI / 2, 0, 0], size: [14, 14], color: 0x4f2b14 }
+  ];
+
+  const disposableGeoms: THREE.BufferGeometry[] = [];
+  const disposableMats: THREE.Material[] = [];
+
+  for (const p of panels) {
+    const g = new THREE.PlaneGeometry(p.size[0], p.size[1]);
+    const m = new THREE.MeshBasicMaterial({ color: p.color, side: THREE.DoubleSide });
+    const mesh = new THREE.Mesh(g, m);
+    mesh.position.set(p.pos[0], p.pos[1], p.pos[2]);
+    mesh.rotation.set(p.rot[0], p.rot[1], p.rot[2]);
+    envScene.add(mesh);
+    disposableGeoms.push(g);
+    disposableMats.push(m);
   }
 
-  const coreMesh = new THREE.Mesh(coreGeom, coreMat);
-  if (isFinale) {
-    coreMesh.position.y = 0.2;
+  const envRT = pmrem.fromScene(envScene, 0.035);
+  for (const g of disposableGeoms) g.dispose();
+  for (const m of disposableMats) m.dispose();
+  pmrem.dispose();
+
+  return envRT;
+}
+
+/* ============================================================================
+   2. PROCEDURAL REALISTIC TEXTURES (Woven Silk, Hammered Gold, Gunungan Relief)
+   ============================================================================ */
+function createProceduralTextures(): ProceduralTextures {
+  if (typeof document === "undefined") {
+    return {
+      silkColor: null,
+      silkBump: null,
+      hammeredBump: null,
+      gununganColor: null,
+      gununganBump: null,
+      softGlow: null,
+      starFlare: null
+    };
   }
-  group.add(coreMesh);
 
-  // Sculpted orbital halo rings tailored to each bend's story
-  if (isClimax) {
-    // 2021 Grand Eurofest International Gold Medal: Triple gyroscopic gold crown + starburst rays
-    const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.06, 0.036, 14, 72), goldMat);
-    const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.28, 0.024, 12, 72), darkGoldMat);
-    const r3 = new THREE.Mesh(new THREE.TorusGeometry(1.48, 0.016, 12, 72), goldMat);
-    r1.rotation.x = Math.PI * 0.35;
-    r2.rotation.y = Math.PI * 0.42;
-    r3.rotation.x = -Math.PI * 0.25;
-    r3.rotation.z = Math.PI * 0.2;
-    group.add(r1, r2, r3);
-    rings.push(r1, r2, r3);
+  // A. Woven twisted silk micro-fiber color + bump map
+  const silkW = 256;
+  const silkH = 128;
+  const sc = document.createElement("canvas");
+  sc.width = silkW;
+  sc.height = silkH;
+  const sctx = sc.getContext("2d");
 
-    const crownGroup = new THREE.Group();
-    const shardGeom = new THREE.OctahedronGeometry(0.11, 0);
-    for (let k = 0; k < 8; k++) {
-      const angle = (k / 8) * Math.PI * 2;
-      const shard = new THREE.Mesh(shardGeom, goldMat);
-      shard.position.set(Math.cos(angle) * 1.18, Math.sin(angle) * 1.18, 0);
-      shard.scale.set(0.7, 1.7, 0.7);
-      shard.rotation.z = angle + Math.PI / 2;
-      crownGroup.add(shard);
+  const sb = document.createElement("canvas");
+  sb.width = silkW;
+  sb.height = silkH;
+  const sbctx = sb.getContext("2d");
+
+  if (sctx && sbctx) {
+    const baseGrad = sctx.createLinearGradient(0, 0, 0, silkH);
+    baseGrad.addColorStop(0, "#7c0a1e");
+    baseGrad.addColorStop(0.32, "#c61c3a");
+    baseGrad.addColorStop(0.55, "#e64a63");
+    baseGrad.addColorStop(0.78, "#9e1028");
+    baseGrad.addColorStop(1, "#7c0a1e");
+    sctx.fillStyle = baseGrad;
+    sctx.fillRect(0, 0, silkW, silkH);
+
+    sbctx.fillStyle = "#666666";
+    sbctx.fillRect(0, 0, silkW, silkH);
+
+    // Fine twisted diagonal silk fibers & micro golden weft shimmer
+    for (let i = -silkH; i < silkW + silkH; i += 4) {
+      const isGoldWeft = i % 20 === 0;
+      sctx.strokeStyle = isGoldWeft
+        ? "rgba(255, 224, 140, 0.42)"
+        : i % 8 === 0
+          ? "rgba(255, 190, 200, 0.28)"
+          : "rgba(68, 4, 16, 0.28)";
+      sctx.lineWidth = isGoldWeft ? 1.15 : 1.0;
+      sctx.beginPath();
+      sctx.moveTo(i, 0);
+      sctx.lineTo(i + silkH * 0.65, silkH);
+      sctx.stroke();
+
+      sbctx.strokeStyle = i % 8 === 0 ? "rgba(240, 240, 240, 0.65)" : "rgba(40, 40, 40, 0.55)";
+      sbctx.lineWidth = 1.4;
+      sbctx.beginPath();
+      sbctx.moveTo(i, 0);
+      sbctx.lineTo(i + silkH * 0.65, silkH);
+      sbctx.stroke();
     }
-    group.add(crownGroup);
-    rings.push(crownGroup);
+  }
 
-    const climaxLight = new THREE.PointLight(0xffd97d, 3.2, 10, 1.6);
-    group.add(climaxLight);
-  } else if (isFinale) {
-    // 2026 Muara Nirwana: Layered Gunungan Sanctuary base + glowing golden aura ring
-    const baseCrystal = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.78, 0.42, 0.22, 6),
-      darkGoldMat
-    );
-    baseCrystal.position.y = -0.68;
-    group.add(baseCrystal);
+  const silkColor = new THREE.CanvasTexture(sc);
+  silkColor.wrapS = THREE.RepeatWrapping;
+  silkColor.wrapT = THREE.RepeatWrapping;
+  silkColor.repeat.set(95, 2);
+  silkColor.colorSpace = THREE.SRGBColorSpace;
 
-    const haloOuter = new THREE.Mesh(new THREE.TorusGeometry(1.24, 0.03, 14, 72), goldMat);
-    const haloInner = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.02, 12, 64), darkGoldMat);
-    haloInner.rotation.x = Math.PI * 0.38;
-    group.add(haloOuter, haloInner);
-    rings.push(haloOuter, haloInner);
+  const silkBump = new THREE.CanvasTexture(sb);
+  silkBump.wrapS = THREE.RepeatWrapping;
+  silkBump.wrapT = THREE.RepeatWrapping;
+  silkBump.repeat.set(95, 2);
 
-    const finaleLight = new THREE.PointLight(0xf5c542, 2.8, 10, 1.6);
-    group.add(finaleLight);
-  } else {
-    const primaryRing = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.026, 12, 60), goldMat);
-    primaryRing.rotation.x = Math.PI * 0.32 + index * 0.2;
-    group.add(primaryRing);
-    rings.push(primaryRing);
+  // B. Hand-hammered Javanese brass/gold micro-dimple bump texture
+  const hb = document.createElement("canvas");
+  hb.width = 128;
+  hb.height = 128;
+  const hctx = hb.getContext("2d");
+  if (hctx) {
+    hctx.fillStyle = "#808080";
+    hctx.fillRect(0, 0, 128, 128);
+    for (let i = 0; i < 190; i++) {
+      const s1 = Math.sin(i * 19.13) * 43758.5453;
+      const s2 = Math.sin(i * 73.71) * 43758.5453;
+      const s3 = Math.sin(i * 31.41) * 43758.5453;
+      const x = (s1 - Math.floor(s1)) * 128;
+      const y = (s2 - Math.floor(s2)) * 128;
+      const r = 3 + (s3 - Math.floor(s3)) * 7;
+      const g = hctx.createRadialGradient(x, y, 0.5, x, y, r);
+      g.addColorStop(0, "rgba(185,185,185,0.45)");
+      g.addColorStop(0.7, "rgba(95,95,95,0.28)");
+      g.addColorStop(1, "rgba(128,128,128,0)");
+      hctx.fillStyle = g;
+      hctx.beginPath();
+      hctx.arc(x, y, r, 0, Math.PI * 2);
+      hctx.fill();
+    }
+  }
+  const hammeredBump = new THREE.CanvasTexture(hb);
+  hammeredBump.wrapS = THREE.RepeatWrapping;
+  hammeredBump.wrapT = THREE.RepeatWrapping;
+  hammeredBump.repeat.set(3, 3);
 
-    if (index === 3) {
-      // 2019: 6 golden petals for the 6 milestones of 2019
-      const petalRing = new THREE.Group();
-      const petalGeom = new THREE.OctahedronGeometry(0.11, 0);
-      for (let p = 0; p < 6; p++) {
-        const a = (p / 6) * Math.PI * 2;
-        const petal = new THREE.Mesh(petalGeom, goldMat);
-        petal.position.set(Math.cos(a) * 0.92, Math.sin(a) * 0.92, 0);
-        petalRing.add(petal);
+  // C. Carved Gunungan / Kayon gold-leaf Kalpataru Tree-of-Life texture + relief bump
+  const gw = 256;
+  const gh = 384;
+  const gc = document.createElement("canvas");
+  gc.width = gw;
+  gc.height = gh;
+  const gctx = gc.getContext("2d");
+
+  const gb = document.createElement("canvas");
+  gb.width = gw;
+  gb.height = gh;
+  const gbctx = gb.getContext("2d");
+
+  if (gctx && gbctx) {
+    const bg = gctx.createLinearGradient(0, 0, 0, gh);
+    bg.addColorStop(0, "#750c1d");
+    bg.addColorStop(0.5, "#590714");
+    bg.addColorStop(1, "#3b040c");
+    gctx.fillStyle = bg;
+    gctx.fillRect(0, 0, gw, gh);
+
+    gbctx.fillStyle = "#505050";
+    gbctx.fillRect(0, 0, gw, gh);
+
+    const drawGoldRelief = (fn: (ctx: CanvasRenderingContext2D) => void, lineW: number) => {
+      gctx.strokeStyle = "#f2ca5c";
+      gctx.fillStyle = "#f2ca5c";
+      gctx.lineWidth = lineW;
+      gctx.lineCap = "round";
+      fn(gctx);
+
+      gbctx.strokeStyle = "#e8e8e8";
+      gbctx.fillStyle = "#e8e8e8";
+      gbctx.lineWidth = lineW + 1;
+      gbctx.lineCap = "round";
+      fn(gbctx);
+    };
+
+    // Central trunk of Kalpataru (Tree of Life)
+    drawGoldRelief((ctx) => {
+      ctx.beginPath();
+      ctx.moveTo(gw / 2, gh * 0.84);
+      ctx.lineTo(gw / 2, gh * 0.14);
+      ctx.stroke();
+    }, 5);
+
+    // Symmetrical filigree branches & curled gold leaves
+    for (let lvl = 0; lvl < 5; lvl++) {
+      const y = gh * (0.72 - lvl * 0.115);
+      const spread = 88 - lvl * 14;
+      for (const dir of [-1, 1]) {
+        drawGoldRelief((ctx) => {
+          ctx.beginPath();
+          ctx.moveTo(gw / 2, y);
+          ctx.bezierCurveTo(
+            gw / 2 + dir * spread * 0.45,
+            y - 12,
+            gw / 2 + dir * spread * 0.85,
+            y - 26,
+            gw / 2 + dir * spread,
+            y - 8
+          );
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(gw / 2 + dir * spread * 0.92, y - 10, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }, 3.2);
       }
-      group.add(petalRing);
-      rings.push(petalRing);
-    } else if (index === 7) {
-      // 2024-2025: Digital-Heritage wireframe lattice
-      const lattice = new THREE.Mesh(
-        new THREE.IcosahedronGeometry(0.96, 0),
-        new THREE.MeshBasicMaterial({
-          color: 0xd4af37,
-          wireframe: true,
-          transparent: true,
-          opacity: 0.48
-        })
-      );
-      group.add(lattice);
-      rings.push(lattice);
-    } else {
-      const secondaryRing = new THREE.Mesh(
-        new THREE.TorusGeometry(1.12, 0.015, 10, 56),
-        darkGoldMat
-      );
-      secondaryRing.rotation.y = Math.PI * 0.45;
-      secondaryRing.rotation.x = -Math.PI * 0.2;
-      group.add(secondaryRing);
-      rings.push(secondaryRing);
     }
+
+    // Stepped Temple Gate (Gapura) motif near base
+    drawGoldRelief((ctx) => {
+      ctx.strokeRect(gw * 0.34, gh * 0.72, gw * 0.32, gh * 0.16);
+      ctx.strokeRect(gw * 0.41, gh * 0.76, gw * 0.18, gh * 0.12);
+    }, 3.5);
+
+    // Radiant Sun/Lotus crown near spire apex
+    drawGoldRelief((ctx) => {
+      ctx.beginPath();
+      ctx.arc(gw / 2, gh * 0.18, 12, 0, Math.PI * 2);
+      ctx.stroke();
+    }, 3);
   }
+
+  const gununganColor = new THREE.CanvasTexture(gc);
+  gununganColor.colorSpace = THREE.SRGBColorSpace;
+  const gununganBump = new THREE.CanvasTexture(gb);
+
+  // D. Soft radial bokeh/ember glow
+  const sg = document.createElement("canvas");
+  sg.width = 64;
+  sg.height = 64;
+  const sgctx = sg.getContext("2d");
+  if (sgctx) {
+    const grad = sgctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255, 250, 232, 1)");
+    grad.addColorStop(0.24, "rgba(255, 214, 118, 0.78)");
+    grad.addColorStop(0.58, "rgba(205, 58, 86, 0.24)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0)");
+    sgctx.fillStyle = grad;
+    sgctx.fillRect(0, 0, 64, 64);
+  }
+  const softGlow = new THREE.CanvasTexture(sg);
+
+  // E. Crisp 4-point celestial star flare for the silk needle tip
+  const sf = document.createElement("canvas");
+  sf.width = 128;
+  sf.height = 128;
+  const sfctx = sf.getContext("2d");
+  if (sfctx) {
+    const cx = 64;
+    const cy = 64;
+    const core = sfctx.createRadialGradient(cx, cy, 0, cx, cy, 26);
+    core.addColorStop(0, "rgba(255, 255, 255, 1)");
+    core.addColorStop(0.28, "rgba(255, 236, 178, 0.92)");
+    core.addColorStop(0.7, "rgba(245, 197, 66, 0.2)");
+    core.addColorStop(1, "rgba(0, 0, 0, 0)");
+    sfctx.fillStyle = core;
+    sfctx.fillRect(0, 0, 128, 128);
+
+    // Sharp horizontal & vertical optical flare beams
+    const drawBeam = (angle: number, len: number, width: number, alpha: number) => {
+      sfctx.save();
+      sfctx.translate(cx, cy);
+      sfctx.rotate(angle);
+      const bGrad = sfctx.createLinearGradient(-len, 0, len, 0);
+      bGrad.addColorStop(0, "rgba(255,244,210,0)");
+      bGrad.addColorStop(0.42, `rgba(255,232,165,${alpha * 0.55})`);
+      bGrad.addColorStop(0.5, `rgba(255,255,255,${alpha})`);
+      bGrad.addColorStop(0.58, `rgba(255,232,165,${alpha * 0.55})`);
+      bGrad.addColorStop(1, "rgba(255,244,210,0)");
+      sfctx.fillStyle = bGrad;
+      sfctx.fillRect(-len, -width / 2, len * 2, width);
+      sfctx.restore();
+    };
+    drawBeam(0, 60, 2.2, 0.95);
+    drawBeam(Math.PI / 2, 60, 2.2, 0.95);
+    drawBeam(Math.PI / 4, 34, 1.3, 0.5);
+    drawBeam(-Math.PI / 4, 34, 1.3, 0.5);
+  }
+  const starFlare = new THREE.CanvasTexture(sf);
 
   return {
-    group,
-    coreMesh,
-    coreMat,
-    rings,
-    basePos: pos.clone(),
-    baseScale: isClimax ? 1.08 : isFinale ? 1.05 : 0.9,
-    isClimax,
-    isFinale
+    silkColor,
+    silkBump,
+    hammeredBump,
+    gununganColor,
+    gununganBump,
+    softGlow,
+    starFlare
   };
 }
 
+/* ============================================================================
+   3. CUSTOM GLSL WHISPER-THIN FANTASY SILK LIGHT-AURA SHADER
+   ============================================================================ */
+function createSilkAuraMaterial(): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.FrontSide,
+    uniforms: {
+      uTime: { value: 0 },
+      uHeadT: { value: 0.05 }
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+
+      void main() {
+        vUv = uv;
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        vNormalView = normalize(normalMatrix * normal);
+        vViewDir = normalize(-mvPos.xyz);
+        gl_Position = projectionMatrix * mvPos;
+      }
+    `,
+    fragmentShader: `
+      uniform float uTime;
+      uniform float uHeadT;
+      varying vec2 vUv;
+      varying vec3 vNormalView;
+      varying vec3 vViewDir;
+
+      void main() {
+        // Center-soft volumetric silk glow with zero hard edges
+        float facing = clamp(abs(dot(normalize(vNormalView), normalize(vViewDir))), 0.0, 1.0);
+        float softBeam = pow(facing, 2.45);
+
+        // Delicate travelling fantasy shimmer waves along the thread
+        float wave1 = 0.62 + 0.38 * sin(vUv.x * 58.0 - uTime * 2.9);
+        float wave2 = 0.72 + 0.28 * sin(vUv.x * 116.0 - uTime * 4.4 + 1.4);
+
+        // Extra gentle luminescence right behind the sewing needle eye
+        float nearNeedle = smoothstep(uHeadT - 0.14, uHeadT, vUv.x) * step(vUv.x, uHeadT + 0.015);
+
+        vec3 roseSilkGlow = vec3(0.92, 0.24, 0.42);
+        vec3 goldDustGlow = vec3(1.0, 0.88, 0.56);
+        vec3 tint = mix(roseSilkGlow, goldDustGlow, 0.48 + 0.42 * wave1 + nearNeedle * 0.35);
+
+        float alpha = softBeam * (0.24 * wave1 * wave2 + 0.26 * nearNeedle);
+        gl_FragColor = vec4(tint, alpha);
+      }
+    `
+  });
+}
+
+/* ============================================================================
+   4. REALISTIC 3D FANTASY EMBROIDERY / SILK NEEDLE ("JARUM SUTRA")
+      - Needle eye (lubang jarum) sits at local z = 0 where the silk thread feeds in
+      - Razor-tapered silver-platinum shaft extends forward to z = +0.92
+   ============================================================================ */
+interface SilkNeedleAssembly {
+  readonly group: THREE.Group;
+  readonly spinBody: THREE.Group;
+  readonly tipFlare: THREE.Sprite;
+}
+
+function buildSilkNeedle(
+  mats: SharedPBRMaterials,
+  textures: ProceduralTextures
+): SilkNeedleAssembly {
+  const group = new THREE.Group();
+  const spinBody = new THREE.Group();
+  group.add(spinBody);
+
+  // A. Sculpted elongated Needle Eye (z = -0.04 .. +0.22) with visible open eye slot
+  for (const side of [-1, 1]) {
+    const cheekCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(0, 0, -0.045),
+      new THREE.Vector3(side * 0.022, 0, 0.025),
+      new THREE.Vector3(side * 0.025, 0, 0.095),
+      new THREE.Vector3(side * 0.02, 0, 0.165),
+      new THREE.Vector3(0, 0, 0.22)
+    ]);
+    const cheekMesh = new THREE.Mesh(
+      new THREE.TubeGeometry(cheekCurve, 18, 0.0085, 8, false),
+      mats.brightGold
+    );
+    spinBody.add(cheekMesh);
+  }
+
+  // Smooth rounded gold cap closing the very rear tail of the eye
+  const eyeTailCap = new THREE.Mesh(
+    new THREE.SphereGeometry(0.011, 10, 10),
+    mats.brightGold
+  );
+  eyeTailCap.position.set(0, 0, -0.046);
+  spinBody.add(eyeTailCap);
+
+  // Taut luminous crimson-gold silk loop threaded right through the eye slot!
+  const eyeThreadCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(0, 0, -0.075),
+    new THREE.Vector3(0, 0.009, 0.03),
+    new THREE.Vector3(0, 0, 0.095),
+    new THREE.Vector3(0, -0.009, 0.03),
+    new THREE.Vector3(0, 0, -0.075)
+  ]);
+  const eyeThreadLoop = new THREE.Mesh(
+    new THREE.TubeGeometry(eyeThreadCurve, 20, 0.0065, 8, false),
+    mats.silkSpool
+  );
+  spinBody.add(eyeThreadLoop);
+
+  // B. Heirloom Engraved Filigree Gold Collar (z = 0.20 .. 0.28)
+  const collarGeom = new THREE.CylinderGeometry(0.022, 0.02, 0.075, 16);
+  collarGeom.rotateX(Math.PI / 2);
+  const collar = new THREE.Mesh(collarGeom, mats.antiqueGold);
+  collar.position.set(0, 0, 0.238);
+  spinBody.add(collar);
+
+  for (const ringZ of [0.205, 0.272]) {
+    const bead = new THREE.Mesh(
+      new THREE.TorusGeometry(0.025, 0.0052, 8, 24),
+      mats.brightGold
+    );
+    bead.position.set(0, 0, ringZ);
+    spinBody.add(bead);
+  }
+
+  // C. Mirror-Polished Silver-Platinum Tapered Needle Shaft (z = 0.27 .. 0.94)
+  // LatheGeometry revolves around Y; we rotateX(Math.PI/2) so Y maps onto +Z
+  const shaftProfile = [
+    new THREE.Vector2(0.022, 0.265),
+    new THREE.Vector2(0.021, 0.42),
+    new THREE.Vector2(0.0175, 0.58),
+    new THREE.Vector2(0.0115, 0.74),
+    new THREE.Vector2(0.0055, 0.855),
+    new THREE.Vector2(0.0008, 0.945)
+  ];
+  const shaftGeom = new THREE.LatheGeometry(shaftProfile, 22);
+  shaftGeom.rotateX(Math.PI / 2);
+  const shaftMesh = new THREE.Mesh(shaftGeom, mats.silverSteel);
+  spinBody.add(shaftMesh);
+
+  // D. Celestial Star-Glint right at the razor needlepoint (z = 0.945)
+  const flareMat = new THREE.SpriteMaterial({
+    map: textures.starFlare ?? textures.softGlow ?? undefined,
+    color: 0xfff3cc,
+    transparent: true,
+    opacity: 0.92,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  const tipFlare = new THREE.Sprite(flareMat);
+  tipFlare.position.set(0, 0, 0.95);
+  tipFlare.scale.setScalar(0.46);
+  group.add(tipFlare);
+
+  // Subtle guiding golden light casting realistic highlights along silk & nearby relics
+  const guideLight = new THREE.PointLight(0xffe5a8, 4.4, 11.5, 1.5);
+  guideLight.position.set(0, 0.1, 0.55);
+  group.add(guideLight);
+
+  return { group, spinBody, tipFlare };
+}
+
+/* ============================================================================
+   5. NINE BESPOKE REALISTIC CULTURAL-FANTASY 3D MONUMENTS (2016 -> 2026)
+   ============================================================================ */
+function buildFloatingLotusPlinth(
+  mats: SharedPBRMaterials,
+  radius: number
+): THREE.Group {
+  const plinth = new THREE.Group();
+
+  // Stepped dark obsidian stone base with bevel profile
+  const baseProfile = [
+    new THREE.Vector2(0.01, -0.22),
+    new THREE.Vector2(radius * 0.55, -0.18),
+    new THREE.Vector2(radius * 0.96, -0.08),
+    new THREE.Vector2(radius * 1.04, -0.02),
+    new THREE.Vector2(radius * 0.88, 0.04),
+    new THREE.Vector2(radius * 0.84, 0.08),
+    new THREE.Vector2(0.01, 0.08)
+  ];
+  const stoneBase = new THREE.Mesh(
+    new THREE.LatheGeometry(baseProfile, 28),
+    mats.obsidianStone
+  );
+  plinth.add(stoneBase);
+
+  // Inlaid antique-gold bevel rings
+  const rimTop = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 0.88, 0.016, 10, 42),
+    mats.antiqueGold
+  );
+  rimTop.rotation.x = Math.PI / 2;
+  rimTop.position.y = 0.045;
+  plinth.add(rimTop);
+
+  const rimMid = new THREE.Mesh(
+    new THREE.TorusGeometry(radius * 1.03, 0.012, 8, 42),
+    mats.burnishedBronze
+  );
+  rimMid.rotation.x = Math.PI / 2;
+  rimMid.position.y = -0.025;
+  plinth.add(rimMid);
+
+  // 8 Sculpted Golden Lotus Petals encircling the pedestal collar
+  const petalShape = new THREE.Shape();
+  petalShape.moveTo(0, 0);
+  petalShape.quadraticCurveTo(0.09, 0.08, 0, 0.22);
+  petalShape.quadraticCurveTo(-0.09, 0.08, 0, 0);
+  const petalGeom = new THREE.ExtrudeGeometry(petalShape, {
+    depth: 0.018,
+    bevelEnabled: true,
+    bevelSegments: 2,
+    steps: 1,
+    bevelSize: 0.006,
+    bevelThickness: 0.006
+  });
+  petalGeom.center();
+
+  for (let p = 0; p < 8; p++) {
+    const angle = (p / 8) * Math.PI * 2;
+    const petal = new THREE.Mesh(petalGeom, mats.antiqueGold);
+    petal.position.set(
+      Math.cos(angle) * (radius * 0.82),
+      0.06,
+      Math.sin(angle) * (radius * 0.82)
+    );
+    petal.rotation.y = -angle + Math.PI / 2;
+    petal.rotation.x = -0.45;
+    plinth.add(petal);
+  }
+
+  return plinth;
+}
+
+function buildMonumentByChapter(
+  index: number,
+  mats: SharedPBRMaterials,
+  textures: ProceduralTextures,
+  glowMaterials: THREE.MeshStandardMaterial[],
+  accentSpinners: THREE.Object3D[]
+): THREE.Group {
+  const hero = new THREE.Group();
+
+  const makeLanternCoreMat = (color: number, emissive: number, intensity = 1.25) => {
+    const m = new THREE.MeshStandardMaterial({
+      color,
+      emissive,
+      emissiveIntensity: intensity,
+      roughness: 0.22,
+      metalness: 0.05
+    });
+    glowMaterials.push(m);
+    return m;
+  };
+
+  if (index === 0) {
+    // 2016: Lentera Blencong Wayang (Surakarta & Siak)
+    const plinth = buildFloatingLotusPlinth(mats, 0.64);
+    plinth.position.y = -0.78;
+    hero.add(plinth);
+
+    // Ornate curved teak & brass hanging arch (Gayor Blencong)
+    const archCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.52, -0.7, 0),
+      new THREE.Vector3(-0.56, 0.15, 0),
+      new THREE.Vector3(-0.28, 0.78, 0),
+      new THREE.Vector3(0, 0.92, 0),
+      new THREE.Vector3(0.28, 0.78, 0),
+      new THREE.Vector3(0.56, 0.15, 0),
+      new THREE.Vector3(0.52, -0.7, 0)
+    ]);
+    hero.add(new THREE.Mesh(new THREE.TubeGeometry(archCurve, 44, 0.036, 10, false), mats.carvedTeak));
+    hero.add(new THREE.Mesh(new THREE.TubeGeometry(archCurve, 44, 0.018, 8, false), mats.antiqueGold));
+
+    // Crown finial on top of the arch
+    const crest = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.24, 8), mats.brightGold);
+    crest.position.set(0, 1.03, 0);
+    hero.add(crest);
+
+    // Hanging bronze chain & sculpted Blencong oil lamp body
+    const lamp = new THREE.Group();
+    lamp.position.y = 0.06;
+    const chain = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.009, 0.42, 8), mats.antiqueGold);
+    chain.position.y = 0.62;
+    lamp.add(chain);
+
+    const lampProfile = [
+      new THREE.Vector2(0.01, -0.34),
+      new THREE.Vector2(0.09, -0.26),
+      new THREE.Vector2(0.32, -0.14),
+      new THREE.Vector2(0.36, -0.04),
+      new THREE.Vector2(0.2, 0.02),
+      new THREE.Vector2(0.24, 0.22),
+      new THREE.Vector2(0.38, 0.28),
+      new THREE.Vector2(0.14, 0.42),
+      new THREE.Vector2(0.01, 0.48)
+    ];
+    lamp.add(new THREE.Mesh(new THREE.LatheGeometry(lampProfile, 26), mats.burnishedBronze));
+
+    // Luminous sculptural Blencong flame heart
+    const flameProfile = [
+      new THREE.Vector2(0.01, -0.02),
+      new THREE.Vector2(0.11, 0.05),
+      new THREE.Vector2(0.09, 0.15),
+      new THREE.Vector2(0.03, 0.24),
+      new THREE.Vector2(0.002, 0.3)
+    ];
+    const flameMat = makeLanternCoreMat(0xfff4d4, 0xffad33, 1.55);
+    const flame = new THREE.Mesh(new THREE.LatheGeometry(flameProfile, 18), flameMat);
+    flame.position.y = -0.02;
+    lamp.add(flame);
+
+    // Sweeping gilded Garuda wing ornaments flanking the Blencong
+    for (const dir of [-1, 1]) {
+      const wingCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(dir * 0.22, 0.04, 0),
+        new THREE.Vector3(dir * 0.44, 0.2, -0.04),
+        new THREE.Vector3(dir * 0.56, 0.42, 0.02)
+      ]);
+      lamp.add(new THREE.Mesh(new THREE.TubeGeometry(wingCurve, 18, 0.022, 8, false), mats.brightGold));
+    }
+
+    hero.add(lamp);
+    accentSpinners.push(lamp);
+  } else if (index === 1) {
+    // 2017: Kumparan Tenun Sutra Agung (Batang & Jawa Tengah)
+    const plinth = buildFloatingLotusPlinth(mats, 0.62);
+    plinth.position.y = -0.78;
+    hero.add(plinth);
+
+    // Antique-brass weaving bobbin tilted gracefully on a spindle
+    const bobbinGroup = new THREE.Group();
+    bobbinGroup.position.y = 0.02;
+    bobbinGroup.rotation.z = -0.34;
+
+    // Lathe-turned rosewood & gold bobbin flanges
+    const flangeProfile = [
+      new THREE.Vector2(0.01, -0.58),
+      new THREE.Vector2(0.12, -0.54),
+      new THREE.Vector2(0.36, -0.46),
+      new THREE.Vector2(0.38, -0.38),
+      new THREE.Vector2(0.18, -0.34),
+      new THREE.Vector2(0.16, 0.34),
+      new THREE.Vector2(0.38, 0.38),
+      new THREE.Vector2(0.36, 0.46),
+      new THREE.Vector2(0.12, 0.54),
+      new THREE.Vector2(0.01, 0.58)
+    ];
+    bobbinGroup.add(new THREE.Mesh(new THREE.LatheGeometry(flangeProfile, 30), mats.carvedTeak));
+
+    // Gold cap bands on both flanges
+    for (const y of [-0.42, 0.42]) {
+      const capRing = new THREE.Mesh(new THREE.TorusGeometry(0.375, 0.02, 10, 36), mats.brightGold);
+      capRing.rotation.x = Math.PI / 2;
+      capRing.position.y = y;
+      bobbinGroup.add(capRing);
+    }
+
+    // Thick barrel of shimmering crimson-gold wound silk thread around bobbin core
+    const woundProfile = [
+      new THREE.Vector2(0.17, -0.34),
+      new THREE.Vector2(0.28, -0.22),
+      new THREE.Vector2(0.31, 0),
+      new THREE.Vector2(0.28, 0.22),
+      new THREE.Vector2(0.17, 0.34)
+    ];
+    bobbinGroup.add(new THREE.Mesh(new THREE.LatheGeometry(woundProfile, 30), mats.silkSpool));
+
+    // Polished silver spindle axis piercing the bobbin
+    const spindle = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.022, 0.022, 1.48, 14),
+      mats.silverSteel
+    );
+    bobbinGroup.add(spindle);
+    hero.add(bobbinGroup);
+
+    // Calibrated antique-brass loom gimbal ring orbiting slowly
+    const loomRing = new THREE.Mesh(
+      new THREE.TorusGeometry(0.76, 0.022, 12, 64),
+      mats.antiqueGold
+    );
+    loomRing.rotation.x = Math.PI * 0.26;
+    loomRing.rotation.y = Math.PI * 0.18;
+    hero.add(loomRing);
+    accentSpinners.push(loomRing);
+  } else if (index === 2) {
+    // 2018: Miniatur Pendopo Joglo Anjungan Jawa Tengah (TMII Jakarta)
+    const plinth = buildFloatingLotusPlinth(mats, 0.72);
+    plinth.position.y = -0.68;
+    hero.add(plinth);
+
+    const joglo = new THREE.Group();
+    joglo.position.y = -0.58;
+
+    // Stepped square carved stone floor (Ompak Pendopo)
+    const floor1 = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.09, 1.06), mats.obsidianStone);
+    floor1.position.y = 0.04;
+    const floor2 = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.07, 0.88), mats.antiqueGold);
+    floor2.position.y = 0.11;
+    joglo.add(floor1, floor2);
+
+    // 4 Saka Guru (carved teak pillars with gilded capitals & bases)
+    const pillarOffsets: readonly (readonly [number, number])[] = [
+      [-0.3, -0.3],
+      [0.3, -0.3],
+      [-0.3, 0.3],
+      [0.3, 0.3]
+    ];
+    for (const [px, pz] of pillarOffsets) {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.54, 14), mats.carvedTeak);
+      col.position.set(px, 0.41, pz);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.11), mats.brightGold);
+      cap.position.set(px, 0.67, pz);
+      joglo.add(col, cap);
+    }
+
+    // Warm golden stage lantern glowing inside the open Pendopo
+    const stageCoreMat = makeLanternCoreMat(0xfff1c4, 0xffb338, 1.4);
+    const stageLightCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 2), stageCoreMat);
+    stageLightCore.position.y = 0.42;
+    joglo.add(stageLightCore);
+
+    // Lower sweeping hipped eaves (Atap Brunjung)
+    const lowerRoof = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.42, 0.84, 0.24, 4),
+      mats.lacquerCrimson
+    );
+    lowerRoof.rotation.y = Math.PI / 4;
+    lowerRoof.position.y = 0.8;
+    joglo.add(lowerRoof);
+
+    // Golden eave trim collar
+    const eaveRim = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.43, 0.43, 0.04, 4),
+      mats.brightGold
+    );
+    eaveRim.rotation.y = Math.PI / 4;
+    eaveRim.position.y = 0.92;
+    joglo.add(eaveRim);
+
+    // Steep majestic upper Joglo pyramid roof (Atap Tajug)
+    const upperRoof = new THREE.Mesh(
+      new THREE.ConeGeometry(0.46, 0.56, 4),
+      mats.burnishedBronze
+    );
+    upperRoof.rotation.y = Math.PI / 4;
+    upperRoof.position.y = 1.21;
+    joglo.add(upperRoof);
+
+    // Sculpted Golden Mustaka finial crowning the apex
+    const mustakaProfile = [
+      new THREE.Vector2(0.01, 0),
+      new THREE.Vector2(0.075, 0.05),
+      new THREE.Vector2(0.05, 0.12),
+      new THREE.Vector2(0.07, 0.18),
+      new THREE.Vector2(0.008, 0.3)
+    ];
+    const mustaka = new THREE.Mesh(new THREE.LatheGeometry(mustakaProfile, 16), mats.brightGold);
+    mustaka.position.y = 1.46;
+    joglo.add(mustaka);
+
+    hero.add(joglo);
+  } else if (index === 3) {
+    // 2019: Mahkota Jamang Topeng Lengger & Gunung Kembar Sindoro-Sumbing (6 Tonggak)
+    const plinth = buildFloatingLotusPlinth(mats, 0.72);
+    plinth.position.y = -0.74;
+    hero.add(plinth);
+
+    // Sculpted Twin Peaks (Sindoro & Sumbing) in carved dark obsidian with golden contour rings
+    const peakLeft = new THREE.Mesh(new THREE.ConeGeometry(0.46, 0.74, 7), mats.obsidianStone);
+    peakLeft.position.set(-0.26, -0.34, -0.06);
+    const peakRight = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.66, 7), mats.obsidianStone);
+    peakRight.position.set(0.28, -0.38, 0.06);
+    hero.add(peakLeft, peakRight);
+
+    // Ornate Gilded Javanese Jamang / Siger Dance Crown floating majestically above the peaks
+    const crown = new THREE.Group();
+    crown.position.y = 0.24;
+
+    const band = new THREE.Mesh(
+      new THREE.TorusGeometry(0.48, 0.036, 12, 48),
+      mats.antiqueGold
+    );
+    band.rotation.x = Math.PI / 2;
+    crown.add(band);
+
+    // Sweeping front Siger filigree crest arches
+    for (const scale of [1.0, 0.78]) {
+      const crestCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-0.48 * scale, 0, 0.06),
+        new THREE.Vector3(-0.36 * scale, 0.36 * scale, 0.22),
+        new THREE.Vector3(0, 0.68 * scale, 0.32),
+        new THREE.Vector3(0.36 * scale, 0.36 * scale, 0.22),
+        new THREE.Vector3(0.48 * scale, 0, 0.06)
+      ]);
+      crown.add(
+        new THREE.Mesh(new THREE.TubeGeometry(crestCurve, 34, 0.024 * scale, 10, false), mats.brightGold)
+      );
+    }
+
+    // Central crimson-ruby dance medallion gem
+    const centralRuby = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.13, 1),
+      makeLanternCoreMat(0xe02847, 0x9e0f27, 1.15)
+    );
+    centralRuby.position.set(0, 0.28, 0.28);
+    centralRuby.scale.set(0.85, 1.25, 0.55);
+    crown.add(centralRuby);
+
+    // 6 Faceted Golden Crest Jewels symbolizing the 6 milestones of 2019
+    const jewelRing = new THREE.Group();
+    for (let j = 0; j < 6; j++) {
+      const a = (j / 6) * Math.PI * 2;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), mats.brightGold);
+      gem.position.set(Math.cos(a) * 0.66, 0.08, Math.sin(a) * 0.66);
+      gem.scale.set(0.75, 1.35, 0.75);
+      jewelRing.add(gem);
+    }
+    crown.add(jewelRing);
+    accentSpinners.push(jewelRing);
+    hero.add(crown);
+  } else if (index === 4) {
+    // 2020: Lentera Kubah Filigree Emas (Semarang — Irama Syariah di Tengah Masa Uji)
+    const plinth = buildFloatingLotusPlinth(mats, 0.62);
+    plinth.position.y = -0.78;
+    hero.add(plinth);
+
+    const lantern = new THREE.Group();
+    lantern.position.y = -0.1;
+
+    // Luminous frosted pearl-alabaster sanctuary core glowing softly from inside
+    const coreProfile = [
+      new THREE.Vector2(0.01, -0.44),
+      new THREE.Vector2(0.28, -0.34),
+      new THREE.Vector2(0.36, -0.05),
+      new THREE.Vector2(0.32, 0.24),
+      new THREE.Vector2(0.18, 0.48),
+      new THREE.Vector2(0.01, 0.62)
+    ];
+    const pearlCoreMat = makeLanternCoreMat(0xfff5db, 0xffbe55, 1.35);
+    lantern.add(new THREE.Mesh(new THREE.LatheGeometry(coreProfile, 28), pearlCoreMat));
+
+    // 8 Curved Pierced Antique-Brass Architectural Ribs
+    for (let r = 0; r < 8; r++) {
+      const ang = (r / 8) * Math.PI * 2;
+      const ribCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(Math.cos(ang) * 0.28, -0.5, Math.sin(ang) * 0.28),
+        new THREE.Vector3(Math.cos(ang) * 0.44, -0.06, Math.sin(ang) * 0.44),
+        new THREE.Vector3(Math.cos(ang) * 0.36, 0.32, Math.sin(ang) * 0.36),
+        new THREE.Vector3(Math.cos(ang) * 0.12, 0.62, Math.sin(ang) * 0.12),
+        new THREE.Vector3(0, 0.76, 0)
+      ]);
+      lantern.add(new THREE.Mesh(new THREE.TubeGeometry(ribCurve, 24, 0.019, 8, false), mats.antiqueGold));
+    }
+
+    // Horizontal filigree waist bands
+    for (const [ry, rr] of [
+      [-0.44, 0.32],
+      [0.26, 0.38]
+    ] as const) {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.02, 10, 42), mats.brightGold);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = ry;
+      lantern.add(band);
+    }
+
+    // Spire finial + delicate crescent moon (Hilal)
+    const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.026, 0.24, 12), mats.brightGold);
+    finial.position.y = 0.85;
+    lantern.add(finial);
+
+    const crescentCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.08, 1.12, 0),
+      new THREE.Vector3(-0.11, 1.0, 0),
+      new THREE.Vector3(0, 0.94, 0),
+      new THREE.Vector3(0.11, 1.0, 0),
+      new THREE.Vector3(0.08, 1.12, 0)
+    ]);
+    lantern.add(new THREE.Mesh(new THREE.TubeGeometry(crescentCurve, 20, 0.016, 8, false), mats.brightGold));
+
+    hero.add(lantern);
+  } else if (index === 5) {
+    // 2021 CLIMAX: Piala Agung Grand Eurofest & Medali Emas Eropa (Cekoslovakia)
+    const plinth = buildFloatingLotusPlinth(mats, 0.78);
+    plinth.position.y = -0.84;
+    hero.add(plinth);
+
+    const trophy = new THREE.Group();
+    trophy.position.y = -0.74;
+
+    // Sculpted Royal Championship Chalice via high-res LatheGeometry
+    const cupProfile = [
+      new THREE.Vector2(0.01, 0.0),
+      new THREE.Vector2(0.42, 0.02),
+      new THREE.Vector2(0.36, 0.12),
+      new THREE.Vector2(0.16, 0.22),
+      new THREE.Vector2(0.1, 0.38),
+      new THREE.Vector2(0.15, 0.46),
+      new THREE.Vector2(0.1, 0.56),
+      new THREE.Vector2(0.32, 0.74),
+      new THREE.Vector2(0.48, 1.02),
+      new THREE.Vector2(0.54, 1.24),
+      new THREE.Vector2(0.49, 1.26),
+      new THREE.Vector2(0.43, 1.0),
+      new THREE.Vector2(0.24, 0.78),
+      new THREE.Vector2(0.01, 0.74)
+    ];
+    trophy.add(new THREE.Mesh(new THREE.LatheGeometry(cupProfile, 40), mats.brightGold));
+
+    // Crimson royal enamel waist band on chalice bowl
+    const bowlBand = new THREE.Mesh(
+      new THREE.TorusGeometry(0.475, 0.024, 12, 48),
+      mats.lacquerCrimson
+    );
+    bowlBand.rotation.x = Math.PI / 2;
+    bowlBand.position.y = 1.02;
+    trophy.add(bowlBand);
+
+    // Twin graceful scrolled European chalice handles
+    for (const dir of [-1, 1]) {
+      const handleCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(dir * 0.48, 1.18, 0),
+        new THREE.Vector3(dir * 0.76, 1.22, 0),
+        new THREE.Vector3(dir * 0.78, 0.94, 0),
+        new THREE.Vector3(dir * 0.54, 0.76, 0),
+        new THREE.Vector3(dir * 0.3, 0.72, 0)
+      ]);
+      trophy.add(new THREE.Mesh(new THREE.TubeGeometry(handleCurve, 28, 0.024, 10, false), mats.antiqueGold));
+    }
+
+    // Floating Diamond-Cut Gold Medal Star Prism hovering above the chalice
+    const medalPrism = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.22, 0),
+      makeLanternCoreMat(0xfff3c4, 0xf5b82e, 1.35)
+    );
+    medalPrism.position.y = 1.56;
+    medalPrism.scale.set(0.85, 1.2, 0.85);
+    trophy.add(medalPrism);
+    accentSpinners.push(medalPrism);
+
+    // Sculpted 3D Golden Laurel Wreath Orbiting the Championship Chalice
+    const wreathGroup = new THREE.Group();
+    wreathGroup.position.y = 0.96;
+    const leafGeom = new THREE.SphereGeometry(0.065, 8, 6);
+    leafGeom.scale(0.45, 1.5, 0.22);
+    for (let l = 0; l < 16; l++) {
+      const a = (l / 16) * Math.PI * 2;
+      const leaf = new THREE.Mesh(leafGeom, mats.brightGold);
+      leaf.position.set(Math.cos(a) * 0.94, Math.sin(a) * 0.94 * 0.32, Math.sin(a) * 0.94);
+      leaf.rotation.y = -a;
+      leaf.rotation.z = 0.48;
+      wreathGroup.add(leaf);
+    }
+    const wreathHalo = new THREE.Mesh(new THREE.TorusGeometry(0.94, 0.012, 10, 64), mats.antiqueGold);
+    wreathHalo.rotation.x = Math.PI * 0.4;
+    wreathGroup.add(wreathHalo);
+    trophy.add(wreathGroup);
+    accentSpinners.push(wreathGroup);
+
+    const climaxLight = new THREE.PointLight(0xffda7a, 3.6, 12, 1.5);
+    climaxLight.position.set(0, 1.4, 0.4);
+    trophy.add(climaxLight);
+
+    hero.add(trophy);
+  } else if (index === 6) {
+    // 2022–2023: Candi Prambanan & Busur Rama Emas (Ramayana Purawisata Yogyakarta)
+    const plinth = buildFloatingLotusPlinth(mats, 0.68);
+    plinth.position.y = -0.8;
+    hero.add(plinth);
+
+    // Sculpted Multi-Tiered Candi Prambanan Temple Spire (Lathe + Vertical Fluted Ribs)
+    const candiProfile = [
+      new THREE.Vector2(0.01, -0.72),
+      new THREE.Vector2(0.46, -0.68),
+      new THREE.Vector2(0.44, -0.44),
+      new THREE.Vector2(0.36, -0.38),
+      new THREE.Vector2(0.38, -0.14),
+      new THREE.Vector2(0.28, -0.06),
+      new THREE.Vector2(0.3, 0.16),
+      new THREE.Vector2(0.2, 0.26),
+      new THREE.Vector2(0.22, 0.44),
+      new THREE.Vector2(0.12, 0.56),
+      new THREE.Vector2(0.08, 0.72),
+      new THREE.Vector2(0.01, 0.92)
+    ];
+    const candi = new THREE.Mesh(new THREE.LatheGeometry(candiProfile, 8), mats.obsidianStone);
+    hero.add(candi);
+
+    // Golden Ratna pinnacle + glowing sanctuary doorway
+    const ratna = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 1), mats.brightGold);
+    ratna.position.y = 0.94;
+    ratna.scale.set(0.8, 1.4, 0.8);
+    hero.add(ratna);
+
+    const templeGlow = new THREE.Mesh(
+      new THREE.BoxGeometry(0.16, 0.28, 0.08),
+      makeLanternCoreMat(0xffeec2, 0xffa732, 1.35)
+    );
+    templeGlow.position.set(0, -0.44, 0.39);
+    hero.add(templeGlow);
+
+    // Graceful Gilded Archery Bow (Busur Rama) sweeping behind the Candi
+    const bowGroup = new THREE.Group();
+    const bowCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-0.74, 0.78, -0.16),
+      new THREE.Vector3(-0.62, 0.36, -0.1),
+      new THREE.Vector3(-0.82, 0.0, -0.06),
+      new THREE.Vector3(-0.62, -0.36, -0.1),
+      new THREE.Vector3(-0.74, -0.78, -0.16)
+    ]);
+    bowGroup.add(new THREE.Mesh(new THREE.TubeGeometry(bowCurve, 34, 0.024, 10, false), mats.brightGold));
+
+    // Taut silver bowstring & luminous golden arrow pointing gracefully upward
+    const bowString = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.005, 0.005, 1.56, 6),
+      mats.silverSteel
+    );
+    bowString.position.set(-0.74, 0, -0.16);
+    bowGroup.add(bowString);
+
+    const arrowShaft = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.01, 0.01, 1.48, 8),
+      mats.brightGold
+    );
+    arrowShaft.rotation.z = -Math.PI * 0.34;
+    arrowShaft.position.set(0.05, 0.24, 0.28);
+    const arrowTip = new THREE.Mesh(new THREE.ConeGeometry(0.046, 0.14, 6), mats.silverSteel);
+    arrowTip.rotation.z = -Math.PI * 0.34;
+    arrowTip.position.set(0.68, 0.59, 0.28);
+    bowGroup.add(arrowShaft, arrowTip);
+
+    hero.add(bowGroup);
+  } else if (index === 7) {
+    // 2024–2025: Astrolab Cakra & Segel Emas Penata Tari (Digitalisasi & Sertifikasi)
+    const plinth = buildFloatingLotusPlinth(mats, 0.64);
+    plinth.position.y = -0.82;
+    hero.add(plinth);
+
+    const astrolabe = new THREE.Group();
+    astrolabe.position.y = 0.04;
+
+    // 3 Calibrated Concentric Engraved Brass Armillary Rings
+    const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.028, 12, 72), mats.antiqueGold);
+    const ringMid = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.022, 12, 64), mats.brightGold);
+    const ringInner = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.018, 10, 56), mats.silverSteel);
+    ringMid.rotation.y = Math.PI * 0.38;
+    ringInner.rotation.x = Math.PI * 0.42;
+    astrolabe.add(ringOuter, ringMid, ringInner);
+    accentSpinners.push(ringMid, ringInner);
+
+    // 12 Degree Calibration Notches on Outer Ring
+    for (let k = 0; k < 12; k++) {
+      const a = (k / 12) * Math.PI * 2;
+      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.075, 0.022), mats.brightGold);
+      tick.position.set(Math.cos(a) * 0.76, Math.sin(a) * 0.76, 0);
+      tick.rotation.z = a + Math.PI / 2;
+      ringOuter.add(tick);
+    }
+
+    // Central Carved Gold Choreographer Seal Medallion
+    const sealDisc = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.28, 0.28, 0.06, 32),
+      mats.lacquerCrimson
+    );
+    sealDisc.rotation.x = Math.PI / 2;
+    const sealRim = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.026, 12, 42), mats.brightGold);
+    const sealCore = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.11, 1),
+      makeLanternCoreMat(0xfff4cf, 0xf5be3c, 1.3)
+    );
+    astrolabe.add(sealDisc, sealRim, sealCore);
+
+    hero.add(astrolabe);
+  } else {
+    // 2026 FINALE: Gunungan Kayon Agung Nirwana Art Studio Wonosobo
+    const plinth = buildFloatingLotusPlinth(mats, 0.82);
+    plinth.position.y = -0.88;
+    hero.add(plinth);
+
+    const sanctuary = new THREE.Group();
+    sanctuary.position.y = -0.78;
+
+    // Authentic Javanese Gunungan / Kayon leaf-arch silhouette via ExtrudeGeometry
+    const kayonShape = new THREE.Shape();
+    kayonShape.moveTo(0, 0);
+    kayonShape.lineTo(0.56, 0);
+    kayonShape.bezierCurveTo(0.68, 0.42, 0.56, 0.94, 0.28, 1.38);
+    kayonShape.quadraticCurveTo(0.1, 1.66, 0, 1.84);
+    kayonShape.quadraticCurveTo(-0.1, 1.66, -0.28, 1.38);
+    kayonShape.bezierCurveTo(-0.56, 0.94, -0.68, 0.42, -0.56, 0);
+    kayonShape.closePath();
+
+    // Outer hammered gold beveled frame
+    const outerKayonGeom = new THREE.ExtrudeGeometry(kayonShape, {
+      depth: 0.075,
+      bevelEnabled: true,
+      bevelSegments: 3,
+      steps: 1,
+      bevelSize: 0.028,
+      bevelThickness: 0.024
+    });
+    outerKayonGeom.translate(0, 0, -0.0375);
+    const outerKayon = new THREE.Mesh(outerKayonGeom, mats.brightGold);
+    sanctuary.add(outerKayon);
+
+    // Recessed lacquered crimson inner relief panel painted with Tree-of-Life Kalpataru
+    const innerPlane = new THREE.Mesh(
+      new THREE.ShapeGeometry(kayonShape, 24),
+      mats.gununganFace
+    );
+    // Normalize UVs of inner ShapeGeometry cleanly to [0..1] for the Kalpataru texture
+    const uvAttr = innerPlane.geometry.attributes.uv;
+    if (uvAttr) {
+      for (let i = 0; i < uvAttr.count; i++) {
+        const x = uvAttr.getX(i);
+        const y = uvAttr.getY(i);
+        uvAttr.setXY(i, (x + 0.68) / 1.36, y / 1.86);
+      }
+      uvAttr.needsUpdate = true;
+    }
+    innerPlane.scale.set(0.88, 0.9, 1);
+    innerPlane.position.set(0, 0.08, 0.064);
+    sanctuary.add(innerPlane);
+
+    const innerBack = innerPlane.clone();
+    innerBack.rotation.y = Math.PI;
+    innerBack.position.z = -0.064;
+    sanctuary.add(innerBack);
+
+    // Radiant halo ring framing the Gunungan sanctuary
+    const haloRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.16, 0.02, 12, 72),
+      mats.antiqueGold
+    );
+    haloRing.position.y = 0.88;
+    sanctuary.add(haloRing);
+    accentSpinners.push(haloRing);
+
+    const finaleLight = new THREE.PointLight(0xffd778, 3.4, 12, 1.5);
+    finaleLight.position.set(0, 0.95, 0.65);
+    sanctuary.add(finaleLight);
+
+    hero.add(sanctuary);
+  }
+
+  return hero;
+}
+
+/* ============================================================================
+   6. MAIN 3D SCENE CONTROLLER (Three.js WebGL + Fantasy Silk + Realistic Relics)
+   ============================================================================ */
 export function createSilkJourney3DScene(
   canvas: HTMLCanvasElement,
   totalStops: number,
@@ -213,178 +1230,327 @@ export function createSilkJourney3DScene(
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.15;
+  renderer.toneMappingExposure = 1.18;
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(0x160409);
-  scene.fog = new THREE.FogExp2(0x160409, 0.044);
+  scene.background = new THREE.Color(0x120308);
+  scene.fog = new THREE.FogExp2(0x120308, 0.042);
 
-  const camera = new THREE.PerspectiveCamera(46, 1, 0.1, 110);
+  // Studio PMREM reflection environment for lifelike brass, silver needle & satin silk
+  const envRT = createSanctuaryEnvMap(renderer);
+  scene.environment = envRT.texture;
 
-  // Theatrical Javanese Sanctuary Lighting
-  const hemiLight = new THREE.HemisphereLight(0xfff1d6, 0x26050d, 0.9);
+  const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 120);
+
+  // Sculpted Theatrical Lighting Rig
+  const hemiLight = new THREE.HemisphereLight(0xfff1d6, 0x24040c, 0.85);
   scene.add(hemiLight);
 
-  const keyLight = new THREE.DirectionalLight(0xffe8ba, 2.0);
-  keyLight.position.set(5, 7, 8);
+  const keyLight = new THREE.DirectionalLight(0xffe8bd, 2.2);
+  keyLight.position.set(5.5, 8, 7.5);
   scene.add(keyLight);
 
-  const rimCrimsonLight = new THREE.DirectionalLight(0xb8142c, 1.35);
-  rimCrimsonLight.position.set(-7, -2, 3);
+  const rimCrimsonLight = new THREE.DirectionalLight(0xc21836, 1.45);
+  rimCrimsonLight.position.set(-7.5, -1.5, 3);
   scene.add(rimCrimsonLight);
 
-  // Shared metallic gold materials
-  const goldMat = new THREE.MeshStandardMaterial({
-    color: 0xf5c542,
-    emissive: 0x473105,
-    emissiveIntensity: 0.35,
-    metalness: 0.9,
-    roughness: 0.18
-  });
+  const backGoldRim = new THREE.DirectionalLight(0xffd27a, 1.05);
+  backGoldRim.position.set(1.5, 4, -9);
+  scene.add(backGoldRim);
 
-  const darkGoldMat = new THREE.MeshStandardMaterial({
-    color: 0xc5961c,
-    emissive: 0x2f1d03,
-    emissiveIntensity: 0.25,
-    metalness: 0.85,
-    roughness: 0.28
-  });
+  // Generate procedural textures & shared physical PBR materials
+  const textures = createProceduralTextures();
 
-  // Compute sinuous 3D coordinates for every stop along -Z
-  const stopSpacing = 6.4;
-  const stopPoints: THREE.Vector3[] = [];
+  const mats: SharedPBRMaterials = {
+    antiqueGold: new THREE.MeshPhysicalMaterial({
+      color: 0xdcb142,
+      emissive: 0x3b2604,
+      emissiveIntensity: 0.25,
+      metalness: 0.92,
+      roughness: 0.24,
+      bumpMap: textures.hammeredBump ?? undefined,
+      bumpScale: 0.01,
+      clearcoat: 0.28
+    }),
+    brightGold: new THREE.MeshPhysicalMaterial({
+      color: 0xf7cf64,
+      emissive: 0x4d3406,
+      emissiveIntensity: 0.3,
+      metalness: 0.95,
+      roughness: 0.16,
+      bumpMap: textures.hammeredBump ?? undefined,
+      bumpScale: 0.006,
+      clearcoat: 0.45
+    }),
+    burnishedBronze: new THREE.MeshPhysicalMaterial({
+      color: 0x9c6b2d,
+      emissive: 0x261504,
+      emissiveIntensity: 0.2,
+      metalness: 0.86,
+      roughness: 0.34,
+      bumpMap: textures.hammeredBump ?? undefined,
+      bumpScale: 0.014
+    }),
+    silverSteel: new THREE.MeshPhysicalMaterial({
+      color: 0xf5f1ea,
+      emissive: 0x2c2419,
+      emissiveIntensity: 0.14,
+      metalness: 0.98,
+      roughness: 0.07,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.06
+    }),
+    lacquerCrimson: new THREE.MeshPhysicalMaterial({
+      color: 0x8d0f24,
+      emissive: 0x32030b,
+      emissiveIntensity: 0.34,
+      metalness: 0.14,
+      roughness: 0.22,
+      clearcoat: 0.9,
+      clearcoatRoughness: 0.12
+    }),
+    carvedTeak: new THREE.MeshStandardMaterial({
+      color: 0x3f2017,
+      metalness: 0.08,
+      roughness: 0.56,
+      bumpMap: textures.hammeredBump ?? undefined,
+      bumpScale: 0.008
+    }),
+    obsidianStone: new THREE.MeshStandardMaterial({
+      color: 0x1d1116,
+      metalness: 0.25,
+      roughness: 0.42,
+      bumpMap: textures.hammeredBump ?? undefined,
+      bumpScale: 0.012
+    }),
+    silkSpool: new THREE.MeshPhysicalMaterial({
+      color: 0xdc2646,
+      map: textures.silkColor ?? undefined,
+      bumpMap: textures.silkBump ?? undefined,
+      bumpScale: 0.012,
+      emissive: 0x730d20,
+      emissiveIntensity: 0.52,
+      metalness: 0.18,
+      roughness: 0.3,
+      sheen: 1.0,
+      sheenColor: new THREE.Color(0xffe8a6),
+      sheenRoughness: 0.22,
+      iridescence: 0.58,
+      iridescenceIOR: 1.35
+    }),
+    gununganFace: new THREE.MeshPhysicalMaterial({
+      color: 0xffffff,
+      map: textures.gununganColor ?? undefined,
+      bumpMap: textures.gununganBump ?? undefined,
+      bumpScale: 0.018,
+      emissive: 0x380811,
+      emissiveIntensity: 0.35,
+      metalness: 0.36,
+      roughness: 0.28,
+      clearcoat: 0.65
+    })
+  };
+
+  // Compute graceful sinuous 3D coordinates for every monument along -Z
+  const stopSpacing = 6.8;
+  const monumentPoints: THREE.Vector3[] = [];
+  const silkWaypoints: THREE.Vector3[] = [];
+
   for (let i = 0; i < totalStops; i++) {
     const isLast = i === totalStops - 1;
-    // Place 3D artifacts opposite desktop left/right editorial story cards
+    // Frame monuments cleanly opposite desktop editorial text overlays
     const x = isLast ? 0 : i % 2 === 0 ? 1.85 : -1.85;
-    const y = Math.sin(i * 0.9) * 0.72;
+    const y = Math.sin(i * 0.85) * 0.64;
     const z = -i * stopSpacing;
-    stopPoints.push(new THREE.Vector3(x, y, z));
+    monumentPoints.push(new THREE.Vector3(x, y, z));
+
+    // Thread the fine silk curve gracefully in front & around each monument's base
+    const silkOffsetX = isLast ? 0 : i % 2 === 0 ? -0.45 : 0.45;
+    silkWaypoints.push(new THREE.Vector3(x + silkOffsetX, y - 0.58, z + 0.62));
   }
 
-  // Extend subtle lead-in & finale tail for the winding 3D silk curve
   const curveControlPoints: THREE.Vector3[] = [
-    new THREE.Vector3(0, 0.6, 3.2),
-    ...stopPoints,
-    new THREE.Vector3(0, -0.3, -(totalStops - 1) * stopSpacing - 2.6)
+    new THREE.Vector3(-0.35, 0.35, 3.6),
+    ...silkWaypoints,
+    new THREE.Vector3(0, -0.82, -(totalStops - 1) * stopSpacing - 2.4)
   ];
   const silkCurve = new THREE.CatmullRomCurve3(curveControlPoints, false, "catmullrom", 0.55);
 
-  // 1. Subtle guide trace showing the winding trajectory ahead in the velvet mist
-  const guidePoints = silkCurve.getPoints(240);
-  const guideGeom = new THREE.BufferGeometry().setFromPoints(guidePoints);
+  // A. Whisper-faint destiny trace showing the path ahead in the twilight mist
+  const guideGeom = new THREE.BufferGeometry().setFromPoints(silkCurve.getPoints(280));
   const guideMat = new THREE.LineBasicMaterial({
-    color: 0xd4af37,
+    color: 0xf0cc6e,
     transparent: true,
-    opacity: 0.18
+    opacity: 0.13
   });
-  const guideLine = new THREE.Line(guideGeom, guideMat);
-  scene.add(guideLine);
+  scene.add(new THREE.Line(guideGeom, guideMat));
 
-  // 2. Main 3D Crimson-Gold Satin Silk Ribbon (unspools dynamically with scroll progress)
-  const mainTubeGeom = new THREE.TubeGeometry(silkCurve, 260, 0.068, 12, false);
-  const mainTubeIndexCount = mainTubeGeom.index ? mainTubeGeom.index.count : 0;
-  mainTubeGeom.setDrawRange(0, 0);
-  const mainTubeMat = new THREE.MeshStandardMaterial({
-    color: 0xb8142c,
-    emissive: 0x520714,
-    emissiveIntensity: 0.45,
-    metalness: 0.58,
-    roughness: 0.26
-  });
-  const mainTubeMesh = new THREE.Mesh(mainTubeGeom, mainTubeMat);
-  scene.add(mainTubeMesh);
+  // B. REAL ULTRA-THIN WOVEN FANTASY SILK CORE (radius 0.0145, sheen + iridescence)
+  const mainSilkGeom = new THREE.TubeGeometry(silkCurve, 440, 0.0145, 10, false);
+  const mainSilkIndexCount = mainSilkGeom.index ? mainSilkGeom.index.count : 0;
+  mainSilkGeom.setDrawRange(0, 0);
+  const mainSilkMesh = new THREE.Mesh(mainSilkGeom, mats.silkSpool);
+  scene.add(mainSilkMesh);
 
-  // 3. Companion Helical Golden Silk Filament spiraling around the main sash
-  const helixSamples = 220;
-  const helixPoints: THREE.Vector3[] = [];
-  const frames = silkCurve.computeFrenetFrames(helixSamples, false);
-  for (let i = 0; i <= helixSamples; i++) {
-    const t = i / helixSamples;
+  // C. Delicate Braided Gold Micro-Filament + Airy Rose-Pearl Fantasy Wisp
+  const strandSamples = 320;
+  const frames = silkCurve.computeFrenetFrames(strandSamples, false);
+  const goldStrandPts: THREE.Vector3[] = [];
+  const wispStrandPts: THREE.Vector3[] = [];
+  for (let i = 0; i <= strandSamples; i++) {
+    const t = i / strandSamples;
     const pt = silkCurve.getPointAt(t);
-    const normal = frames.normals[i]!;
-    const binormal = frames.binormals[i]!;
-    const angle = t * Math.PI * 2 * (totalStops * 1.6);
-    const r = 0.2;
-    const offset = new THREE.Vector3()
-      .addScaledVector(normal, Math.cos(angle) * r)
-      .addScaledVector(binormal, Math.sin(angle) * r);
-    helixPoints.push(pt.clone().add(offset));
-  }
-  const helixCurve = new THREE.CatmullRomCurve3(helixPoints);
-  const helixTubeGeom = new THREE.TubeGeometry(helixCurve, 240, 0.019, 8, false);
-  const helixIndexCount = helixTubeGeom.index ? helixTubeGeom.index.count : 0;
-  helixTubeGeom.setDrawRange(0, 0);
-  const helixTubeMat = new THREE.MeshStandardMaterial({
-    color: 0xf5c542,
-    emissive: 0x6b4706,
-    emissiveIntensity: 0.5,
-    metalness: 0.92,
-    roughness: 0.16
-  });
-  const helixTubeMesh = new THREE.Mesh(helixTubeGeom, helixTubeMat);
-  scene.add(helixTubeMesh);
+    const n = frames.normals[i]!;
+    const b = frames.binormals[i]!;
 
-  // 4. Luminous 3D Golden Shuttle Orb gliding at the drawn tip of the silk thread
-  const shuttleGroup = new THREE.Group();
-  const shuttleCore = new THREE.Mesh(
-    new THREE.SphereGeometry(0.14, 18, 18),
-    new THREE.MeshBasicMaterial({ color: 0xfff5d1 })
-  );
-  const shuttleRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.28, 0.018, 10, 40),
-    goldMat
-  );
-  const shuttleLight = new THREE.PointLight(0xffd97d, 4.5, 11, 1.5);
-  shuttleGroup.add(shuttleCore, shuttleRing, shuttleLight);
-  scene.add(shuttleGroup);
-
-  // 5. Build all 9 3D milestone sculptures
-  const nodes: MilestoneNode3D[] = stopPoints.map((pt, idx) => {
-    const node = buildMilestoneSculpture(
-      idx,
-      totalStops,
-      climaxIndex,
-      goldMat,
-      darkGoldMat,
+    const a1 = t * Math.PI * 2 * (totalStops * 3.4);
+    goldStrandPts.push(
       pt
+        .clone()
+        .addScaledVector(n, Math.cos(a1) * 0.024)
+        .addScaledVector(b, Math.sin(a1) * 0.024)
     );
-    scene.add(node.group);
-    return node;
+
+    const a2 = -t * Math.PI * 2 * (totalStops * 1.9) + 1.2;
+    wispStrandPts.push(
+      pt
+        .clone()
+        .addScaledVector(n, Math.cos(a2) * 0.052)
+        .addScaledVector(b, Math.sin(a2) * 0.052)
+    );
+  }
+
+  const goldFilamentGeom = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(goldStrandPts),
+    360,
+    0.0046,
+    7,
+    false
+  );
+  const goldFilamentCount = goldFilamentGeom.index ? goldFilamentGeom.index.count : 0;
+  goldFilamentGeom.setDrawRange(0, 0);
+  scene.add(new THREE.Mesh(goldFilamentGeom, mats.brightGold));
+
+  const wispFilamentGeom = new THREE.TubeGeometry(
+    new THREE.CatmullRomCurve3(wispStrandPts),
+    300,
+    0.0032,
+    6,
+    false
+  );
+  const wispFilamentCount = wispFilamentGeom.index ? wispFilamentGeom.index.count : 0;
+  wispFilamentGeom.setDrawRange(0, 0);
+  const wispMat = new THREE.MeshBasicMaterial({
+    color: 0xffe4c4,
+    transparent: true,
+    opacity: 0.52,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false
+  });
+  scene.add(new THREE.Mesh(wispFilamentGeom, wispMat));
+
+  // D. Whisper-Thin Fantasy Glow Aura Tube (Custom GLSL Fresnel + Shimmer Shader)
+  const auraGeom = new THREE.TubeGeometry(silkCurve, 340, 0.068, 12, false);
+  const auraCount = auraGeom.index ? auraGeom.index.count : 0;
+  auraGeom.setDrawRange(0, 0);
+  const auraShaderMat = createSilkAuraMaterial();
+  scene.add(new THREE.Mesh(auraGeom, auraShaderMat));
+
+  // E. Realistic 3D Silver-Platinum & Gold Silk Needle ("Jarum Sutra")
+  const needle = buildSilkNeedle(mats, textures);
+  needle.group.scale.setScalar(1.28);
+  scene.add(needle.group);
+
+  // F. Build all 9 Realistic Cultural-Fantasy Monuments
+  const nodes: RealisticMonumentNode[] = monumentPoints.map((pt, idx) => {
+    const isClimax = idx === climaxIndex;
+    const isFinale = idx === totalStops - 1;
+    const group = new THREE.Group();
+    group.position.copy(pt);
+
+    const glowMaterials: THREE.MeshStandardMaterial[] = [];
+    const accentSpinners: THREE.Object3D[] = [];
+    const heroPivot = buildMonumentByChapter(
+      idx,
+      mats,
+      textures,
+      glowMaterials,
+      accentSpinners
+    );
+    group.add(heroPivot);
+
+    // Subtle soft sanctuary aura halo behind each realistic monument
+    let haloSprite: THREE.Sprite | null = null;
+    if (textures.softGlow) {
+      const haloMat = new THREE.SpriteMaterial({
+        map: textures.softGlow,
+        color: isClimax ? 0xffe296 : isFinale ? 0xffd166 : 0xe3546c,
+        transparent: true,
+        opacity: isClimax || isFinale ? 0.36 : 0.22,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      });
+      haloSprite = new THREE.Sprite(haloMat);
+      haloSprite.position.set(0, 0.1, -0.35);
+      haloSprite.scale.setScalar(isClimax || isFinale ? 3.2 : 2.35);
+      group.add(haloSprite);
+    }
+
+    scene.add(group);
+    return {
+      group,
+      heroPivot,
+      glowMaterials,
+      accentSpinners,
+      haloSprite,
+      basePos: pt.clone(),
+      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : 0.94,
+      isClimax,
+      isFinale
+    };
   });
 
-  // 6. Atmospheric Golden Dust Motes ("Kunang-Kunang Emas")
-  const particleCount = 240;
-  const particlePositions = new Float32Array(particleCount * 3);
-  const totalDepth = totalStops * stopSpacing + 8;
-  for (let i = 0; i < particleCount; i++) {
-    // Deterministic pseudo-random distribution for consistent SSR/client aesthetics
+  // G. Atmospheric Sanctuary Firefly Embers + Fine Silk-Trail Stardust Motes
+  const totalParticles = 340;
+  const particlePositions = new Float32Array(totalParticles * 3);
+  const totalDepth = totalStops * stopSpacing + 9;
+  for (let i = 0; i < totalParticles; i++) {
     const s1 = Math.sin(i * 12.9898) * 43758.5453;
     const s2 = Math.sin(i * 78.233) * 43758.5453;
     const s3 = Math.sin(i * 45.164) * 43758.5453;
     const r1 = s1 - Math.floor(s1);
     const r2 = s2 - Math.floor(s2);
     const r3 = s3 - Math.floor(s3);
-    particlePositions[i * 3] = (r1 - 0.5) * 14;
-    particlePositions[i * 3 + 1] = (r2 - 0.5) * 9;
-    particlePositions[i * 3 + 2] = 4 - r3 * totalDepth;
+
+    if (i < 150) {
+      // Fine stardust hugging close to the winding silk thread
+      const t = (i / 150) * 0.94 + 0.03;
+      const onCurve = silkCurve.getPointAt(t);
+      particlePositions[i * 3] = onCurve.x + (r1 - 0.5) * 0.9;
+      particlePositions[i * 3 + 1] = onCurve.y + (r2 - 0.5) * 0.9;
+      particlePositions[i * 3 + 2] = onCurve.z + (r3 - 0.5) * 0.9;
+    } else {
+      // Distant drifting sanctuary bokeh embers
+      particlePositions[i * 3] = (r1 - 0.5) * 16;
+      particlePositions[i * 3 + 1] = (r2 - 0.5) * 10;
+      particlePositions[i * 3 + 2] = 4.5 - r3 * totalDepth;
+    }
   }
   const particleGeom = new THREE.BufferGeometry();
   particleGeom.setAttribute("position", new THREE.BufferAttribute(particlePositions, 3));
-  const particleTex = createSoftParticleTexture();
   const particleMat = new THREE.PointsMaterial({
-    color: 0xf5c542,
-    size: 0.28,
-    map: particleTex ?? undefined,
+    color: 0xffdf8c,
+    size: 0.22,
+    map: textures.softGlow ?? undefined,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.68,
     blending: THREE.AdditiveBlending,
     depthWrite: false
   });
   const particles = new THREE.Points(particleGeom, particleMat);
   scene.add(particles);
 
-  // Runtime state
+  // Runtime Animation State
   let targetProgress = 0;
   let smoothProgress = 0;
   let targetPtrX = 0;
@@ -397,6 +1563,7 @@ export function createSilkJourney3DScene(
   let isMobileViewport = false;
   const clock = new THREE.Clock();
 
+  const zForward = new THREE.Vector3(0, 0, 1);
   const desiredCamPos = new THREE.Vector3();
   const desiredLookAt = new THREE.Vector3();
   const smoothLookAt = new THREE.Vector3(0, 0, -2);
@@ -409,7 +1576,7 @@ export function createSilkJourney3DScene(
     if (w < 10 || h < 10) return;
     isMobileViewport = w < 1024;
     camera.aspect = w / h;
-    camera.fov = isMobileViewport ? 54 : 45;
+    camera.fov = isMobileViewport ? 54 : 43;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
   };
@@ -419,102 +1586,106 @@ export function createSilkJourney3DScene(
     rafId = window.requestAnimationFrame(renderFrame);
 
     const elapsed = clock.getElapsedTime();
-    // Smooth damping on scroll progress & pointer parallax
     smoothProgress += (targetProgress - smoothProgress) * 0.085;
     smoothPtrX += (targetPtrX - smoothPtrX) * 0.07;
     smoothPtrY += (targetPtrY - smoothPtrY) * 0.07;
 
-    // Map 0..1 progress cleanly across all stops
     const stopFloat = smoothProgress * (totalStops - 1);
-    const curveT = Math.min(0.985, Math.max(0.02, 0.055 + smoothProgress * 0.885));
+    const curveT = Math.min(0.985, Math.max(0.025, 0.055 + smoothProgress * 0.885));
 
-    // Unspool 3D silk sash + companion golden helix along scroll
-    const mainDrawCount = Math.floor(curveT * mainTubeIndexCount);
-    mainTubeGeom.setDrawRange(0, mainDrawCount);
-    const helixDrawCount = Math.floor(curveT * helixIndexCount);
-    helixTubeGeom.setDrawRange(0, helixDrawCount);
+    // Unspool ultra-thin silk core, braided micro-filaments, and thin fantasy aura right into the needle eye
+    mainSilkGeom.setDrawRange(0, Math.floor(curveT * mainSilkIndexCount));
+    goldFilamentGeom.setDrawRange(0, Math.floor(curveT * goldFilamentCount));
+    wispFilamentGeom.setDrawRange(0, Math.floor(curveT * wispFilamentCount));
+    auraGeom.setDrawRange(0, Math.floor(curveT * auraCount));
+    auraShaderMat.uniforms.uTime!.value = elapsed;
+    auraShaderMat.uniforms.uHeadT!.value = curveT;
 
-    // Move luminous shuttle orb to the drawn tip of the 3D silk curve
+    // Position & align the 3D Sewing Needle precisely along the silk curve tangent
     const tipPt = silkCurve.getPointAt(curveT);
-    shuttleGroup.position.copy(tipPt);
-    shuttleRing.rotation.x = elapsed * 1.9;
-    shuttleRing.rotation.y = elapsed * 1.4;
+    const tangent = silkCurve.getTangentAt(curveT).normalize();
+    needle.group.position.copy(tipPt);
+    needle.group.quaternion.setFromUnitVectors(zForward, tangent);
+    needle.spinBody.rotation.z = elapsed * 0.85;
+    const glintPulse = 0.4 + Math.sin(elapsed * 4.2) * 0.08;
+    needle.tipFlare.scale.setScalar(glintPulse);
 
-    // Interpolate current focal stop coordinates smoothly
+    // Smooth camera interpolation across monuments
     const idxLow = Math.min(totalStops - 1, Math.floor(stopFloat));
     const idxHigh = Math.min(totalStops - 1, idxLow + 1);
     const frac = stopFloat - idxLow;
     const smoothFrac = frac * frac * (3 - 2 * frac);
 
-    const focusPt = stopPoints[idxLow]!.clone().lerp(stopPoints[idxHigh]!, smoothFrac);
+    const focusPt = monumentPoints[idxLow]!.clone().lerp(monumentPoints[idxHigh]!, smoothFrac);
 
-    // Cinematic 3D camera flight: glides along winding path with gentle banking & offset
-    // On desktop, offset camera slightly so the active sculpture frames opposite the story card
-    const camOffsetX = isMobileViewport ? focusPt.x * 0.22 : focusPt.x * 0.35;
-    const camOffsetY = isMobileViewport ? focusPt.y - 0.45 : focusPt.y + 0.35;
-    const camDistZ = isMobileViewport ? 5.6 : 5.1;
+    const camOffsetX = isMobileViewport ? focusPt.x * 0.2 : focusPt.x * 0.34;
+    const camOffsetY = isMobileViewport ? focusPt.y - 0.38 : focusPt.y + 0.3;
+    const camDistZ = isMobileViewport ? 5.75 : 5.15;
 
     desiredCamPos.set(
-      camOffsetX + smoothPtrX * 0.48,
-      camOffsetY + smoothPtrY * 0.32,
+      camOffsetX + smoothPtrX * 0.45,
+      camOffsetY + smoothPtrY * 0.28,
       focusPt.z + camDistZ
     );
     camera.position.lerp(desiredCamPos, 0.12);
 
-    // On mobile, shift lookAt slightly downward so 3D sculpture floats cleanly in upper half above the card
     desiredLookAt.set(
-      isMobileViewport ? focusPt.x * 0.85 : focusPt.x * 0.65,
-      isMobileViewport ? focusPt.y - 0.85 : focusPt.y,
+      isMobileViewport ? focusPt.x * 0.85 : focusPt.x * 0.68,
+      isMobileViewport ? focusPt.y - 0.82 : focusPt.y + 0.02,
       focusPt.z
     );
     smoothLookAt.lerp(desiredLookAt, 0.14);
     camera.lookAt(smoothLookAt);
 
-    // Gentle cinematic camera bank proportional to lateral curve swing
-    camera.rotation.z += -focusPt.x * 0.016;
+    // Subtle cinematic banking on curved turns
+    camera.rotation.z += -focusPt.x * 0.014;
 
-    // Animate every 3D milestone sculpture based on scroll proximity
+    // Animate every realistic monument with poised museum-like motion
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i]!;
       const dist = Math.abs(stopFloat - i);
-      const proximity = Math.max(0, 1 - dist * 1.12);
+      const proximity = Math.max(0, 1 - dist * 1.15);
 
-      const scaleTarget = node.baseScale * (0.78 + proximity * 0.4);
+      const scaleTarget = node.baseScale * (0.82 + proximity * 0.32);
       node.group.scale.setScalar(scaleTarget);
       node.group.position.y =
-        node.basePos.y + Math.sin(elapsed * 1.15 + i * 1.1) * (0.1 + proximity * 0.06);
+        node.basePos.y + Math.sin(elapsed * 1.05 + i * 1.2) * (0.08 + proximity * 0.045);
 
-      const spinSpeed = 0.28 + proximity * 0.55;
-      node.coreMesh.rotation.y = elapsed * spinSpeed + i;
-      node.coreMesh.rotation.x = Math.sin(elapsed * 0.5 + i) * 0.22;
-      node.coreMat.emissiveIntensity =
-        (node.isClimax ? 0.45 : 0.22) + proximity * (node.isClimax ? 0.72 : 0.6);
+      // Gentle dignified exhibition turn (slower & realistic, not chaotic spinning)
+      node.heroPivot.rotation.y = Math.sin(elapsed * 0.38 + i * 0.9) * 0.42 + elapsed * 0.14;
 
-      node.rings.forEach((ring, rIdx) => {
-        const dir = rIdx % 2 === 0 ? 1 : -1;
-        ring.rotation.z += 0.0045 * dir * (1 + proximity * 1.6);
-        ring.rotation.y += 0.003 * -dir * (1 + proximity * 1.2);
+      for (const gm of node.glowMaterials) {
+        gm.emissiveIntensity = 0.85 + proximity * 0.85 + Math.sin(elapsed * 3.2 + i) * 0.12;
+      }
+
+      node.accentSpinners.forEach((spinner, sIdx) => {
+        const dir = sIdx % 2 === 0 ? 1 : -1;
+        spinner.rotation.y += 0.0042 * dir * (1 + proximity * 1.4);
       });
+
+      if (node.haloSprite) {
+        const baseOp = node.isClimax || node.isFinale ? 0.34 : 0.2;
+        (node.haloSprite.material as THREE.SpriteMaterial).opacity =
+          baseOp + proximity * 0.24;
+      }
     }
 
-    // Subtle floating motion on golden dust motes
-    particles.rotation.z = elapsed * 0.014;
-    particles.position.y = Math.sin(elapsed * 0.35) * 0.22;
+    particles.rotation.z = elapsed * 0.01;
+    particles.position.y = Math.sin(elapsed * 0.32) * 0.18;
 
     renderer.render(scene, camera);
   };
 
   resize();
-  // Position camera immediately at stop 0 on first frame (zero jarring initial fly-in)
   camera.position.set(
-    isMobileViewport ? stopPoints[0]!.x * 0.22 : stopPoints[0]!.x * 0.35,
-    isMobileViewport ? stopPoints[0]!.y - 0.45 : stopPoints[0]!.y + 0.35,
-    stopPoints[0]!.z + (isMobileViewport ? 5.6 : 5.1)
+    isMobileViewport ? monumentPoints[0]!.x * 0.2 : monumentPoints[0]!.x * 0.34,
+    isMobileViewport ? monumentPoints[0]!.y - 0.38 : monumentPoints[0]!.y + 0.3,
+    monumentPoints[0]!.z + (isMobileViewport ? 5.75 : 5.15)
   );
   smoothLookAt.set(
-    isMobileViewport ? stopPoints[0]!.x * 0.85 : stopPoints[0]!.x * 0.65,
-    isMobileViewport ? stopPoints[0]!.y - 0.85 : stopPoints[0]!.y,
-    stopPoints[0]!.z
+    isMobileViewport ? monumentPoints[0]!.x * 0.85 : monumentPoints[0]!.x * 0.68,
+    isMobileViewport ? monumentPoints[0]!.y - 0.82 : monumentPoints[0]!.y + 0.02,
+    monumentPoints[0]!.z
   );
   camera.lookAt(smoothLookAt);
   renderer.render(scene, camera);
@@ -556,9 +1727,18 @@ export function createSilkJourney3DScene(
           } else {
             obj.material.dispose();
           }
+        } else if (obj instanceof THREE.Sprite) {
+          obj.material.dispose();
         }
       });
-      particleTex?.dispose();
+      textures.silkColor?.dispose();
+      textures.silkBump?.dispose();
+      textures.hammeredBump?.dispose();
+      textures.gununganColor?.dispose();
+      textures.gununganBump?.dispose();
+      textures.softGlow?.dispose();
+      textures.starFlare?.dispose();
+      envRT.dispose();
       renderer.dispose();
     }
   };
