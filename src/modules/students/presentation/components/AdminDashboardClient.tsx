@@ -1732,17 +1732,6 @@ export function AdminDashboardClient({
                   role="menuitem"
                   onClick={() => {
                     setProfileMenuOpen(false);
-                    window.print();
-                  }}
-                  className="w-full text-left px-4 py-2 font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  Cetak / Simpan PDF (Kop Surat)
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  onClick={() => {
-                    setProfileMenuOpen(false);
                     handleExportCsv();
                   }}
                   className="w-full text-left px-4 py-2 font-medium text-slate-500 hover:bg-slate-50"
@@ -1882,18 +1871,6 @@ export function AdminDashboardClient({
                   <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 4h10a2 2 0 012 2v4H5V6a2 2 0 012-2z" />
                 </svg>
                 <span>{exportingExcel ? "Menyiapkan Excel..." : "Export Excel"}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => window.print()}
-                title="Cetak atau simpan PDF laporan ber-Kop Surat resmi A4 Landscape"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#7F101D] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.8} viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M6 9V4h12v5M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v6H6v-6z" />
-                </svg>
-                <span>Cetak / PDF</span>
               </button>
 
               {allowManageStudents && (
