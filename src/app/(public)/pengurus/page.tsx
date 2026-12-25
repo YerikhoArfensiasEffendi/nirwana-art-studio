@@ -165,9 +165,9 @@ export default function PengurusPage() {
             {/* LEVEL 1: PIMPINAN & PENDIRI */}
             {topLevel && (
               <div className="w-full flex flex-col items-center">
-                <span className="inline-flex items-center gap-2 rounded-full bg-[#960E23]/10 text-[#960E23] px-3.5 py-1 text-[11px] font-bold uppercase tracking-[0.18em] mb-5">
+                <h3 className="text-base sm:text-lg font-extrabold uppercase tracking-[0.2em] text-[#960E23] mb-6">
                   01 • {topLevel.title}
-                </span>
+                </h3>
                 <div className="w-full max-w-[290px]">
                   {topLevel.nodes.map((node) => (
                     <OrgTreeCard
@@ -182,12 +182,12 @@ export default function PengurusPage() {
             )}
 
             {/* Vertical Trunk 1 -> 2 */}
-            <div aria-hidden="true" className="flex flex-col items-center">
-              <div className="w-[2px] h-8 sm:h-10 bg-slate-300" />
-              <span className="inline-flex items-center rounded-full bg-white border border-slate-200 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#0B3B66] shadow-xs">
+            <div className="flex flex-col items-center">
+              <div aria-hidden="true" className="w-[2px] h-8 sm:h-10 bg-slate-300" />
+              <h3 className="py-2 text-base sm:text-lg font-extrabold uppercase tracking-[0.2em] text-[#0B3B66] text-center">
                 02 • {midLevel?.title ?? "Pengurus Harian"}
-              </span>
-              <div className="hidden sm:block w-[2px] h-6 bg-slate-300" />
+              </h3>
+              <div aria-hidden="true" className="hidden sm:block w-[2px] h-6 bg-slate-300" />
             </div>
 
             {/* LEVEL 2: PENGURUS HARIAN (2 Branches) */}
@@ -224,12 +224,12 @@ export default function PengurusPage() {
             )}
 
             {/* Vertical Trunk 2 -> 3 */}
-            <div aria-hidden="true" className="flex flex-col items-center mt-6 sm:mt-0">
-              <div className="hidden sm:block w-[2px] h-8 bg-slate-300" />
-              <span className="inline-flex items-center rounded-full bg-white border border-slate-200 px-3.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-[#0B3B66] shadow-xs">
+            <div className="flex flex-col items-center mt-6 sm:mt-0">
+              <div aria-hidden="true" className="hidden sm:block w-[2px] h-8 bg-slate-300" />
+              <h3 className="py-2 text-base sm:text-lg font-extrabold uppercase tracking-[0.2em] text-[#0B3B66] text-center">
                 03 • {divLevel?.title ?? "Divisi & Biro Sanggar"}
-              </span>
-              <div className="hidden lg:block w-[2px] h-6 bg-slate-300" />
+              </h3>
+              <div aria-hidden="true" className="hidden lg:block w-[2px] h-6 bg-slate-300" />
             </div>
 
             {/* LEVEL 3: DIVISI & BIRO SANGGAR (5 Branches) */}
