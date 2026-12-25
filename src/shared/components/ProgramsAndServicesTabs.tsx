@@ -155,7 +155,7 @@ export function ProgramsAndServicesTabs({
                   className="absolute inset-0 transition-opacity duration-500"
                   style={{
                     background:
-                      "linear-gradient(to top, rgba(7, 30, 56, 0.96) 0%, rgba(11, 59, 102, 0.62) 55%, rgba(11, 59, 102, 0.18) 100%)"
+                      "linear-gradient(to top, rgba(7, 30, 56, 0.92) 0%, rgba(11, 59, 102, 0.36) 46%, rgba(11, 59, 102, 0.06) 100%)"
                   }}
                 />
                 <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
@@ -165,9 +165,6 @@ export function ProgramsAndServicesTabs({
                   </h3>
                   <p className="mt-1 text-sm font-semibold text-[#F5C542]">
                     {program.level}
-                  </p>
-                  <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-2 max-w-md">
-                    {program.summary}
                   </p>
                 </div>
               </Link>
@@ -199,7 +196,7 @@ export function ProgramsAndServicesTabs({
                   className="absolute inset-0 transition-opacity duration-500"
                   style={{
                     background:
-                      "linear-gradient(to top, rgba(112, 9, 26, 0.92) 0%, rgba(150, 14, 35, 0.42) 55%, rgba(112, 9, 26, 0.08) 100%)"
+                      "linear-gradient(to top, rgba(112, 9, 26, 0.88) 0%, rgba(150, 14, 35, 0.30) 46%, rgba(112, 9, 26, 0.05) 100%)"
                   }}
                 />
                 <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
@@ -207,9 +204,6 @@ export function ProgramsAndServicesTabs({
                   <h3 className="text-xl sm:text-2xl font-bold leading-snug group-hover:text-[#F5C542] transition-colors">
                     {service.title}
                   </h3>
-                  <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed line-clamp-3 max-w-md">
-                    {service.subtitle}
-                  </p>
                 </div>
               </Link>
             ))}

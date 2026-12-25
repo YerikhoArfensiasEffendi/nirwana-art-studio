@@ -118,16 +118,16 @@ export default function AboutPage() {
                     seni budaya bersama masyarakat.
                   </p>
                 </div>
-                <figure data-reveal="left" className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50">
+                <figure data-reveal="left" className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50 shadow-sm">
                   <img
-                    src="/images/gallery/peresmian-allure.jpg"
-                    alt="Dokumentasi Legalitas dan Pengesahan Nirwana Art Studio Wonosobo"
+                    src="/images/sanggar/surat-pengesahan-disparbud-2026.jpg"
+                    alt="Surat Pengesahan Resmi Nirwana Art Studio Wonosobo Nomor 400.6.1/094/2026 dari Disparbud Kabupaten Wonosobo"
                     loading="lazy"
                     decoding="async"
-                    className="w-full aspect-[4/3] object-cover"
+                    className="w-full aspect-[3/4] object-cover"
                   />
                   <figcaption className="px-3.5 py-2.5 text-xs font-medium text-slate-600">
-                    Dokumentasi Legalitas &amp; Pengesahan Disparbud Kab. Wonosobo 2026
+                    Surat Pengesahan Resmi Disparbud Kab. Wonosobo — Nomor 400.6.1/094/2026
                   </figcaption>
                 </figure>
               </div>

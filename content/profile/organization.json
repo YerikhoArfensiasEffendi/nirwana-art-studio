@@ -75,6 +75,7 @@
       "division": "Pimpinan & Pendiri",
       "photo": "/images/sanggar/waket-prasudi-puger.jpg",
       "hasRealPhoto": true,
+      "photoPosition": "50% 25%",
       "contact": "WA: 0813-1817-8580",
       "socialLabel": "@waket_prasudi_puger",
       "socialUrl": "https://www.instagram.com/waket_prasudi_puger",
@@ -85,8 +86,9 @@
       "name": "Karin",
       "role": "Sekretaris",
       "division": "Pengurus Harian",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
+      "photo": "/images/sanggar/pengurus-karin.jpg",
+      "hasRealPhoto": true,
+      "photoPosition": "50% 62%",
       "contact": "Melalui Admin Resmi NASW",
       "bio": "Mengurus surat-menyurat, arsip kegiatan sanggar, pencatatan jadwal latihan, serta koordinasi kemitraan sekolah dan sanggar."
     },
@@ -95,8 +97,9 @@
       "name": "Dinta",
       "role": "Bendahara",
       "division": "Pengurus Harian",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
+      "photo": "/images/sanggar/pengurus-dinta.jpg",
+      "hasRealPhoto": true,
+      "photoPosition": "50% 78%",
       "contact": "WA: 0895-6196-26333",
       "socialLabel": "WhatsApp Admin 2",
       "socialUrl": "https://wa.me/62895619626333",
@@ -107,8 +110,9 @@
       "name": "Wahyu",
       "role": "Humas & Publikasi",
       "division": "Divisi & Biro Sanggar",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
+      "photo": "/images/sanggar/pengurus-wahyu.jpg",
+      "hasRealPhoto": true,
+      "photoPosition": "50% 35%",
       "contact": "Melalui Admin Resmi NASW",
       "bio": "Menjembatani komunikasi dengan sekolah mitra, masyarakat, media lokal, dan jejaring sanggar budaya di Wonosobo maupun luar daerah."
     },
@@ -117,8 +121,9 @@
       "name": "Vivi",
       "role": "Pendidikan & Keahlian",
       "division": "Divisi & Biro Sanggar",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
+      "photo": "/images/sanggar/pengurus-vivi.jpg",
+      "hasRealPhoto": true,
+      "photoPosition": "50% 62%",
       "contact": "Latihan Rutin Sabtu, 13.30 WIB",
       "bio": "Mendampingi penyusunan materi latihan 6 jenjang kelas tari, penilaian tengah cawu, penilaian akhir cawu, serta penguatan teknik murid."
     },
@@ -127,8 +132,9 @@
       "name": "Damar",
       "role": "Media Specialist",
       "division": "Divisi & Biro Sanggar",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
+      "photo": "/images/sanggar/pengurus-damar.jpg",
+      "hasRealPhoto": true,
+      "photoPosition": "50% 45%",
       "contact": "WA: 0882-0088-60707",
       "socialLabel": "WhatsApp Narahubung",
       "socialUrl": "https://wa.me/62882008860707",
@@ -149,8 +155,9 @@
       "name": "Pita",
       "role": "Biro Apresiasi",
       "division": "Divisi & Biro Sanggar",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
+      "photo": "/images/sanggar/pengurus-pita.jpg",
+      "hasRealPhoto": true,
+      "photoPosition": "50% 20%",
       "contact": "Melalui Admin Resmi NASW",
       "bio": "Mendukung kegiatan apresiasi karya seni, pementasan sanggar, serta pendampingan murid dalam setiap perhelatan budaya."
     },
@@ -167,5 +174,5 @@
       "bio": "Kebersamaan pimpinan, pengurus harian, dan para pengajar muda yang mendampingi latihan rutin keenam tingkatan kelas Nirwana Art Studio Wonosobo."
     }
   ],
-  "updateNote": "Potret individu masing-masing pengurus akan dilengkapi secara bertahap mengikuti sesi dokumentasi terbaru Nirwana Art Studio Wonosobo."
+  "updateNote": "Potret individu jajaran pengurus telah dilengkapi sesuai dokumentasi terbaru Nirwana Art Studio Wonosobo; foto pengurus yang tersisa akan menyusul."
 }

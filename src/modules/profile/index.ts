@@ -91,6 +91,7 @@ export interface BoardMember {
   readonly division: string;
   readonly photo: string;
   readonly hasRealPhoto: boolean;
+  readonly photoPosition?: string;
   readonly contact: string;
   readonly socialLabel?: string;
   readonly socialUrl?: string;
