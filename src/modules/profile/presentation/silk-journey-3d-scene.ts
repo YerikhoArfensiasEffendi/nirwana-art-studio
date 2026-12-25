@@ -770,82 +770,51 @@ function buildMonumentByChapter(
     hero.add(loomRing);
     accentSpinners.push(loomRing);
   } else if (index === 2) {
-    // 2018: Miniatur Pendopo Joglo Anjungan Jawa Tengah (TMII Jakarta)
+    // 2018: Custom 3D PBR TMII Anjungan Jawa Tengah Model (loaded asynchronously with Joglo fallback)
+    const stageGroup = new THREE.Group();
+
+    const fallbackGroup = new THREE.Group();
+    fallbackGroup.name = "pos2-fallback";
+
     const plinth = buildFloatingLotusPlinth(mats, 0.72);
     plinth.position.y = -0.68;
-    hero.add(plinth);
+    fallbackGroup.add(plinth);
 
     const joglo = new THREE.Group();
     joglo.position.y = -0.58;
-
-    // Stepped square carved stone floor (Ompak Pendopo)
     const floor1 = new THREE.Mesh(new THREE.BoxGeometry(1.06, 0.09, 1.06), mats.obsidianStone);
     floor1.position.y = 0.04;
-    const floor2 = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.07, 0.88), mats.antiqueGold);
-    floor2.position.y = 0.11;
-    joglo.add(floor1, floor2);
-
-    // 4 Saka Guru (carved teak pillars with gilded capitals & bases)
-    const pillarOffsets: readonly (readonly [number, number])[] = [
-      [-0.3, -0.3],
-      [0.3, -0.3],
-      [-0.3, 0.3],
-      [0.3, 0.3]
-    ];
-    for (const [px, pz] of pillarOffsets) {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.042, 0.54, 14), mats.carvedTeak);
-      col.position.set(px, 0.41, pz);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.05, 0.11), mats.brightGold);
-      cap.position.set(px, 0.67, pz);
-      joglo.add(col, cap);
-    }
-
-    // Warm golden stage lantern glowing inside the open Pendopo
-    const stageCoreMat = makeLanternCoreMat(0xfff1c4, 0xffb338, 1.4);
-    const stageLightCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 2), stageCoreMat);
-    stageLightCore.position.y = 0.42;
-    joglo.add(stageLightCore);
-
-    // Lower sweeping hipped eaves (Atap Brunjung)
     const lowerRoof = new THREE.Mesh(
       new THREE.CylinderGeometry(0.42, 0.84, 0.24, 4),
       mats.lacquerCrimson
     );
     lowerRoof.rotation.y = Math.PI / 4;
     lowerRoof.position.y = 0.8;
-    joglo.add(lowerRoof);
-
-    // Golden eave trim collar
-    const eaveRim = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.43, 0.43, 0.04, 4),
-      mats.brightGold
-    );
-    eaveRim.rotation.y = Math.PI / 4;
-    eaveRim.position.y = 0.92;
-    joglo.add(eaveRim);
-
-    // Steep majestic upper Joglo pyramid roof (Atap Tajug)
     const upperRoof = new THREE.Mesh(
       new THREE.ConeGeometry(0.46, 0.56, 4),
       mats.burnishedBronze
     );
     upperRoof.rotation.y = Math.PI / 4;
     upperRoof.position.y = 1.21;
-    joglo.add(upperRoof);
+    joglo.add(floor1, lowerRoof, upperRoof);
+    fallbackGroup.add(joglo);
+    stageGroup.add(fallbackGroup);
 
-    // Sculpted Golden Mustaka finial crowning the apex
-    const mustakaProfile = [
-      new THREE.Vector2(0.01, 0),
-      new THREE.Vector2(0.075, 0.05),
-      new THREE.Vector2(0.05, 0.12),
-      new THREE.Vector2(0.07, 0.18),
-      new THREE.Vector2(0.008, 0.3)
-    ];
-    const mustaka = new THREE.Mesh(new THREE.LatheGeometry(mustakaProfile, 16), mats.brightGold);
-    mustaka.position.y = 1.46;
-    joglo.add(mustaka);
+    const glbSlot = new THREE.Group();
+    glbSlot.name = "pos2-glb-slot";
+    glbSlot.position.y = 0.02;
+    glbSlot.rotation.x = 0.2;
+    stageGroup.add(glbSlot);
 
-    hero.add(joglo);
+    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.5, 14, 1.4);
+    keySpotlight.position.set(0.55, 1.05, 2.35);
+    stageGroup.add(keySpotlight);
+
+    const rimSpotlight = new THREE.PointLight(0xd92646, 2.1, 11, 1.5);
+    rimSpotlight.position.set(-1.3, 0.5, -1.55);
+    stageGroup.add(rimSpotlight);
+
+    hero.add(stageGroup);
   } else if (index === 3) {
     // 2019: Mahkota Jamang Topeng Lengger & Gunung Kembar Sindoro-Sumbing (6 Tonggak)
     const plinth = buildFloatingLotusPlinth(mats, 0.72);
@@ -906,15 +875,16 @@ function buildMonumentByChapter(
     accentSpinners.push(jewelRing);
     hero.add(crown);
   } else if (index === 4) {
-    // 2020: Lentera Kubah Filigree Emas (Semarang — Irama Syariah di Tengah Masa Uji)
+    // 2020: Custom 3D PBR Semarang Irama Syariah Model (loaded asynchronously with lantern fallback)
+    const stageGroup = new THREE.Group();
+
+    const fallbackGroup = new THREE.Group();
+    fallbackGroup.name = "pos4-fallback";
+
     const plinth = buildFloatingLotusPlinth(mats, 0.62);
     plinth.position.y = -0.78;
-    hero.add(plinth);
+    fallbackGroup.add(plinth);
 
-    const lantern = new THREE.Group();
-    lantern.position.y = -0.1;
-
-    // Luminous frosted pearl-alabaster sanctuary core glowing softly from inside
     const coreProfile = [
       new THREE.Vector2(0.01, -0.44),
       new THREE.Vector2(0.28, -0.34),
@@ -924,47 +894,25 @@ function buildMonumentByChapter(
       new THREE.Vector2(0.01, 0.62)
     ];
     const pearlCoreMat = makeLanternCoreMat(0xfff5db, 0xffbe55, 1.35);
-    lantern.add(new THREE.Mesh(new THREE.LatheGeometry(coreProfile, 28), pearlCoreMat));
+    const lanternMesh = new THREE.Mesh(new THREE.LatheGeometry(coreProfile, 24), pearlCoreMat);
+    lanternMesh.position.y = -0.1;
+    fallbackGroup.add(lanternMesh);
+    stageGroup.add(fallbackGroup);
 
-    // 8 Curved Pierced Antique-Brass Architectural Ribs
-    for (let r = 0; r < 8; r++) {
-      const ang = (r / 8) * Math.PI * 2;
-      const ribCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(Math.cos(ang) * 0.28, -0.5, Math.sin(ang) * 0.28),
-        new THREE.Vector3(Math.cos(ang) * 0.44, -0.06, Math.sin(ang) * 0.44),
-        new THREE.Vector3(Math.cos(ang) * 0.36, 0.32, Math.sin(ang) * 0.36),
-        new THREE.Vector3(Math.cos(ang) * 0.12, 0.62, Math.sin(ang) * 0.12),
-        new THREE.Vector3(0, 0.76, 0)
-      ]);
-      lantern.add(new THREE.Mesh(new THREE.TubeGeometry(ribCurve, 24, 0.019, 8, false), mats.antiqueGold));
-    }
+    const glbSlot = new THREE.Group();
+    glbSlot.name = "pos4-glb-slot";
+    glbSlot.position.y = 0.04;
+    stageGroup.add(glbSlot);
 
-    // Horizontal filigree waist bands
-    for (const [ry, rr] of [
-      [-0.44, 0.32],
-      [0.26, 0.38]
-    ] as const) {
-      const band = new THREE.Mesh(new THREE.TorusGeometry(rr, 0.02, 10, 42), mats.brightGold);
-      band.rotation.x = Math.PI / 2;
-      band.position.y = ry;
-      lantern.add(band);
-    }
+    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.6, 15, 1.35);
+    keySpotlight.position.set(0.55, 1.0, 2.4);
+    stageGroup.add(keySpotlight);
 
-    // Spire finial + delicate crescent moon (Hilal)
-    const finial = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.026, 0.24, 12), mats.brightGold);
-    finial.position.y = 0.85;
-    lantern.add(finial);
+    const rimSpotlight = new THREE.PointLight(0xd92646, 2.2, 12, 1.5);
+    rimSpotlight.position.set(-1.3, 0.45, -1.6);
+    stageGroup.add(rimSpotlight);
 
-    const crescentCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.08, 1.12, 0),
-      new THREE.Vector3(-0.11, 1.0, 0),
-      new THREE.Vector3(0, 0.94, 0),
-      new THREE.Vector3(0.11, 1.0, 0),
-      new THREE.Vector3(0.08, 1.12, 0)
-    ]);
-    lantern.add(new THREE.Mesh(new THREE.TubeGeometry(crescentCurve, 20, 0.016, 8, false), mats.brightGold));
-
-    hero.add(lantern);
+    hero.add(stageGroup);
   } else if (index === 5) {
     // 2021 CLIMAX: Custom 3D PBR Grand Eurofest Gold Trophy (loaded asynchronously with chalice fallback)
     const stageGroup = new THREE.Group();
@@ -1514,14 +1462,14 @@ export function createSilkJourney3DScene(
       accentSpinners,
       haloSprite,
       basePos: pt.clone(),
-      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 ? 1.02 : 0.94,
+      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 || idx === 4 || idx === 2 ? 1.02 : 0.94,
       isClimax,
       isFinale,
-      isFrontShowcase: isFinale || idx === 7 || idx === 5
+      isFrontShowcase: isFinale || idx === 7 || idx === 5 || idx === 4 || idx === 2
     };
   });
 
-  // Load custom web-optimized 3D PBR GLB hero models into Pos 06 (2021), Pos 08 (2024–2025) & Pos 09 (2026)
+  // Load custom web-optimized 3D PBR GLB hero models into Pos 03 (2018), Pos 05 (2020), Pos 06 (2021), Pos 08 (2024–2025) & Pos 09 (2026)
   const gltfLoader = new GLTFLoader();
   const loadedCustomModels: THREE.Object3D[] = [];
 
@@ -1599,6 +1547,24 @@ export function createSilkJourney3DScene(
       }
     );
   };
+
+  mountCustomPbrModel({
+    node: nodes[2],
+    slotName: "pos2-glb-slot",
+    fallbackName: "pos2-fallback",
+    url: "/models/nirwana-2018-3d.glb",
+    targetMaxSpan: 2.35,
+    rotationY: -Math.PI / 2
+  });
+
+  mountCustomPbrModel({
+    node: nodes[4],
+    slotName: "pos4-glb-slot",
+    fallbackName: "pos4-fallback",
+    url: "/models/nirwana-2020-3d.glb",
+    targetMaxSpan: 2.15,
+    rotationY: -Math.PI / 2
+  });
 
   mountCustomPbrModel({
     node: nodes[5],
