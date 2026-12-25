@@ -10,8 +10,7 @@ import {
 } from "@/modules/profile/silk-journey";
 import {
   createSilkJourney3DScene,
-  type SilkJourney3DController,
-  type SpatialAnchorProjection
+  type SilkJourney3DController
 } from "@/modules/profile/presentation/silk-journey-3d-scene";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -76,7 +75,7 @@ export function SilkJourneyScrollytelling({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const anchorElsRef = useRef<Array<HTMLElement | null>>([]);
+  const storyOverlayRef = useRef<HTMLElement | null>(null);
   const sceneRef = useRef<SilkJourney3DController | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
@@ -86,31 +85,6 @@ export function SilkJourneyScrollytelling({
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
   const is3DActive = !reducedMotion && !webglUnavailable;
-
-  // Apply live 3D-to-2D spatial transforms directly to each milestone DOM node (zero React re-renders per frame)
-  const applyAnchorProjections = useCallback(
-    (projections: readonly SpatialAnchorProjection[]) => {
-      for (const proj of projections) {
-        const el = anchorElsRef.current[proj.index];
-        if (!el) continue;
-
-        if (!proj.visible) {
-          el.style.visibility = "hidden";
-          el.style.opacity = "0";
-          el.style.pointerEvents = "none";
-          continue;
-        }
-
-        el.style.visibility = "visible";
-        el.style.opacity = proj.opacity.toFixed(3);
-        el.style.zIndex = String(proj.zIndex);
-        el.style.pointerEvents = proj.isInteractive ? "auto" : "none";
-        el.style.filter = proj.blurPx >= 0.25 ? `blur(${proj.blurPx.toFixed(2)}px)` : "none";
-        el.style.transform = `translate3d(${proj.x.toFixed(1)}px, ${proj.y.toFixed(1)}px, 0) translate(-50%, -50%) scale(${proj.scale.toFixed(4)})`;
-      }
-    },
-    []
-  );
 
   // 1. Mount Lenis smooth scroll synchronized with GSAP ScrollTrigger while in 3D mode
   useEffect(() => {
@@ -157,19 +131,14 @@ export function SilkJourneyScrollytelling({
     };
   }, [is3DActive]);
 
-  // 2. Mount Three.js 3D Silk-Thread & Needle Scene with live 3D world-tracked text anchors
+  // 2. Mount Three.js 3D Silk-Thread & Needle Scene with IntersectionObserver pause/resume
   useEffect(() => {
     if (!is3DActive) return;
     const canvas = canvasRef.current;
     const trackEl = trackRef.current;
     if (!canvas || !trackEl) return;
 
-    const controller = createSilkJourney3DScene(
-      canvas,
-      stops.length,
-      climaxIndex,
-      applyAnchorProjections
-    );
+    const controller = createSilkJourney3DScene(canvas, stops.length, climaxIndex);
     if (!controller) {
       setWebglUnavailable(true);
       return;
@@ -199,7 +168,7 @@ export function SilkJourneyScrollytelling({
       controller.dispose();
       sceneRef.current = null;
     };
-  }, [is3DActive, stops.length, climaxIndex, applyAnchorProjections]);
+  }, [is3DActive, stops.length, climaxIndex]);
 
   // 3. GSAP ScrollTrigger master scrubber locked full-screen (top top -> bottom bottom)
   useLayoutEffect(() => {
@@ -242,7 +211,32 @@ export function SilkJourneyScrollytelling({
     };
   }, [is3DActive, stops.length]);
 
-  // Smooth Lenis flight so the glowing needle catches up to any chosen chapter stop
+  // 4. GSAP editorial reveal transition whenever active milestone chapter changes
+  useLayoutEffect(() => {
+    if (!is3DActive) return;
+    const overlayEl = storyOverlayRef.current;
+    if (!overlayEl) return;
+
+    const ctx = gsap.context(() => {
+      const items = overlayEl.querySelectorAll<HTMLElement>("[data-story-line]");
+      gsap.fromTo(
+        overlayEl,
+        { opacity: 0, y: 18 },
+        { opacity: 1, y: 0, duration: 0.48, ease: "power3.out" }
+      );
+      if (items.length > 0) {
+        gsap.fromTo(
+          items,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.36, stagger: 0.04, ease: "power2.out", delay: 0.05 }
+        );
+      }
+    }, overlayEl);
+
+    return () => ctx.revert();
+  }, [activeIndex, is3DActive]);
+
+  // Smooth Lenis flight to any chapter stop along the full-screen scroll track
   const flyToStop = useCallback(
     (targetIdx: number) => {
       const clamped = Math.min(stops.length - 1, Math.max(0, targetIdx));
@@ -280,6 +274,10 @@ export function SilkJourneyScrollytelling({
     sceneRef.current?.setPointer(0, 0);
   };
 
+  const activeStop = stops[activeIndex] ?? stops[0]!;
+  const isLeftDesktop = activeIndex % 2 === 0 && !activeStop.isFinale;
+  const isRightDesktop = activeIndex % 2 === 1 && !activeStop.isFinale;
+
   return (
     <div className="w-full">
       {/* Seamless Full-Bleed Dark Velvet Section Intro Header */}
@@ -299,15 +297,13 @@ export function SilkJourneyScrollytelling({
 
       {/* ===================================================================
           MODE 1: FULL-PAGE EDGE-TO-EDGE 3D WEBGL SCROLLYTELLING STAGE
-          All 9 descriptions live in 3D world space beside their monuments,
-          waiting ahead along the silk corridor as the glowing needle catches up.
          =================================================================== */}
       {is3DActive ? (
         <div
           ref={trackRef}
-          className="relative w-full h-[620vh] lg:h-[680vh] overflow-x-clip bg-[#120308]"
+          className="relative w-full h-[580vh] lg:h-[640vh] overflow-x-clip bg-[#120308]"
         >
-          {/* Sticky Full-Viewport 100vw x 100dvh Stage (Zero box, zero card frame) */}
+          {/* Sticky Full-Viewport 100vw x 100dvh Stage (No Box, No Card Frame) */}
           <div
             ref={stageRef}
             onPointerMove={handlePointerMove}
@@ -321,124 +317,144 @@ export function SilkJourneyScrollytelling({
               className="absolute inset-0 w-full h-full block"
             />
 
-            {/* Soft Atmospheric Edge Vignette */}
+            {/* Theatrical Edge Vignette & Directional Readability Scrim */}
             <div
               aria-hidden="true"
               className="pointer-events-none absolute inset-0"
               style={{
                 background:
-                  "radial-gradient(ellipse at 50% 48%, rgba(18,3,8,0) 36%, rgba(10,2,5,0.68) 100%)"
+                  "radial-gradient(ellipse at 50% 48%, rgba(18,3,8,0) 34%, rgba(10,2,5,0.72) 100%)"
               }}
             />
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 bottom-0 h-[46%] lg:hidden"
+              style={{
+                background:
+                  "linear-gradient(180deg, rgba(14,3,7,0) 0%, rgba(14,3,7,0.82) 38%, rgba(14,3,7,0.96) 100%)"
+              }}
+            />
+            {!activeStop.isFinale && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none hidden lg:block absolute inset-0 transition-opacity duration-500"
+                style={{
+                  background: isLeftDesktop
+                    ? "linear-gradient(90deg, rgba(14,3,7,0.88) 0%, rgba(14,3,7,0.62) 34%, rgba(14,3,7,0) 58%)"
+                    : "linear-gradient(270deg, rgba(14,3,7,0.88) 0%, rgba(14,3,7,0.62) 34%, rgba(14,3,7,0) 58%)"
+                }}
+              />
+            )}
 
-            {/* 3D WORLD-TRACKED MILESTONE DESCRIPTIONS (Waiting in 3D space beside every monument) */}
-            <div className="absolute inset-0 z-20 overflow-hidden pointer-events-none">
-              {stops.map((stop, idx) => {
-                const isActive = idx === activeIndex;
-                return (
-                  <article
-                    key={stop.id}
-                    ref={(el) => {
-                      anchorElsRef.current[idx] = el;
-                    }}
-                    data-spatial-stop={stop.id}
-                    data-active={isActive ? "true" : "false"}
-                    onClick={() => {
-                      if (!isActive) flyToStop(idx);
-                    }}
-                    style={{
-                      visibility: "hidden",
-                      opacity: 0,
-                      willChange: "transform, opacity",
-                      background:
-                        "radial-gradient(ellipse at 50% 50%, rgba(16, 3, 8, 0.78) 0%, rgba(16, 3, 8, 0.56) 62%, rgba(16, 3, 8, 0) 100%)"
-                    }}
-                    className={`absolute top-0 left-0 w-[calc(100vw-32px)] max-w-[356px] sm:max-w-[440px] lg:w-[465px] lg:max-w-[465px] px-4 py-4 sm:px-5 sm:py-5 ${
-                      !isActive ? "cursor-pointer" : ""
+            {/* OPEN EDITORIAL STORY OVERLAY (Integrated directly into full-screen canvas, ZERO scrollbar) */}
+            <div className="absolute inset-x-0 bottom-0 top-[74px] sm:top-[84px] z-20 pointer-events-none flex flex-col justify-end lg:justify-center px-5 sm:px-8 lg:px-14 xl:px-20 pb-20 sm:pb-10 lg:pb-10">
+              <div
+                className={`w-full flex ${
+                  activeStop.isFinale
+                    ? "justify-center"
+                    : isLeftDesktop
+                      ? "lg:justify-start"
+                      : isRightDesktop
+                        ? "lg:justify-end"
+                        : "justify-center"
+                }`}
+              >
+                <article
+                  ref={storyOverlayRef}
+                  className={`pointer-events-auto w-full ${
+                    activeStop.isFinale
+                      ? "max-w-xl text-center rounded-2xl bg-[#16040A]/78 backdrop-blur-md px-6 py-6 sm:px-8 sm:py-7 border border-[#D4AF37]/35"
+                      : "max-w-lg lg:max-w-[500px]"
+                  }`}
+                >
+                  {(activeStop.isClimax || activeStop.isFinale) && (
+                    <div
+                      aria-hidden="true"
+                      className={`mb-3 h-[2px] w-24 bg-gradient-to-r from-[#F5C542] to-transparent ${
+                        activeStop.isFinale ? "mx-auto w-40 via-[#F5C542] from-transparent" : ""
+                      }`}
+                    />
+                  )}
+
+                  <div
+                    className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${
+                      activeStop.isFinale ? "justify-center" : "justify-between"
                     }`}
                   >
-                    {(stop.isClimax || stop.isFinale) && (
-                      <div
-                        aria-hidden="true"
-                        className="mb-2.5 h-[2px] w-24 bg-gradient-to-r from-[#F5C542] to-transparent"
-                      />
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="font-serif text-3xl sm:text-4xl font-extrabold text-[#F5C542] tabular-nums leading-none">
+                        {activeStop.yearLabel}
+                      </span>
+                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-rose-200/90">
+                        • {activeStop.scope}
+                      </span>
+                    </div>
+                    {!activeStop.isFinale && (
+                      <span className="text-xs font-medium text-rose-200/75">
+                        {activeStop.locationTag}
+                      </span>
                     )}
+                  </div>
 
-                    <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                      <div className="flex items-baseline gap-2.5">
-                        <span className="font-serif text-2xl sm:text-3xl lg:text-4xl font-extrabold text-[#F5C542] tabular-nums leading-none">
-                          {stop.yearLabel}
-                        </span>
-                        <span className="text-[10.5px] sm:text-[11px] font-bold uppercase tracking-[0.2em] text-rose-200/90">
-                          • {stop.scope}
-                        </span>
-                      </div>
-                      <span className="text-[11px] sm:text-xs font-medium text-rose-200/75">
-                        {stop.locationTag}
-                      </span>
-                    </div>
+                  <h3 className="mt-2.5 text-lg sm:text-2xl font-extrabold text-white leading-snug">
+                    {activeStop.title}
+                  </h3>
 
-                    <h3 className="mt-2 text-base sm:text-xl lg:text-2xl font-extrabold text-white leading-snug">
-                      {stop.title}
-                    </h3>
+                  <p className="mt-2 text-xs sm:text-sm italic text-[#F5DFB0]/90 leading-relaxed">
+                    {activeStop.storyLead}
+                  </p>
 
-                    <p className="mt-1.5 text-xs sm:text-[13px] lg:text-sm italic text-[#F5DFB0]/92 leading-relaxed">
-                      {stop.storyLead}
-                    </p>
-
-                    {/* Open unobstructed list on desktop; hidden-scrollbar safety on tiny screens */}
-                    <ul className="no-scrollbar mt-3 space-y-1.5 sm:space-y-2 max-h-[26dvh] sm:max-h-none overflow-y-auto sm:overflow-visible overscroll-contain">
-                      {stop.items.map((item) => (
-                        <li
-                          key={item}
-                          className="flex items-start gap-2 text-[11.5px] sm:text-xs lg:text-[13px] text-rose-50/92 leading-relaxed"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="mt-1.5 w-1.5 h-1.5 rotate-45 shrink-0 bg-[#F5C542]"
-                          />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-
-                    {/* Chapter navigation controls attached to each spatial stop */}
-                    <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2 text-[11px] sm:text-xs">
-                      <button
-                        type="button"
-                        disabled={idx <= 0}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          flyToStop(idx - 1);
-                        }}
-                        className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-white/20 text-rose-100 hover:border-[#F5C542] hover:text-[#F5C542] disabled:opacity-35 transition-colors font-semibold"
+                  {/* Full unobstructed milestone list on desktop; hidden-scrollbar safety on tiny screens */}
+                  <ul
+                    className={`no-scrollbar mt-4 space-y-2 max-h-[34dvh] sm:max-h-none overflow-y-auto sm:overflow-visible overscroll-contain ${
+                      activeStop.isFinale ? "text-left" : ""
+                    }`}
+                  >
+                    {activeStop.items.map((item) => (
+                      <li
+                        key={item}
+                        data-story-line=""
+                        className="flex items-start gap-2.5 text-xs sm:text-[13px] text-rose-50/92 leading-relaxed"
                       >
-                        ← Liku Sebelumnya
-                      </button>
-                      <span className="text-[11px] text-rose-200/70 tabular-nums">
-                        {idx + 1} / {stops.length}
-                      </span>
-                      <button
-                        type="button"
-                        disabled={idx >= stops.length - 1}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          flyToStop(idx + 1);
-                        }}
-                        className="px-2.5 sm:px-3 py-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 text-[#F5C542] hover:bg-[#D4AF37] hover:text-[#1A040A] disabled:opacity-35 transition-colors font-bold"
-                      >
-                        Liku Berikutnya →
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
+                        <span
+                          aria-hidden="true"
+                          className="mt-1.5 w-1.5 h-1.5 rotate-45 shrink-0 bg-[#F5C542]"
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Subtle Prev / Next Flight Controls */}
+                  <div className="mt-5 pt-3.5 border-t border-white/15 flex items-center justify-between gap-3 text-xs">
+                    <button
+                      type="button"
+                      disabled={activeIndex <= 0}
+                      onClick={() => flyToStop(activeIndex - 1)}
+                      className="px-3 py-1.5 rounded-lg border border-white/20 text-rose-100 hover:border-[#F5C542] hover:text-[#F5C542] disabled:opacity-35 transition-colors font-semibold"
+                    >
+                      ← Liku Sebelumnya
+                    </button>
+                    <span className="text-[11px] text-rose-200/70 tabular-nums">
+                      {activeIndex + 1} / {stops.length}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={activeIndex >= stops.length - 1}
+                      onClick={() => flyToStop(activeIndex + 1)}
+                      className="px-3 py-1.5 rounded-lg border border-[#D4AF37]/45 bg-[#D4AF37]/15 text-[#F5C542] hover:bg-[#D4AF37] hover:text-[#1A040A] disabled:opacity-35 transition-colors font-bold"
+                    >
+                      Liku Berikutnya →
+                    </button>
+                  </div>
+                </article>
+              </div>
             </div>
 
             {/* Subtle Bottom Scroll Cue (Fades smoothly once scrolling begins) */}
             <div
               aria-hidden="true"
-              className={`pointer-events-none hidden lg:flex absolute bottom-5 left-1/2 -translate-x-1/2 z-30 items-center gap-2 text-[11px] font-semibold tracking-wider text-rose-100/75 transition-opacity duration-500 ${
+              className={`pointer-events-none hidden lg:flex absolute bottom-5 left-1/2 -translate-x-1/2 z-20 items-center gap-2 text-[11px] font-semibold tracking-wider text-rose-100/75 transition-opacity duration-500 ${
                 hasScrolledIn ? "opacity-0" : "opacity-100"
               }`}
             >
