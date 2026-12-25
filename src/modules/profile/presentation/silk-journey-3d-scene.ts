@@ -1560,7 +1560,9 @@ export function createSilkJourney3DScene(
   let rafId: number | null = null;
   let isRunning = false;
   let isDisposed = false;
-  let isMobileViewport = false;
+  let isStackedViewport = false;
+  let isShortDesktop = false;
+  let viewportAspect = 16 / 9;
   const clock = new THREE.Clock();
 
   const zForward = new THREE.Vector3(0, 0, 1);
@@ -1568,15 +1570,59 @@ export function createSilkJourney3DScene(
   const desiredLookAt = new THREE.Vector3();
   const smoothLookAt = new THREE.Vector3(0, 0, -2);
 
+  const computeCameraTargets = (
+    focusPt: THREE.Vector3,
+    finaleWeight: number,
+    outCam: THREE.Vector3,
+    outLook: THREE.Vector3
+  ) => {
+    if (isStackedViewport) {
+      // Mobile portrait & narrow tablet/windowed: center monument in upper 40% cleanly above text sheet
+      const narrowPullback =
+        viewportAspect < 0.74 ? (0.74 - viewportAspect) * 4.2 : 0;
+      const camDistZ = 6.0 + narrowPullback + finaleWeight * 0.45;
+      const lookDrop = viewportAspect < 0.7 ? 1.12 : 0.86;
+
+      outCam.set(
+        focusPt.x * 0.94 + smoothPtrX * 0.22,
+        focusPt.y - 0.52 + smoothPtrY * 0.14,
+        focusPt.z + camDistZ
+      );
+      outLook.set(focusPt.x * 0.98, focusPt.y - lookDrop, focusPt.z);
+    } else {
+      // Side-by-side desktop & short non-fullscreen laptop: frame monument opposite editorial column
+      const shortPullback = isShortDesktop ? 0.55 : 0;
+      const camDistZ = 5.15 + shortPullback + finaleWeight * 0.55;
+      const camOffsetX = focusPt.x * (0.32 * (1 - finaleWeight));
+      const camOffsetY = focusPt.y + 0.28 - finaleWeight * 0.22;
+      const lookX = focusPt.x * (0.62 * (1 - finaleWeight));
+      const lookY = focusPt.y + 0.04 - finaleWeight * 0.56;
+
+      outCam.set(
+        camOffsetX + smoothPtrX * 0.42,
+        camOffsetY + smoothPtrY * 0.24,
+        focusPt.z + camDistZ
+      );
+      outLook.set(lookX, lookY, focusPt.z);
+    }
+  };
+
   const resize = () => {
     if (isDisposed) return;
     const parent = canvas.parentElement;
     const w = parent ? parent.clientWidth : window.innerWidth;
     const h = parent ? parent.clientHeight : window.innerHeight;
     if (w < 10 || h < 10) return;
-    isMobileViewport = w < 1024;
-    camera.aspect = w / h;
-    camera.fov = isMobileViewport ? 54 : 43;
+
+    viewportAspect = w / h;
+    isStackedViewport = w < 1024;
+    isShortDesktop = w >= 1024 && h < 740;
+
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 1.75)
+    );
+    camera.aspect = viewportAspect;
+    camera.fov = isStackedViewport ? (viewportAspect < 0.65 ? 52 : 50) : isShortDesktop ? 45 : 43;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
   };
@@ -1617,28 +1663,16 @@ export function createSilkJourney3DScene(
     const smoothFrac = frac * frac * (3 - 2 * frac);
 
     const focusPt = monumentPoints[idxLow]!.clone().lerp(monumentPoints[idxHigh]!, smoothFrac);
+    const finaleRaw = Math.max(0, Math.min(1, stopFloat - (totalStops - 2)));
+    const finaleWeight = finaleRaw * finaleRaw * (3 - 2 * finaleRaw);
 
-    const camOffsetX = isMobileViewport ? focusPt.x * 0.2 : focusPt.x * 0.34;
-    const camOffsetY = isMobileViewport ? focusPt.y - 0.38 : focusPt.y + 0.3;
-    const camDistZ = isMobileViewport ? 5.75 : 5.15;
-
-    desiredCamPos.set(
-      camOffsetX + smoothPtrX * 0.45,
-      camOffsetY + smoothPtrY * 0.28,
-      focusPt.z + camDistZ
-    );
+    computeCameraTargets(focusPt, finaleWeight, desiredCamPos, desiredLookAt);
     camera.position.lerp(desiredCamPos, 0.12);
-
-    desiredLookAt.set(
-      isMobileViewport ? focusPt.x * 0.85 : focusPt.x * 0.68,
-      isMobileViewport ? focusPt.y - 0.82 : focusPt.y + 0.02,
-      focusPt.z
-    );
     smoothLookAt.lerp(desiredLookAt, 0.14);
     camera.lookAt(smoothLookAt);
 
-    // Subtle cinematic banking on curved turns
-    camera.rotation.z += -focusPt.x * 0.014;
+    // Subtle cinematic banking on curved turns (gentler on mobile portrait)
+    camera.rotation.z += -focusPt.x * (isStackedViewport ? 0.006 : 0.014);
 
     // Animate every realistic monument with poised museum-like motion
     for (let i = 0; i < nodes.length; i++) {
@@ -1677,16 +1711,8 @@ export function createSilkJourney3DScene(
   };
 
   resize();
-  camera.position.set(
-    isMobileViewport ? monumentPoints[0]!.x * 0.2 : monumentPoints[0]!.x * 0.34,
-    isMobileViewport ? monumentPoints[0]!.y - 0.38 : monumentPoints[0]!.y + 0.3,
-    monumentPoints[0]!.z + (isMobileViewport ? 5.75 : 5.15)
-  );
-  smoothLookAt.set(
-    isMobileViewport ? monumentPoints[0]!.x * 0.85 : monumentPoints[0]!.x * 0.68,
-    isMobileViewport ? monumentPoints[0]!.y - 0.82 : monumentPoints[0]!.y + 0.02,
-    monumentPoints[0]!.z
-  );
+  computeCameraTargets(monumentPoints[0]!, 0, desiredCamPos, smoothLookAt);
+  camera.position.copy(desiredCamPos);
   camera.lookAt(smoothLookAt);
   renderer.render(scene, camera);
 
