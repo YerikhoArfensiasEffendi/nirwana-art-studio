@@ -1,6 +1,14 @@
 import nodemailer from "nodemailer";
 import { getEnv } from "@/config/env";
 import { SITE_CONFIG } from "@/config/site";
+import {
+  buildAdminEnrollmentAcceptedEmail,
+  buildAdminNewRegistrationEmail,
+  buildAdminTestEmail,
+  buildApplicantAcceptedEmail,
+  buildApplicantConfirmationEmail,
+  resolveEmailPublicBaseUrl
+} from "@/infrastructure/email/email-templates";
 import { resolveRecipientEmailsForCategory } from "@/modules/notifications/infrastructure/email-recipient-repository";
 import { getActivePrograms } from "@/modules/programs";
 import type {
@@ -15,6 +23,7 @@ interface OutgoingEmail {
   readonly to: string | readonly string[];
   readonly subject: string;
   readonly text: string;
+  readonly html?: string;
   readonly replyTo?: string;
 }
 
@@ -82,6 +91,7 @@ async function sendViaSmtp(email: OutgoingEmail): Promise<boolean> {
     to: recipients.join(", "),
     subject: email.subject,
     text: email.text,
+    ...(email.html ? { html: email.html } : {}),
     ...(email.replyTo ? { replyTo: email.replyTo } : {})
   });
   return true;
@@ -105,6 +115,7 @@ async function sendViaResend(email: OutgoingEmail): Promise<boolean> {
       to: recipients,
       subject: email.subject,
       text: email.text,
+      ...(email.html ? { html: email.html } : {}),
       ...(email.replyTo ? { reply_to: email.replyTo } : {})
     }),
     signal: AbortSignal.timeout(8000)
@@ -142,31 +153,20 @@ export async function sendTestNotificationEmail(
   }
 
   const env = getEnv();
-  const adminPortalUrl = `${env.APP_URL.replace(/\/$/, "")}/admin`;
-  const sentAt = new Intl.DateTimeFormat("id-ID", {
-    dateStyle: "full",
-    timeStyle: "short",
-    timeZone: "Asia/Jakarta"
-  }).format(new Date());
+  const baseUrl = resolveEmailPublicBaseUrl(env.APP_URL);
+  const built = buildAdminTestEmail({
+    baseUrl,
+    senderEmail: status.senderEmail ?? "-",
+    triggeredBy,
+    recipients,
+    sentAt: new Date()
+  });
 
   await dispatchEmail({
     to: recipients,
-    subject: `[${SITE_CONFIG.shortName}] Uji Coba Koneksi Email Otomatis Berhasil`,
-    text: [
-      `Halo Pengurus ${SITE_CONFIG.name},`,
-      "",
-      "Ini adalah email uji coba dari Portal Admin untuk memastikan sistem notifikasi otomatis bekerja normal.",
-      "",
-      `• Pengirim Sistem : ${status.senderEmail ?? "-"}`,
-      `• Dijalankan Oleh : ${triggeredBy}`,
-      `• Waktu Pengiriman: ${sentAt} WIB`,
-      `• Daftar Penerima : ${recipients.join(", ")}`,
-      `• Portal Admin    : ${adminPortalUrl}`,
-      "",
-      "Penerima email dapat diubah, ditambah, atau diatur sesuai pembagian tugas kapan saja melalui menu Notifikasi Email di Dashboard Admin.",
-      "",
-      SITE_CONFIG.name
-    ].join("\n")
+    subject: built.subject,
+    text: built.text,
+    html: built.html
   });
 
   return { sent: true, count: recipients.length };
@@ -187,68 +187,52 @@ export class SafeRegistrationNotifier implements RegistrationNotifier {
     }
 
     const env = getEnv();
+    const baseUrl = resolveEmailPublicBaseUrl(env.APP_URL);
     const programName = resolveProgramName(payload.programSlug);
-    const adminPortalUrl = `${env.APP_URL.replace(/\/$/, "")}/admin`;
     const adminRecipients = await resolveRecipientEmailsForCategory("NEW_REGISTRATION");
     const primaryReplyTo = adminRecipients[0] || env.EMAIL_TO || env.SMTP_USER || undefined;
 
     // 1. Admin Notification Email to ALL active assigned recipients (with Reply-To -> applicant)
     if (adminRecipients.length > 0) {
+      const adminEmail = buildAdminNewRegistrationEmail({
+        baseUrl,
+        registrationNo: payload.registrationNo,
+        fullName: payload.fullName ?? "-",
+        email: payload.email ?? "-",
+        phone: payload.phone ?? "-",
+        programName,
+        age: payload.age,
+        guardianName: payload.guardianName,
+        message: payload.message,
+        createdAt: payload.createdAt
+      });
+
       await dispatchEmail({
         to: adminRecipients,
         replyTo: payload.email,
-        subject: `[NASW] Pendaftaran Siswa Baru ${payload.registrationNo} — ${programName}`,
-        text: [
-          `Pendaftaran siswa baru telah diterima di website ${SITE_CONFIG.name}.`,
-          "",
-          `Nomor Pendaftaran : ${payload.registrationNo}`,
-          `Nama Lengkap      : ${payload.fullName ?? "-"}`,
-          `Program / Kelas   : ${programName}`,
-          `Nomor WhatsApp    : ${payload.phone ?? "-"}`,
-          `Email Pendaftar   : ${payload.email ?? "-"}`,
-          ...(payload.age !== null && payload.age !== undefined
-            ? [`Usia              : ${payload.age} tahun`]
-            : []),
-          ...(payload.guardianName ? [`Orang Tua / Wali  : ${payload.guardianName}`] : []),
-          ...(payload.message ? [`Catatan           : ${payload.message}`] : []),
-          `Waktu Masuk       : ${payload.createdAt.toISOString()}`,
-          "",
-          `Kelola & terima menjadi siswa aktif di Dashboard Admin: ${adminPortalUrl}`,
-          "(Anda dapat langsung membalas email ini untuk menghubungi pendaftar.)"
-        ].join("\n")
+        subject: adminEmail.subject,
+        text: adminEmail.text,
+        html: adminEmail.html
       });
     }
 
     // 2. Auto-Reply Confirmation Email to Applicant
     if (payload.email) {
       try {
+        const applicantEmail = buildApplicantConfirmationEmail({
+          baseUrl,
+          registrationNo: payload.registrationNo,
+          fullName: payload.fullName ?? "Calon Siswa",
+          programName,
+          createdAt: payload.createdAt
+        });
+
         await dispatchEmail({
           to: payload.email,
           replyTo: primaryReplyTo,
-          subject: `[${SITE_CONFIG.shortName}] Konfirmasi Pendaftaran ${payload.registrationNo} — ${programName}`,
-          text: [
-            `Halo ${payload.fullName ?? "Calon Siswa"},`,
-            "",
-            `Terima kasih telah mendaftar di ${SITE_CONFIG.name}! Data pendaftaran Anda telah kami terima dengan rincian:`,
-            "",
-            `• Nomor Pendaftaran : ${payload.registrationNo}`,
-            `• Kelas Pilihan     : ${programName}`,
-            "• Jadwal Latihan    : Setiap Hari Sabtu, pukul 13.30 WIB – Selesai",
-            `• Lokasi Latihan    : ${SITE_CONFIG.locations.trainingCenter.name}`,
-            `                      ${SITE_CONFIG.locations.trainingCenter.address}`,
-            "",
-            "Rincian Biaya Resmi Sanggar:",
-            "• Biaya Pendaftaran : Rp 50.000 (sekali di awal)",
-            "• SPP Bulanan       : Rp 75.000 / bulan (jatuh tempo tgl 10 tiap bulan)",
-            "• Seragam Latihan   : Rp 80.000 (Anak) / Rp 100.000 (Dewasa)",
-            "",
-            "Pengurus kami akan segera menghubungi Anda. Untuk konfirmasi cepat jadwal latihan perdana, silakan hubungi WhatsApp Admin:",
-            `• ${SITE_CONFIG.contacts.admin1.shortName}: ${SITE_CONFIG.contacts.admin1.phoneDisplay} (${SITE_CONFIG.contacts.admin1.waHref})`,
-            `• ${SITE_CONFIG.contacts.admin2.shortName}: ${SITE_CONFIG.contacts.admin2.phoneDisplay} (${SITE_CONFIG.contacts.admin2.waHref})`,
-            "",
-            "Salam budaya — Meraih Prestasi, Budaya Lestari.",
-            SITE_CONFIG.name
-          ].join("\n")
+          subject: applicantEmail.subject,
+          text: applicantEmail.text,
+          html: applicantEmail.html
         });
       } catch (err) {
         console.warn(
@@ -268,32 +252,27 @@ export class SafeRegistrationNotifier implements RegistrationNotifier {
     if (!status.configured) return;
 
     const env = getEnv();
+    const baseUrl = resolveEmailPublicBaseUrl(env.APP_URL);
     const programName = resolveProgramName(payload.programSlug);
     const acceptRecipients = await resolveRecipientEmailsForCategory("ENROLLMENT_ACCEPTED");
     const primaryReplyTo = acceptRecipients[0] || env.EMAIL_TO || env.SMTP_USER || undefined;
 
     // 1. Official Acceptance Email to Applicant
     try {
+      const acceptedEmail = buildApplicantAcceptedEmail({
+        baseUrl,
+        registrationNo: payload.registrationNo,
+        studentCode: payload.studentCode,
+        fullName: payload.fullName,
+        programName
+      });
+
       await dispatchEmail({
         to: payload.email,
         replyTo: primaryReplyTo,
-        subject: `[${SITE_CONFIG.shortName}] Selamat! Pendaftaran ${payload.registrationNo} Diterima (${payload.studentCode})`,
-        text: [
-          `Halo ${payload.fullName},`,
-          "",
-          `Selamat bergabung di keluarga besar ${SITE_CONFIG.name}! Pendaftaran Anda telah resmi DITERIMA sebagai siswa aktif:`,
-          "",
-          `• Kode Siswa Resmi : ${payload.studentCode}`,
-          `• Nomor Pendaftaran: ${payload.registrationNo}`,
-          `• Kelas            : ${programName}`,
-          "• Jadwal Latihan   : Setiap Hari Sabtu, 13.30 WIB – Selesai",
-          `• Training Center  : ${SITE_CONFIG.locations.trainingCenter.name}`,
-          "",
-          `Untuk informasi pembayaran & seragam latihan, silakan hubungi Bendahara (${SITE_CONFIG.contacts.admin2.name} — ${SITE_CONFIG.contacts.admin2.phoneDisplay}).`,
-          "",
-          "Sampai jumpa di ruang latihan! Meraih Prestasi, Budaya Lestari.",
-          SITE_CONFIG.name
-        ].join("\n")
+        subject: acceptedEmail.subject,
+        text: acceptedEmail.text,
+        html: acceptedEmail.html
       });
     } catch (err) {
       console.warn(
@@ -305,20 +284,21 @@ export class SafeRegistrationNotifier implements RegistrationNotifier {
     // 2. Internal Admin Copy to assigned Pengurus (e.g. Bendahara & Pimpinan)
     if (acceptRecipients.length > 0) {
       try {
+        const internalEmail = buildAdminEnrollmentAcceptedEmail({
+          baseUrl,
+          registrationNo: payload.registrationNo,
+          studentCode: payload.studentCode,
+          fullName: payload.fullName,
+          email: payload.email,
+          programName
+        });
+
         await dispatchEmail({
           to: acceptRecipients,
           replyTo: payload.email,
-          subject: `[NASW] Siswa Baru Resmi Diterima: ${payload.fullName} (${payload.studentCode})`,
-          text: [
-            `Pendaftar ${payload.registrationNo} telah resmi dikonversi menjadi siswa aktif:`,
-            "",
-            `• Kode Siswa : ${payload.studentCode}`,
-            `• Nama Siswa : ${payload.fullName}`,
-            `• Kelas      : ${programName}`,
-            `• Email      : ${payload.email}`,
-            "",
-            "Silakan tindak lanjuti administrasi pembayaran awal & pemesanan seragam di Portal Admin."
-          ].join("\n")
+          subject: internalEmail.subject,
+          text: internalEmail.text,
+          html: internalEmail.html
         });
       } catch (err) {
         console.warn(
