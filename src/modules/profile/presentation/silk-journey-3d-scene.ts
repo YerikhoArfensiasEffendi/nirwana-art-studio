@@ -966,15 +966,19 @@ function buildMonumentByChapter(
 
     hero.add(lantern);
   } else if (index === 5) {
-    // 2021 CLIMAX: Piala Agung Grand Eurofest & Medali Emas Eropa (Cekoslovakia)
+    // 2021 CLIMAX: Custom 3D PBR Grand Eurofest Gold Trophy (loaded asynchronously with chalice fallback)
+    const stageGroup = new THREE.Group();
+
+    const fallbackGroup = new THREE.Group();
+    fallbackGroup.name = "pos5-fallback";
+
     const plinth = buildFloatingLotusPlinth(mats, 0.78);
     plinth.position.y = -0.84;
-    hero.add(plinth);
+    fallbackGroup.add(plinth);
 
     const trophy = new THREE.Group();
     trophy.position.y = -0.74;
 
-    // Sculpted Royal Championship Chalice via high-res LatheGeometry
     const cupProfile = [
       new THREE.Vector2(0.01, 0.0),
       new THREE.Vector2(0.42, 0.02),
@@ -993,7 +997,6 @@ function buildMonumentByChapter(
     ];
     trophy.add(new THREE.Mesh(new THREE.LatheGeometry(cupProfile, 40), mats.brightGold));
 
-    // Crimson royal enamel waist band on chalice bowl
     const bowlBand = new THREE.Mesh(
       new THREE.TorusGeometry(0.475, 0.024, 12, 48),
       mats.lacquerCrimson
@@ -1001,53 +1004,23 @@ function buildMonumentByChapter(
     bowlBand.rotation.x = Math.PI / 2;
     bowlBand.position.y = 1.02;
     trophy.add(bowlBand);
+    fallbackGroup.add(trophy);
+    stageGroup.add(fallbackGroup);
 
-    // Twin graceful scrolled European chalice handles
-    for (const dir of [-1, 1]) {
-      const handleCurve = new THREE.CatmullRomCurve3([
-        new THREE.Vector3(dir * 0.48, 1.18, 0),
-        new THREE.Vector3(dir * 0.76, 1.22, 0),
-        new THREE.Vector3(dir * 0.78, 0.94, 0),
-        new THREE.Vector3(dir * 0.54, 0.76, 0),
-        new THREE.Vector3(dir * 0.3, 0.72, 0)
-      ]);
-      trophy.add(new THREE.Mesh(new THREE.TubeGeometry(handleCurve, 28, 0.024, 10, false), mats.antiqueGold));
-    }
+    const glbSlot = new THREE.Group();
+    glbSlot.name = "pos5-glb-slot";
+    glbSlot.position.y = 0.04;
+    stageGroup.add(glbSlot);
 
-    // Floating Diamond-Cut Gold Medal Star Prism hovering above the chalice
-    const medalPrism = new THREE.Mesh(
-      new THREE.OctahedronGeometry(0.22, 0),
-      makeLanternCoreMat(0xfff3c4, 0xf5b82e, 1.35)
-    );
-    medalPrism.position.y = 1.56;
-    medalPrism.scale.set(0.85, 1.2, 0.85);
-    trophy.add(medalPrism);
-    accentSpinners.push(medalPrism);
+    const climaxKeyLight = new THREE.PointLight(0xffe9b5, 4.8, 15, 1.35);
+    climaxKeyLight.position.set(0.55, 1.0, 2.4);
+    stageGroup.add(climaxKeyLight);
 
-    // Sculpted 3D Golden Laurel Wreath Orbiting the Championship Chalice
-    const wreathGroup = new THREE.Group();
-    wreathGroup.position.y = 0.96;
-    const leafGeom = new THREE.SphereGeometry(0.065, 8, 6);
-    leafGeom.scale(0.45, 1.5, 0.22);
-    for (let l = 0; l < 16; l++) {
-      const a = (l / 16) * Math.PI * 2;
-      const leaf = new THREE.Mesh(leafGeom, mats.brightGold);
-      leaf.position.set(Math.cos(a) * 0.94, Math.sin(a) * 0.94 * 0.32, Math.sin(a) * 0.94);
-      leaf.rotation.y = -a;
-      leaf.rotation.z = 0.48;
-      wreathGroup.add(leaf);
-    }
-    const wreathHalo = new THREE.Mesh(new THREE.TorusGeometry(0.94, 0.012, 10, 64), mats.antiqueGold);
-    wreathHalo.rotation.x = Math.PI * 0.4;
-    wreathGroup.add(wreathHalo);
-    trophy.add(wreathGroup);
-    accentSpinners.push(wreathGroup);
+    const climaxRimLight = new THREE.PointLight(0xd92646, 2.3, 12, 1.5);
+    climaxRimLight.position.set(-1.3, 0.45, -1.6);
+    stageGroup.add(climaxRimLight);
 
-    const climaxLight = new THREE.PointLight(0xffda7a, 3.6, 12, 1.5);
-    climaxLight.position.set(0, 1.4, 0.4);
-    trophy.add(climaxLight);
-
-    hero.add(trophy);
+    hero.add(stageGroup);
   } else if (index === 6) {
     // 2022–2023: Candi Prambanan & Busur Rama Emas (Ramayana Purawisata Yogyakarta)
     const plinth = buildFloatingLotusPlinth(mats, 0.68);
@@ -1544,11 +1517,11 @@ export function createSilkJourney3DScene(
       baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 ? 1.02 : 0.94,
       isClimax,
       isFinale,
-      isFrontShowcase: isFinale || idx === 7
+      isFrontShowcase: isFinale || idx === 7 || idx === 5
     };
   });
 
-  // Load custom web-optimized 3D PBR GLB hero models into Pos 08 (2024–2025) & Pos 09 (2026)
+  // Load custom web-optimized 3D PBR GLB hero models into Pos 06 (2021), Pos 08 (2024–2025) & Pos 09 (2026)
   const gltfLoader = new GLTFLoader();
   const loadedCustomModels: THREE.Object3D[] = [];
 
@@ -1626,6 +1599,15 @@ export function createSilkJourney3DScene(
       }
     );
   };
+
+  mountCustomPbrModel({
+    node: nodes[5],
+    slotName: "pos5-glb-slot",
+    fallbackName: "pos5-fallback",
+    url: "/models/nirwana-2021-3d.glb",
+    targetMaxSpan: 2.18,
+    rotationY: -Math.PI / 2
+  });
 
   mountCustomPbrModel({
     node: nodes[7],
