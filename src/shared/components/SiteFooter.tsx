@@ -279,37 +279,50 @@ export function SiteFooter() {
           </div>
 
           {/* Bottom Legal & Minimal Signature */}
-          <div className="pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
-            <p>© 2026 {SITE_CONFIG.name}. All Rights Reserved.</p>
-            <nav
-              aria-label="Tautan Kebijakan & Legal"
-              className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-slate-300"
-            >
-              <Link href="/privacy" className="hover:text-[#F5C542] transition-colors">
-                Kebijakan Privasi
-              </Link>
-              <span aria-hidden="true" className="text-white/25">•</span>
-              <Link href="/terms" className="hover:text-[#F5C542] transition-colors">
-                Syarat &amp; Ketentuan
-              </Link>
-              <span aria-hidden="true" className="text-white/25">•</span>
-              <Link href="/kebijakan-pembayaran" className="hover:text-[#F5C542] transition-colors">
-                Kebijakan Biaya &amp; SPP
-              </Link>
-              <span aria-hidden="true" className="text-white/25">•</span>
-              <Link href="/kebijakan-aplikasi#cookie" className="hover:text-[#F5C542] transition-colors">
-                Cookie &amp; Keamanan
-              </Link>
-            </nav>
-            <a
-              data-reveal="true"
-              href={SITE_CONFIG.socials.officialNews}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="hover:text-[#F5C542] transition-colors"
-            >
-              Liputan Pemkab Wonosobo ↗
-            </a>
+          <div className="pt-6 border-t border-white/10 space-y-4">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+              <p>© 2026 {SITE_CONFIG.name}. All Rights Reserved.</p>
+              <nav
+                aria-label="Tautan Kebijakan & Legal"
+                className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-slate-300"
+              >
+                <Link href="/privacy" className="hover:text-[#F5C542] transition-colors">
+                  Kebijakan Privasi
+                </Link>
+                <span aria-hidden="true" className="text-white/25">•</span>
+                <Link href="/terms" className="hover:text-[#F5C542] transition-colors">
+                  Syarat &amp; Ketentuan
+                </Link>
+                <span aria-hidden="true" className="text-white/25">•</span>
+                <Link href="/kebijakan-pembayaran" className="hover:text-[#F5C542] transition-colors">
+                  Kebijakan Biaya &amp; SPP
+                </Link>
+                <span aria-hidden="true" className="text-white/25">•</span>
+                <Link href="/kebijakan-aplikasi#cookie" className="hover:text-[#F5C542] transition-colors">
+                  Cookie &amp; Keamanan
+                </Link>
+              </nav>
+              <a
+                data-reveal="true"
+                href={SITE_CONFIG.socials.officialNews}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hover:text-[#F5C542] transition-colors"
+              >
+                Liputan Pemkab Wonosobo ↗
+              </a>
+            </div>
+
+            <p className="pt-3.5 border-t border-white/10 text-center text-[11px] leading-relaxed text-slate-300/90">
+              <span className="text-slate-400">{SITE_CONFIG.developerCredit.label}:</span>{" "}
+              <span className="font-medium text-white/95">
+                {SITE_CONFIG.developerCredit.members}
+              </span>{" "}
+              <span className="text-slate-400">by</span>{" "}
+              <span className="font-semibold text-[#F5C542]">
+                {SITE_CONFIG.developerCredit.studio}
+              </span>
+            </p>
           </div>
         </div>
       </div>

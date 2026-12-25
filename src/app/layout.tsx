@@ -14,6 +14,13 @@ export const metadata: Metadata = {
     template: `%s | ${SITE_CONFIG.name}`
   },
   description: SITE_CONFIG.description,
+  authors: [
+    { name: "Damar" },
+    { name: "Yerikho" },
+    { name: "Valteri" },
+    { name: SITE_CONFIG.developerCredit.studio }
+  ],
+  creator: SITE_CONFIG.developerCredit.studio,
   keywords: [
     "Nirwana Art Studio Wonosobo",
     "Sanggar Tari Wonosobo",

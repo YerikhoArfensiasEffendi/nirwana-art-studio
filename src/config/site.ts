@@ -33,6 +33,12 @@ export const SITE_CONFIG = {
   legalStatus:
     "Disahkan oleh Dinas Pariwisata dan Kebudayaan (Disparbud) Kabupaten Wonosobo Tahun 2026",
   consentVersion: "v1.0-2026-12",
+  developerCredit: {
+    label: "Developer Team",
+    members: "Damar, Yerikho, Valteri",
+    studio: "WardoneSoftware",
+    fullText: "Developer Team: Damar, Yerikho, Valteri by WardoneSoftware"
+  },
   contacts: {
     admin1: {
       name: "Waket Prasudi Puger, S.Pd.",

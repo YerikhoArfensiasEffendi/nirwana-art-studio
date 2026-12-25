@@ -3276,6 +3276,17 @@ export function AdminDashboardClient({
               })()}
             </div>
           )}
+
+          <footer className="xl:hidden pt-4 border-t border-slate-200/80 text-center text-[11px] text-slate-500 print:hidden">
+            {SITE_CONFIG.developerCredit.label}:{" "}
+            <span className="font-medium text-slate-700">
+              {SITE_CONFIG.developerCredit.members}
+            </span>{" "}
+            by{" "}
+            <span className="font-semibold text-[#7F101D]">
+              {SITE_CONFIG.developerCredit.studio}
+            </span>
+          </footer>
         </main>
 
         {/* Column 3: Right White Rail */}
@@ -3404,6 +3415,17 @@ export function AdminDashboardClient({
             <div className="flex items-center justify-between">
               <span>Portal Internal</span>
               <span className="font-semibold text-slate-600">NASW 2026</span>
+            </div>
+            <div className="pt-2 mt-2 border-t border-slate-100 space-y-0.5">
+              <div className="flex items-center justify-between gap-2">
+                <span>{SITE_CONFIG.developerCredit.label}</span>
+                <span className="font-semibold text-[#7F101D]">
+                  {SITE_CONFIG.developerCredit.studio}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-500 text-right">
+                {SITE_CONFIG.developerCredit.members}
+              </p>
             </div>
           </div>
         </aside>

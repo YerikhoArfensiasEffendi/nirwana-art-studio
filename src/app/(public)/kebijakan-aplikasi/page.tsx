@@ -213,6 +213,15 @@ export default function AppPoliciesPage() {
                   WhatsApp: {SITE_CONFIG.contacts.admin2.phoneDisplay} ↗
                 </a>
               </div>
+              <div className="sm:col-span-2 pt-3 border-t border-slate-200 flex flex-wrap items-center justify-between gap-1 text-xs text-slate-600">
+                <span className="font-semibold text-slate-700">
+                  {SITE_CONFIG.developerCredit.label}
+                </span>
+                <span>
+                  {SITE_CONFIG.developerCredit.members} by{" "}
+                  <strong className="text-[#960E23]">{SITE_CONFIG.developerCredit.studio}</strong>
+                </span>
+              </div>
             </div>
           </article>
         </div>

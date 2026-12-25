@@ -98,9 +98,19 @@ export function AdminLoginForm() {
           </div>
         </div>
 
-        <p className="relative z-10 text-xs text-slate-400">
-          © 2026 {SITE_CONFIG.name}. Portal Administrasi Internal.
-        </p>
+        <div className="relative z-10 space-y-1.5 text-xs text-slate-400">
+          <p>© 2026 {SITE_CONFIG.name}. Portal Administrasi Internal.</p>
+          <p className="text-[11px] text-slate-300/85">
+            {SITE_CONFIG.developerCredit.label}:{" "}
+            <span className="font-medium text-white/95">
+              {SITE_CONFIG.developerCredit.members}
+            </span>{" "}
+            <span className="text-slate-400">by</span>{" "}
+            <span className="font-semibold text-[#F5C542]">
+              {SITE_CONFIG.developerCredit.studio}
+            </span>
+          </p>
+        </div>
       </div>
 
       {/* Right Login Card */}
@@ -224,6 +234,17 @@ export function AdminLoginForm() {
               </Link>
             </div>
           </div>
+
+          <p className="lg:hidden pt-3 border-t border-slate-200 text-center text-[11px] text-slate-500">
+            {SITE_CONFIG.developerCredit.label}:{" "}
+            <span className="font-medium text-slate-700">
+              {SITE_CONFIG.developerCredit.members}
+            </span>{" "}
+            by{" "}
+            <span className="font-semibold text-[#7F101D]">
+              {SITE_CONFIG.developerCredit.studio}
+            </span>
+          </p>
         </div>
       </div>
     </main>
