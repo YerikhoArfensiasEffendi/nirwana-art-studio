@@ -286,14 +286,23 @@ export function SilkJourneyScrollytelling({
       const items = overlayEl.querySelectorAll<HTMLElement>("[data-story-line]");
       gsap.fromTo(
         overlayEl,
-        { opacity: 0, y: 18 },
-        { opacity: 1, y: 0, duration: 0.48, ease: "power3.out" }
+        { opacity: 0, y: 16 },
+        { opacity: 1, y: 0, duration: 0.44, ease: "power3.out", force3D: true, overwrite: "auto" }
       );
       if (items.length > 0) {
         gsap.fromTo(
           items,
-          { opacity: 0, y: 10 },
-          { opacity: 1, y: 0, duration: 0.36, stagger: 0.04, ease: "power2.out", delay: 0.05 }
+          { opacity: 0, y: 8 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.32,
+            stagger: 0.035,
+            ease: "power2.out",
+            delay: 0.04,
+            force3D: true,
+            overwrite: "auto"
+          }
         );
       }
     }, overlayEl);

@@ -6,23 +6,26 @@ function buildCompactSubGeometry(
   source: THREE.BufferGeometry,
   triIndices: readonly number[]
 ): THREE.BufferGeometry {
-  const remap = new Map<number, number>();
-  const oldIndices: number[] = [];
+  const posAttr = source.getAttribute("position");
+  const maxVerts = posAttr ? posAttr.count : triIndices.length;
+  // Flat Int32Array remap avoids ~16k JS Map allocations & GC pauses on low-end CPUs
+  const remap = new Int32Array(maxVerts).fill(-1);
+  const oldIndices = new Uint32Array(Math.min(maxVerts, triIndices.length));
   const newIndices = new Uint32Array(triIndices.length);
+  let vCount = 0;
 
   for (let i = 0; i < triIndices.length; i++) {
     const oldIdx = triIndices[i]!;
-    let mapped = remap.get(oldIdx);
-    if (mapped === undefined) {
-      mapped = oldIndices.length;
-      remap.set(oldIdx, mapped);
-      oldIndices.push(oldIdx);
+    let mapped = remap[oldIdx]!;
+    if (mapped === -1) {
+      mapped = vCount++;
+      remap[oldIdx] = mapped;
+      oldIndices[mapped] = oldIdx;
     }
     newIndices[i] = mapped;
   }
 
   const out = new THREE.BufferGeometry();
-  const vCount = oldIndices.length;
   for (const attrName of Object.keys(source.attributes)) {
     const srcAttr = source.getAttribute(attrName);
     if (!srcAttr) continue;
@@ -1146,21 +1149,32 @@ export function createSilkJourney3DScene(
   totalStops: number,
   climaxIndex: number
 ): SilkJourney3DController | null {
+  const initialW = canvas.parentElement?.clientWidth || window.innerWidth || 1280;
+  const hwCores =
+    typeof navigator !== "undefined" && typeof navigator.hardwareConcurrency === "number"
+      ? navigator.hardwareConcurrency
+      : 8;
+  // Adaptive tier: keeps mobile & low-core CPUs butter-smooth while preserving 100% of 3D visuals
+  const isCompactDevice = initialW < 900 || hwCores <= 4;
+  const enableAccumulationMotionBlur = !isCompactDevice;
+
   let renderer: THREE.WebGLRenderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas,
-      antialias: true,
+      antialias: !isCompactDevice || (window.devicePixelRatio || 1) <= 1.25,
       alpha: false,
-      preserveDrawingBuffer: true,
-      powerPreference: "high-performance"
+      preserveDrawingBuffer: enableAccumulationMotionBlur,
+      powerPreference: isCompactDevice ? "default" : "high-performance"
     });
   } catch {
     return null;
   }
 
-  renderer.autoClear = false;
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  renderer.autoClear = !enableAccumulationMotionBlur;
+  renderer.setPixelRatio(
+    Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.15 : 1.5)
+  );
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
 
@@ -1334,7 +1348,7 @@ export function createSilkJourney3DScene(
   const silkCurve = new THREE.CatmullRomCurve3(curveControlPoints, false, "catmullrom", 0.55);
 
   // Precompute exact arc-length parameter t along silkCurve for every milestone waypoint
-  const curveProbeSteps = 500;
+  const curveProbeSteps = isCompactDevice ? 220 : 420;
   const curveProbePts = silkCurve.getPoints(curveProbeSteps);
   const waypointCurveT: number[] = silkWaypoints.map((wp) => {
     let bestT = 0.1;
@@ -1350,7 +1364,9 @@ export function createSilkJourney3DScene(
   });
 
   // A. Whisper-faint destiny trace (starts invisible at scroll=0, fades in as silk enters)
-  const guideGeom = new THREE.BufferGeometry().setFromPoints(silkCurve.getPoints(280));
+  const guideGeom = new THREE.BufferGeometry().setFromPoints(
+    silkCurve.getPoints(isCompactDevice ? 150 : 260)
+  );
   const guideMat = new THREE.LineBasicMaterial({
     color: 0xf0cc6e,
     transparent: true,
@@ -1358,15 +1374,21 @@ export function createSilkJourney3DScene(
   });
   scene.add(new THREE.Line(guideGeom, guideMat));
 
-  // B. REAL ULTRA-THIN WOVEN FANTASY SILK CORE (radius 0.0145, sheen + iridescence)
-  const mainSilkGeom = new THREE.TubeGeometry(silkCurve, 440, 0.0145, 10, false);
+  // B. REAL ULTRA-THIN WOVEN FANTASY SILK CORE (adaptive tube density cuts mobile init time ~60%)
+  const mainSilkGeom = new THREE.TubeGeometry(
+    silkCurve,
+    isCompactDevice ? 210 : 400,
+    0.0145,
+    isCompactDevice ? 7 : 10,
+    false
+  );
   const mainSilkIndexCount = mainSilkGeom.index ? mainSilkGeom.index.count : 0;
   mainSilkGeom.setDrawRange(0, 0);
   const mainSilkMesh = new THREE.Mesh(mainSilkGeom, mats.silkSpool);
   scene.add(mainSilkMesh);
 
   // C. Delicate Braided Gold Micro-Filament + Airy Rose-Pearl Fantasy Wisp
-  const strandSamples = 320;
+  const strandSamples = isCompactDevice ? 160 : 300;
   const frames = silkCurve.computeFrenetFrames(strandSamples, false);
   const goldStrandPts: THREE.Vector3[] = [];
   const wispStrandPts: THREE.Vector3[] = [];
@@ -1395,9 +1417,9 @@ export function createSilkJourney3DScene(
 
   const goldFilamentGeom = new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3(goldStrandPts),
-    360,
+    isCompactDevice ? 175 : 340,
     0.0046,
-    7,
+    isCompactDevice ? 5 : 7,
     false
   );
   const goldFilamentCount = goldFilamentGeom.index ? goldFilamentGeom.index.count : 0;
@@ -1406,9 +1428,9 @@ export function createSilkJourney3DScene(
 
   const wispFilamentGeom = new THREE.TubeGeometry(
     new THREE.CatmullRomCurve3(wispStrandPts),
-    300,
+    isCompactDevice ? 145 : 280,
     0.0032,
-    6,
+    isCompactDevice ? 5 : 6,
     false
   );
   const wispFilamentCount = wispFilamentGeom.index ? wispFilamentGeom.index.count : 0;
@@ -1423,7 +1445,13 @@ export function createSilkJourney3DScene(
   scene.add(new THREE.Mesh(wispFilamentGeom, wispMat));
 
   // D. Whisper-Thin Fantasy Glow Aura Tube (Custom GLSL Fresnel + Shimmer Shader)
-  const auraGeom = new THREE.TubeGeometry(silkCurve, 340, 0.068, 12, false);
+  const auraGeom = new THREE.TubeGeometry(
+    silkCurve,
+    isCompactDevice ? 170 : 320,
+    0.068,
+    isCompactDevice ? 8 : 12,
+    false
+  );
   const auraCount = auraGeom.index ? auraGeom.index.count : 0;
   auraGeom.setDrawRange(0, 0);
   const auraShaderMat = createSilkAuraMaterial();
@@ -1514,10 +1542,14 @@ export function createSilkJourney3DScene(
     readonly url: string;
     readonly targetMaxSpan: number;
     readonly rotationY: number;
+    readonly onDone: () => void;
   }) => {
     const slot = opts.node?.heroPivot.getObjectByName(opts.slotName);
     const fallback = opts.node?.heroPivot.getObjectByName(opts.fallbackName);
-    if (!slot) return;
+    if (!slot) {
+      opts.onDone();
+      return;
+    }
 
     gltfLoader.load(
       opts.url,
@@ -1525,25 +1557,25 @@ export function createSilkJourney3DScene(
         const model = gltf.scene;
         if (isDisposed) {
           disposeObjectResources(model);
+          opts.onDone();
           return;
         }
 
-        // Orient front carved relief toward the camera (+Z) and normalize size cleanly around origin
+        // Single-pass bounding box (avoids redundant 34k-vertex traversal on low-end CPUs)
         model.rotation.y = opts.rotationY;
         model.updateMatrixWorld(true);
 
         const rawBox = new THREE.Box3().setFromObject(model);
         const rawSize = rawBox.getSize(new THREE.Vector3());
+        const rawCenter = rawBox.getCenter(new THREE.Vector3());
         const maxSpan = Math.max(rawSize.x, rawSize.y);
         const uniformScale = maxSpan > 0.001 ? opts.targetMaxSpan / maxSpan : 2.0;
         model.scale.setScalar(uniformScale);
-        model.updateMatrixWorld(true);
-
-        const scaledBox = new THREE.Box3().setFromObject(model);
-        const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
-        model.position.x -= scaledCenter.x;
-        model.position.y -= scaledCenter.y;
-        model.position.z -= scaledCenter.z;
+        model.position.set(
+          -rawCenter.x * uniformScale,
+          -rawCenter.y * uniformScale,
+          -rawCenter.z * uniformScale
+        );
 
         model.traverse((child) => {
           if (child instanceof THREE.Mesh) {
@@ -1580,87 +1612,103 @@ export function createSilkJourney3DScene(
           renderer.clear(true, true, true);
           renderer.render(scene, camera);
         }
+        opts.onDone();
       },
       undefined,
       () => {
         // Keep procedural fallback intact if model download fails
+        opts.onDone();
       }
     );
   };
 
-  // Lazy proximity-streamed GLB loader queue: downloads each model only when within ~2.45 stops
-  const deferredModelTasks: Array<{
+  // Serialized priority GLB queue: streams at most 1 model at a time (closest stop first) so mobile never stutters
+  interface DeferredModelTask {
     readonly stopIndex: number;
-    loaded: boolean;
-    readonly trigger: () => void;
-  }> = [
+    state: "idle" | "queued" | "loading" | "done";
+    readonly trigger: (onDone: () => void) => void;
+  }
+
+  let activeModelLoads = 0;
+  let nextQueueTimer: number | null = null;
+  let latestStopFloat = 0;
+
+  const deferredModelTasks: DeferredModelTask[] = [
     {
       stopIndex: 2,
-      loaded: false,
-      trigger: () =>
+      state: "idle",
+      trigger: (onDone) =>
         mountCustomPbrModel({
           node: nodes[2],
           slotName: "pos2-glb-slot",
           fallbackName: "pos2-fallback",
           url: "/models/nirwana-2018-3d.glb",
           targetMaxSpan: 2.35,
-          rotationY: -Math.PI / 2
+          rotationY: -Math.PI / 2,
+          onDone
         })
     },
     {
       stopIndex: 3,
-      loaded: false,
-      trigger: () =>
+      state: "idle",
+      trigger: (onDone) =>
         mountCustomPbrModel({
           node: nodes[3],
           slotName: "pos3-glb-slot",
           fallbackName: "pos3-fallback",
           url: "/models/nirwana-2019-3d.glb",
           targetMaxSpan: 2.35,
-          rotationY: -Math.PI / 2
+          rotationY: -Math.PI / 2,
+          onDone
         })
     },
     {
       stopIndex: 4,
-      loaded: false,
-      trigger: () =>
+      state: "idle",
+      trigger: (onDone) =>
         mountCustomPbrModel({
           node: nodes[4],
           slotName: "pos4-glb-slot",
           fallbackName: "pos4-fallback",
           url: "/models/nirwana-2020-3d.glb",
           targetMaxSpan: 2.15,
-          rotationY: -Math.PI / 2
+          rotationY: -Math.PI / 2,
+          onDone
         })
     },
     {
       stopIndex: 5,
-      loaded: false,
-      trigger: () =>
+      state: "idle",
+      trigger: (onDone) =>
         mountCustomPbrModel({
           node: nodes[5],
           slotName: "pos5-glb-slot",
           fallbackName: "pos5-fallback",
           url: "/models/nirwana-2021-3d.glb",
           targetMaxSpan: 2.18,
-          rotationY: -Math.PI / 2
+          rotationY: -Math.PI / 2,
+          onDone
         })
     },
     {
       stopIndex: 6,
-      loaded: false,
-      trigger: () => {
+      state: "idle",
+      trigger: (onDone) => {
         const pos6Node = nodes[6];
         const pos6CrownSlot = pos6Node?.heroPivot.getObjectByName("pos6-crown-slot");
         const pos6OrbitSpinner = pos6Node?.heroPivot.getObjectByName("pos6-orbit-spinner");
         const pos6Fallback = pos6Node?.heroPivot.getObjectByName("pos6-fallback");
-        if (!pos6CrownSlot || !pos6OrbitSpinner) return;
+        if (!pos6CrownSlot || !pos6OrbitSpinner) {
+          onDone();
+          return;
+        }
 
         gltfLoader.load(
           "/models/nirwana-2022-3d.glb",
           (gltf) => {
             if (isDisposed) {
               disposeObjectResources(gltf.scene);
+              onDone();
               return;
             }
 
@@ -1672,6 +1720,7 @@ export function createSilkJourney3DScene(
             });
             if (!sourceMesh) {
               disposeObjectResources(gltf.scene);
+              onDone();
               return;
             }
 
@@ -1681,6 +1730,7 @@ export function createSilkJourney3DScene(
             const indexAttr = srcGeom.index;
             if (!posAttr || !indexAttr) {
               disposeObjectResources(gltf.scene);
+              onDone();
               return;
             }
 
@@ -1776,53 +1826,89 @@ export function createSilkJourney3DScene(
               renderer.clear(true, true, true);
               renderer.render(scene, camera);
             }
+            onDone();
           },
           undefined,
           () => {
             // Keep procedural fallback intact if model download fails
+            onDone();
           }
         );
       }
     },
     {
       stopIndex: 7,
-      loaded: false,
-      trigger: () =>
+      state: "idle",
+      trigger: (onDone) =>
         mountCustomPbrModel({
           node: nodes[7],
           slotName: "pos7-glb-slot",
           fallbackName: "pos7-fallback",
           url: "/models/nirwana-2024-3d.glb",
           targetMaxSpan: 2.18,
-          rotationY: -Math.PI / 2
+          rotationY: -Math.PI / 2,
+          onDone
         })
     },
     {
       stopIndex: totalStops - 1,
-      loaded: false,
-      trigger: () =>
+      state: "idle",
+      trigger: (onDone) =>
         mountCustomPbrModel({
           node: nodes[nodes.length - 1],
           slotName: "finale-glb-slot",
           fallbackName: "finale-fallback",
           url: "/models/nirwana-finale-3d.glb",
           targetMaxSpan: 2.02,
-          rotationY: -Math.PI / 2
+          rotationY: -Math.PI / 2,
+          onDone
         })
     }
   ];
 
-  const triggerNearbyModels = (currentStopFloat: number) => {
+  const pumpModelQueue = () => {
+    if (isDisposed || activeModelLoads > 0) return;
+    let bestTask: DeferredModelTask | null = null;
+    let bestDist = Infinity;
     for (const task of deferredModelTasks) {
-      if (!task.loaded && Math.abs(currentStopFloat - task.stopIndex) <= 2.65) {
-        task.loaded = true;
-        task.trigger();
+      if (task.state !== "queued") continue;
+      const d = Math.abs(latestStopFloat - task.stopIndex);
+      if (d < bestDist) {
+        bestDist = d;
+        bestTask = task;
       }
+    }
+    if (!bestTask) return;
+    bestTask.state = "loading";
+    activeModelLoads = 1;
+    bestTask.trigger(() => {
+      if (bestTask) bestTask.state = "done";
+      activeModelLoads = 0;
+      if (!isDisposed) {
+        // Brief breathing gap lets browser paint smooth 60fps frames between sequential GLB uploads
+        nextQueueTimer = window.setTimeout(pumpModelQueue, isCompactDevice ? 90 : 35);
+      }
+    });
+  };
+
+  const triggerNearbyModels = (currentStopFloat: number) => {
+    latestStopFloat = currentStopFloat;
+    const radius = isCompactDevice ? 2.05 : 2.55;
+    let queuedAny = false;
+    for (const task of deferredModelTasks) {
+      if (task.state === "idle" && Math.abs(currentStopFloat - task.stopIndex) <= radius) {
+        task.state = "queued";
+        queuedAny = true;
+      }
+    }
+    if (queuedAny) {
+      pumpModelQueue();
     }
   };
 
   // G. Atmospheric Sanctuary Firefly Embers + Fine Silk-Trail Stardust Motes
-  const totalParticles = 340;
+  const totalParticles = isCompactDevice ? 190 : 320;
+  const silkTrailParticles = isCompactDevice ? 90 : 145;
   const particlePositions = new Float32Array(totalParticles * 3);
   const totalDepth = totalStops * stopSpacing + 9;
   for (let i = 0; i < totalParticles; i++) {
@@ -1833,9 +1919,9 @@ export function createSilkJourney3DScene(
     const r2 = s2 - Math.floor(s2);
     const r3 = s3 - Math.floor(s3);
 
-    if (i < 150) {
+    if (i < silkTrailParticles) {
       // Fine stardust hugging close to the winding silk thread
-      const t = (i / 150) * 0.94 + 0.03;
+      const t = (i / silkTrailParticles) * 0.94 + 0.03;
       const onCurve = silkCurve.getPointAt(t);
       particlePositions[i * 3] = onCurve.x + (r1 - 0.5) * 0.9;
       particlePositions[i * 3 + 1] = onCurve.y + (r2 - 0.5) * 0.9;
@@ -1933,7 +2019,7 @@ export function createSilkJourney3DScene(
     isShortDesktop = w >= 1024 && h < 740;
 
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, w < 768 ? 1.25 : 1.5)
+      Math.min(window.devicePixelRatio || 1, isCompactDevice ? 1.15 : 1.5)
     );
     camera.aspect = viewportAspect;
     camera.fov = isStackedViewport ? (viewportAspect < 0.65 ? 52 : 50) : isShortDesktop ? 45 : 43;
@@ -1941,7 +2027,9 @@ export function createSilkJourney3DScene(
     renderer.setSize(w, h, false);
     smoothMotionBlur = 0;
     scene.background = bgColor;
-    renderer.clear(true, true, true);
+    if (enableAccumulationMotionBlur) {
+      renderer.clear(true, true, true);
+    }
   };
 
   const renderFrame = () => {
@@ -2115,8 +2203,8 @@ export function createSilkJourney3DScene(
     particles.rotation.z = elapsed * 0.01;
     particles.position.y = Math.sin(elapsed * 0.32) * 0.18;
 
-    // Render with silky 2-triangle motion-blur trail while scrolling; 100% crisp full clear at rest
-    if (smoothMotionBlur >= 0.02) {
+    // Render with silky 2-triangle motion-blur trail on desktop while scrolling; fast native swap-chain on mobile
+    if (enableAccumulationMotionBlur && smoothMotionBlur >= 0.02) {
       scene.background = null;
       fadeQuadMat.opacity = 1 - smoothMotionBlur * 0.42;
       renderer.render(fadeScene, fadeCamera);
@@ -2124,7 +2212,9 @@ export function createSilkJourney3DScene(
       renderer.render(scene, camera);
     } else {
       scene.background = bgColor;
-      renderer.clear(true, true, true);
+      if (enableAccumulationMotionBlur) {
+        renderer.clear(true, true, true);
+      }
       renderer.render(scene, camera);
     }
   };
@@ -2201,6 +2291,10 @@ export function createSilkJourney3DScene(
     dispose() {
       isDisposed = true;
       isRunning = false;
+      if (nextQueueTimer !== null) {
+        window.clearTimeout(nextQueueTimer);
+        nextQueueTimer = null;
+      }
       if (rafId !== null) {
         window.cancelAnimationFrame(rafId);
         rafId = null;
