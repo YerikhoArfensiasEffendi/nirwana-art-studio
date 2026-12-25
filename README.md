@@ -6,13 +6,13 @@
 
 <p align="center">
   <strong>Meraih Prestasi, Budaya Lestari</strong><br />
-  Platform web resmi dan portal administrasi komersial terpadu untuk profil sanggar, katalog 6 jenjang kelas tari dan layanan budaya, pohon struktur kepengurusan, jadwal dan biaya resmi, galeri dokumentasi, agenda prestasi, pendaftaran siswa daring, buku SPP bulanan pintar, kuitansi digital, hingga otomasi email 3-in-1.
+  Platform web resmi dan portal administrasi komersial terpadu untuk profil sanggar, pengalaman 3D WebGL Scrollytelling rekam jejak seni (2016–2026), katalog 6 jenjang kelas tari dan layanan budaya, pohon struktur kepengurusan, jadwal dan biaya resmi, galeri dokumentasi, agenda prestasi, pendaftaran siswa daring, buku SPP bulanan pintar, kuitansi digital, laporan Excel ber-kop resmi, hingga otomasi email HTML 3-in-1.
 </p>
 
 <p align="center">
   <a href="https://nirwana-art-studio.vercel.app"><strong>Website Produksi Live</strong></a>
   &nbsp;&middot;&nbsp;
-  <a href="#arsitektur-sistem">Arsitektur Sistem</a>
+  <a href="#pengalaman-3d-webgl-scrollytelling-rekam-jejak">3D Scrollytelling</a>
   &nbsp;&middot;&nbsp;
   <a href="#portal-admin-dan-sistem-penagihan">Portal Admin &amp; SPP</a>
   &nbsp;&middot;&nbsp;
@@ -26,10 +26,11 @@
 <p align="center">
   <img src="https://img.shields.io/badge/Next.js-15.5-7F101D?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15.5" />
   <img src="https://img.shields.io/badge/React-19-0B3B66?style=flat-square&logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/Three.js_+_GSAP_+_Lenis-3D_Scrollytelling-7F101D?style=flat-square&logo=threedotjs&logoColor=white" alt="Three.js GSAP Lenis 3D" />
   <img src="https://img.shields.io/badge/TypeScript-5.8_Strict-0B3B66?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.8 Strict" />
-  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-0B3B66?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 3.4" />
   <img src="https://img.shields.io/badge/Prisma_6_+_Vercel_Blob-Cloud_Live-7F101D?style=flat-square&logo=prisma&logoColor=white" alt="Prisma 6 and Vercel Blob" />
-  <img src="https://img.shields.io/badge/Tests-43_Passing-15803D?style=flat-square&logo=vitest&logoColor=white" alt="43 Vitest Tests Passing" />
+  <img src="https://img.shields.io/badge/Tests-57_Passing_(14_Suites)-15803D?style=flat-square&logo=vitest&logoColor=white" alt="57 Vitest Tests Passing" />
+  <img src="https://img.shields.io/badge/Team-WardoneSoftware-D4AF37?style=flat-square" alt="WardoneSoftware" />
   <img src="https://img.shields.io/badge/License-MIT-D4AF37?style=flat-square" alt="Lisensi MIT" />
 </p>
 
@@ -39,20 +40,21 @@
 
 1. [Gambaran Umum Sistem](#gambaran-umum-sistem)
 2. [Fitur Website Publik](#fitur-website-publik)
-3. [Portal Admin dan Sistem Penagihan](#portal-admin-dan-sistem-penagihan)
-4. [Kontrol Akses Multi-Akun (RBAC)](#kontrol-akses-multi-akun-rbac)
-5. [Otomasi Email 3-in-1 dan WhatsApp](#otomasi-email-3-in-1-dan-whatsapp)
-6. [Arsitektur Sistem dan Penyimpanan 3-Tingkat](#arsitektur-sistem-dan-penyimpanan-3-tingkat)
-7. [Peta Halaman dan API Endpoint](#peta-halaman-dan-api-endpoint)
-8. [Model Basis Data (Prisma Schema)](#model-basis-data-prisma-schema)
-9. [Tumpukan Teknologi](#tumpukan-teknologi)
-10. [Struktur Direktori](#struktur-direktori)
-11. [Standar Keamanan, Performa, dan Responsif](#standar-keamanan-performa-dan-responsif)
-12. [Panduan Menjalankan Secara Lokal](#panduan-menjalankan-secara-lokal)
-13. [Konfigurasi Variabel Lingkungan](#konfigurasi-variabel-lingkungan)
-14. [Pengujian dan Validasi Kualitas](#pengujian-dan-validasi-kualitas)
-15. [Deployment Produksi di Vercel](#deployment-produksi-di-vercel)
-16. [Pengembang dan Lisensi](#pengembang-dan-lisensi)
+3. [Pengalaman 3D WebGL Scrollytelling Rekam Jejak](#pengalaman-3d-webgl-scrollytelling-rekam-jejak)
+4. [Portal Admin dan Sistem Penagihan](#portal-admin-dan-sistem-penagihan)
+5. [Kontrol Akses Multi-Akun (RBAC)](#kontrol-akses-multi-akun-rbac)
+6. [Otomasi Email HTML 3-in-1 dan WhatsApp](#otomasi-email-html-3-in-1-dan-whatsapp)
+7. [Arsitektur Sistem dan Penyimpanan 3-Tingkat](#arsitektur-sistem-dan-penyimpanan-3-tingkat)
+8. [Peta Halaman dan API Endpoint](#peta-halaman-dan-api-endpoint)
+9. [Model Basis Data (Prisma Schema)](#model-basis-data-prisma-schema)
+10. [Tumpukan Teknologi](#tumpukan-teknologi)
+11. [Struktur Direktori](#struktur-direktori)
+12. [Standar Keamanan, Performa, dan Responsif](#standar-keamanan-performa-dan-responsif)
+13. [Panduan Menjalankan Secara Lokal](#panduan-menjalankan-secara-lokal)
+14. [Konfigurasi Variabel Lingkungan](#konfigurasi-variabel-lingkungan)
+15. [Pengujian dan Validasi Kualitas](#pengujian-dan-validasi-kualitas)
+16. [Deployment Produksi di Vercel](#deployment-produksi-di-vercel)
+17. [Pengembang dan Lisensi](#pengembang-dan-lisensi)
 
 ---
 
@@ -77,9 +79,10 @@ Identitas visual menggunakan palet resmi Nirwana Art Studio Wonosobo: Merah Maru
 - **Kontrol Musik Latar (`BackgroundAudioPlayer`):** Tombol audio ambient di pojok kanan bawah (`62x44px` ringkas di HP, pill berlabel di layar lebih lebar) menggunakan Web Audio GainNode fade-in/fade-out halus tanpa menutupi tombol atau formulir.
 
 ### 2. Profil, Legalitas Resmi, dan Pohon Struktur Pengurus (`/about`, `/pengurus`)
-- Filosofi nama Nirwana, visi dan misi sanggar, rekam jejak pendiri **Waket Prasudi Puger, S.Pd.** (2016–2025), sekolah mitra, dan dukungan tokoh/seniman.
+- Filosofi nama Nirwana, visi dan misi sanggar, rekam jejak pendiri **Waket Prasudi Puger, S.Pd.** (2016–2026) dalam panggung 3D interaktif, sekolah mitra, dan dukungan tokoh/seniman.
 - Dokumentasi resmi **Surat Pengesahan Dinas Pariwisata dan Kebudayaan (Disparbud) Kabupaten Wonosobo Nomor 400.6.1/094/2026**.
-- **Pohon Struktur Pengurus Terpadu (`/pengurus`):** Bagan hierarki 3 tingkat yang menyatukan langsung 8 potret resmi pengurus (Tingkat 1: Pimpinan & Pendiri, Tingkat 2: Pengurus Harian, Tingkat 3: 5 Divisi & Biro Sanggar) ditambah foto keluarga besar pengajar, dengan tata letak responsif 1-2-2 kolom di ponsel hingga pohon 5 cabang penuh di desktop.
+- **Pohon Struktur Pengurus Terpadu (`/pengurus`):** Bagan hierarki 3 tingkat yang menyatukan langsung 8 potret resmi pengurus (Tingkat 1: Pimpinan & Pendiri, Tingkat 2: Pengurus Harian, Tingkat 3: 5 Divisi & Biro Sanggar) dilengkapi tautan Instagram masing-masing pengurus serta foto keluarga besar pengajar, dengan tata letak responsif 1-2-2 kolom di ponsel hingga pohon 5 cabang penuh di desktop.
+- **Layar Pembuka Marun (`SplashScreen`):** Transisi pembuka bernuansa merah marun resmi (`#7A0C1B`) yang selaras dengan identitas sanggar.
 
 ### 3. Katalog Program Seni, 6 Kelas Tari, dan 6 Layanan Sanggar (`/programs`, `/programs/[slug]`)
 - **3 Pilar Bidang Seni:** Seni Tari, Karawitan, serta Drama & Teater.
@@ -103,6 +106,26 @@ Identitas visual menggunakan palet resmi Nirwana Art Studio Wonosobo: Merah Maru
 - Otomatis memunculkan kolom **Nama Orang Tua / Wali** dan **Persetujuan Wali** bila usia peserta di bawah 18 tahun.
 - Normalisasi nomor telepon Indonesia otomatis (`08...` / `62...` / `+62...` menjadi `+62...`), ukuran font input `16px` di mobile (mencegah auto-zoom Safari iOS), honeypot anti-bot, deduplikasi pengiriman 10 menit, dan penerbitan nomor registrasi unik (`NASW-YYYYMMDD-XXXXXX`).
 - Data langsung masuk secara real-time ke **Inbox Pendaftar Online** di Portal Admin.
+
+---
+
+## Pengalaman 3D WebGL Scrollytelling Rekam Jejak
+
+Section **Pengalaman dalam Bidang Seni & Budaya (`/about#rekam-jejak`)** menyajikan 9 tonggak perjalanan (2016–2026) dalam panggung **3D WebGL full-bleed** menggunakan **Three.js**, **GSAP ScrollTrigger**, dan **Lenis Smooth Scroll**:
+
+- **Benang Sutra Fantasi & Jarum 3D (`Jarum Sutra`):** Benang sutra marun-emas tipis dengan shader GLSL Fresnel + jarum jahit perak-emas 3D yang mulai masuk dari tepi kosong layar begitu pengguna mulai menggulir, lalu memperlambat gerak secara halus (`0.28x`) di setiap pos milestone (`warpProgressWithMilestoneDwell`) agar cerita mudah dibaca tanpa terlewat.
+- **7 Model 3D PBR Kustom (`public/models/*.glb`):** Seluruh model dikompresi dengan `gltf-transform` (tekstur WebP `EXT_texture_webp` + mesh quantization & simplification) dari ~370 MB mentah menjadi **10 MB total** (~1,0–1,49 MB transfer Brotli per model):
+  - `2018` (`nirwana-2018-3d.glb`) — Pendopo Joglo Jawa
+  - `2019` (`nirwana-2019-3d.glb`) — Diorama Penari Lengger & Gunung Sindoro-Sumbing
+  - `2020` (`nirwana-2020-3d.glb`) — Lentera Emas Budaya
+  - `2021` (`nirwana-2021-3d.glb`) — Piala Emas Eurofest / EAFF Cekoslovakia
+  - `2022–2023` (`nirwana-2022-3d.glb`) — Dipisah otomatis saat load via `Int32Array` menjadi Mahkota utama di tengah yang dikelilingi 4 Busur & Panah mengorbit
+  - `2024–2025` (`nirwana-2024-3d.glb`) — Figur Penari Klasik Jawa 3D
+  - `2026` (`nirwana-finale-3d.glb`) — Emblem 3D Resmi Nirwana Art Studio Wonosobo
+- **Depth-Blur Latar Belakang, Reveal Halus, & Motion Blur Ringan:** Monumen di belakang dilunakkan oleh lapisan veil Gaussian `velvetMist` dan `FogExp2(0.068)` lalu menjadi 100% tajam saat masuk fokus, model GLB yang baru di-stream muncul halus (~0,8 detik) tanpa blink kasar, serta desktop mendapat motion blur berbasis kecepatan scroll memakai 1 quad WebGL 2-segitiga (`0%` beban tambahan saat diam).
+- **Optimasi Performa Multi-Device:**
+  - Dynamic `import()` pada `SilkJourneyScrollytelling.tsx` menunda pemuatan Three.js hingga pengguna mendekati `#rekam-jejak` (**0 file `.glb`** diunduh di atas halaman, First Load JS `/about` turun dari 327 kB ke **167 kB**).
+  - Antrean streaming GLB 1-per-1 berdasarkan jarak terdekat, 2 spotlight tracking bersama menggantikan 14 lampu statis (`15 → 3 PointLight`), distance culling (`dist <= 2.75`), pause otomatis saat tab tidak aktif (`visibilitychange`), pemulihan `webglcontextlost`, serta tier geometri/DPR/swap-chain adaptif untuk perangkat mobile & CPU rendah.
 
 ---
 
@@ -144,7 +167,8 @@ Portal internal `/admin` dilindungi autentikasi cookie bertanda tangan HMAC-SHA2
   - **Kas SPP Bulan Ini** (terkumpul, belum masuk, dan jumlah jatuh tempo)
   - **Siswa & Beasiswa** (jumlah siswa dan total potongan beasiswa)
 - Sinkronisasi latar otomatis berjalan setiap **15 detik** dan saat tab browser kembali aktif sehingga perubahan oleh satu pengurus langsung terlihat di perangkat pengurus lain.
-- Dilengkapi **Log Aktivitas & Audit Trail** (`/api/admin/audit`) yang merekam setiap aksi login, logout, ubah password, pendaftaran, siswa, pembayaran, SPP, dan pengelolaan akun.
+- **Navigasi Sidebar Adaptif & Paginasi Tabel:** Sidebar portal admin mendukung mode **Lebar** maupun mode **Ikon Ringkas**, seluruh tabel utama dibatasi per halaman (slide) agar halaman tidak terlalu panjang, dan **Log Aktivitas & Audit Trail** (`/api/admin/audit`) tampil dalam feed ringkas bergulir.
+- **Laporan Excel Resmi Siap Cetak (`/api/admin/export/excel`):** Menggunakan `ExcelJS` untuk menghasilkan file `.xlsx` ber-kop surat resmi Nirwana Art Studio Wonosobo, logo tersemat, margin cetak A4 landscape, rumus `SUM` otomatis, dan blok tanda tangan ganda (Bendahara & Pimpinan).
 
 ---
 
@@ -169,17 +193,17 @@ Catatan keamanan akun:
 
 ---
 
-## Otomasi Email 3-in-1 dan WhatsApp
+## Otomasi Email HTML 3-in-1 dan WhatsApp
 
-### Otomasi Email 3-in-1 (`SafeRegistrationNotifier`)
+### Otomasi Email HTML 3-in-1 (`SafeRegistrationNotifier`)
 Sistem mendukung dua opsi penyedia email yang dipilih otomatis dari environment variable:
 - **Opsi A — Gmail SMTP via `nodemailer`:** Aktif otomatis saat `SMTP_USER` dan `SMTP_PASS` (16 digit Google App Password) diisi.
 - **Opsi B — Resend HTTP API:** Aktif saat `EMAIL_API_KEY` diisi.
 
-Tiga alur email otomatis yang ditangani:
-1. **Notifikasi ke Admin:** Dikirim ke `EMAIL_TO` saat pendaftar baru mengisi `/registration`, lengkap dengan header `Reply-To` langsung ke alamat email pendaftar dan tautan menuju portal admin.
-2. **Auto-Reply Konfirmasi ke Pendaftar:** Balasan otomatis berisi nomor pendaftaran (`NASW-...`), pilihan kelas, jadwal latihan Sabtu 13.30 WIB, dan rincian biaya resmi.
-3. **Email Penerimaan Resmi Siswa:** Dikirim otomatis ke pendaftar saat admin menekan tombol **Terima → Siswa** di portal admin, memuat kode siswa baru (`NASW-YYYY-NNN`) dan informasi latihan perdana.
+Tiga alur email HTML terstruktur (dilengkapi tabel rincian biodata/biaya, nomor rekening resmi **Bank Mandiri 1850011440010 a.n. Dinta Candra Pri Ar**, serta instruksi kirim bukti bayar ke WhatsApp Bendahara) yang ditangani otomatis:
+1. **Notifikasi ke Daftar Email Admin:** Dikirim ke seluruh alamat penerima aktif yang dapat ditambah, diubah, atau diuji langsung dari Portal Admin (`/api/admin/email-recipients`), lengkap dengan `Reply-To` langsung ke pendaftar.
+2. **Auto-Reply Konfirmasi ke Pendaftar:** Balasan otomatis berisi nomor pendaftaran (`NASW-...`), pilihan kelas, jadwal latihan Sabtu 13.30 WIB, tabel rincian biaya resmi, dan informasi rekening resmi.
+3. **Email Penerimaan Resmi Siswa:** Dikirim otomatis ke pendaftar saat admin menekan tombol **Terima → Siswa** di portal admin, memuat kode siswa baru (`NASW-YYYY-NNN`), tabel status registrasi, dan informasi latihan perdana.
 
 ### Template WhatsApp 1 Klik (`src/shared/utils/whatsapp-templates.ts`)
 - **Tagih WA (Tagihan Awal):** Pesan sopan terformat rapi dengan kode siswa, kelas, rincian sisa tagihan awal, serta kontak konfirmasi Bendahara.
@@ -260,6 +284,10 @@ Produksi berjalan dengan kebijakan **Zero-Dummy Production**: seeding siswa cont
 | `/api/admin/auth/change-password` | `POST` | Login Admin | Ganti password akun pengurus aktif (verifikasi password lama) |
 | `/api/admin/users` | `GET`, `POST` | `SUPER_ADMIN` | Daftar dan tambah akun pengurus baru |
 | `/api/admin/users/[id]` | `PATCH`, `DELETE` | `SUPER_ADMIN` | Ubah role/status aktif/reset password atau hapus akun pengurus |
+| `/api/admin/email-recipients` | `GET`, `POST` | `SECRETARY+` | Kelola daftar dinamis email pengurus penerima notifikasi |
+| `/api/admin/email-recipients/[id]` | `PATCH`, `DELETE` | `SECRETARY+` | Ubah peran/status aktif atau hapus penerima email notifikasi |
+| `/api/admin/email-recipients/test` | `POST` | `SECRETARY+` | Kirim email uji coba SMTP/HTML ke daftar penerima aktif |
+| `/api/admin/export/excel` | `GET` | Login Admin | Unduh laporan Excel (`.xlsx`) resmi ber-kop surat, logo, rumus `SUM`, & blok tanda tangan |
 | `/api/admin/audit` | `GET` | `SECRETARY+` | Ambil riwayat log audit aktivitas terbaru (`?limit=100`) |
 
 ---
@@ -281,12 +309,13 @@ Skema lengkap pada [prisma/schema.prisma](./prisma/schema.prisma) mendefinisikan
 | Kategori | Teknologi | Versi | Peran |
 | :--- | :--- | :--- | :--- |
 | Framework Web | Next.js (App Router) & React | `15.5.31` / `19.1.0` | Rendering SSG/SSR, API routes, optimasi SEO & aset |
+| 3D & Animasi | Three.js, GSAP ScrollTrigger & Lenis | `0.188` / `3.14` / `1.3` | 3D WebGL Scrollytelling, PBR GLB WebP, smooth scroll |
 | Bahasa | TypeScript (Strict Mode) | `5.8.3` | Keamanan tipe lintas domain, API, dan UI |
 | Styling | Tailwind CSS | `3.4.17` | Desain responsif multi-breakpoint & sistem warna terpadu |
 | Validasi & Form | React Hook Form & Zod | `7.56.4` / `3.24.4` | Validasi bersama klien & server berbahasa Indonesia |
 | Penyimpanan Cloud | Prisma ORM & Vercel Blob | `6.8.2` / `3.0.1` | Persistensi cloud PostgreSQL & Private Blob Store (`sin1`) |
-| Email Otomatis | Nodemailer & Resend API | `11.1.0` | Pengiriman email 3-in-1 via Gmail SMTP atau Resend |
-| Pengujian | Vitest | `3.1.3` | 10 suite pengujian unit dan integrasi (43 skenario) |
+| Laporan & Email | ExcelJS, Nodemailer & Resend API | `4.4` / `11.1` | Laporan `.xlsx` ber-kop resmi & email HTML 3-in-1 |
+| Pengujian | Vitest | `3.2.7` | 14 suite pengujian unit dan integrasi (57 skenario) |
 | Hosting | Vercel | Production | CI/CD otomatis dari branch `main` |
 
 ---
@@ -306,6 +335,7 @@ nirwana-art-studio/
 │   └── schema.prisma                      # 5 model relasional + 6 enum PostgreSQL
 ├── public/
 │   ├── audio/                             # Musik latar ambient sanggar
+│   ├── models/                            # 7 model 3D PBR WebP GLB (2018–2026, total 10 MB)
 │   └── images/sanggar/                    # Logo, Surat Pengesahan Disparbud, 6 foto kelas, 8 potret pengurus, poster & event
 ├── src/
 │   ├── app/
@@ -348,11 +378,15 @@ nirwana-art-studio/
    - Proteksi CSRF lewat verifikasi `Origin`/`Referer` (`isOriginAllowed`) pada seluruh endpoint mutasi, pembatas ukuran body JSON (`readJsonBodyWithLimit`), rate limiter berbasis IP, dan validasi ID ketat (`isValidRecordId`).
    - Header HTTP ketat pada `next.config.ts` (CSP produksi, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) dan `Cache-Control: no-store` pada seluruh respons API sensitif.
    - Tidak ada data PII siswa yang disimpan di `localStorage` browser maupun tercetak polos ke log server.
-2. **Optimasi Aset & Render:**
-   - Gambar berat telah dikompresi di bawah 200 KB (`surat-pengesahan-disparbud-2026.jpg`, `kelas-tawing.jpg`, `kelas-lumaksono.jpg`).
-   - Seluruh halaman statis/SSG diprerender saat build (`25/25` rute statis) dengan shared first-load JS ringkas (~103 kB).
+   - Dilengkapi peringatan keamanan **Self-XSS Console Banner** (`ConsoleNotice.tsx`) beridentitas **WARDONESOFTWARE** yang otomatis tampil di DevTools Console pada seluruh halaman publik maupun admin.
+2. **Optimasi Aset, WebGL 3D, & Benchmark Live:**
+   - Gambar berat telah dikompresi di bawah 200 KB dan seluruh 7 aset 3D GLB dikompresi WebP (`23 MB → 10 MB`, turun ~97% dari ~370 MB file mentah).
+   - Seluruh halaman statis/SSG diprerender saat build (`28/28` rute statis) dengan shared first-load JS ringkas (`103 kB`) dan `/about` First Load JS **`167 kB`** berkat code-splitting Three.js.
+   - Hasil benchmark Chrome DevTools live di produksi:
+     - Desktop (1x CPU): TTFB `123 ms`, LCP `1.214 ms`, 0 `.glb` di atas halaman, 3D diam **60,4 FPS** (`0` jank), scroll cepat sambil stream 7 GLB **58,0 FPS**, memori akhir `22,7 MB`.
+     - Mobile simulasi CPU rendah (`390x844`, 4x CPU slowdown, Fast 4G): FCP `596 ms`, load `1.163 ms`, 3D diam **60,4 FPS** (`0` jank), scroll hangat antar pos **43,7 FPS**, memori akhir `33,8–39,5 MB`.
 3. **Desain Responsif Teruji (360px hingga 1440px+):**
-   - Diverifikasi langsung di browser pada viewport HP (`390x844`), Tablet (`768x1024`), dan Desktop (`1280x800`) dengan hasil **0 horizontal overflow**, **0 gambar rusak**, **0 error console**, target sentuh minimal **44x44px**, label tab terbaca penuh di perangkat sentuh, dan bebas tumpukan elemen melayang.
+   - Diverifikasi langsung di browser pada viewport HP (`360x740`, `390x844`), Tablet (`768x700`), Laptop layar pendek (`1366x610`), dan Desktop (`1440x900`) dengan hasil **0 horizontal overflow**, **0 gambar rusak**, **0 error console/WebGL/CSP**, target sentuh minimal **44x44px**, dan bebas tumpukan elemen melayang.
 
 ---
 
@@ -407,14 +441,18 @@ Salin `.env.example` ke `.env.local` (atau atur di **Vercel Project Settings -> 
 | :--- | :--- |
 | `npm run typecheck` | Pemeriksaan tipe TypeScript ketat (`tsc --noEmit`) |
 | `npm run lint` | Pemeriksaan ESLint & aturan Next.js (`next lint`) |
-| `npm run test` | Menjalankan 10 suite pengujian Vitest (43 kasus uji unit & integrasi) |
-| `npm run build` | Build produksi Next.js (prarender 25 halaman statis/SSG + kompilasi 14 API route) |
+| `npm run test` | Menjalankan 14 suite pengujian Vitest (57 kasus uji unit & integrasi) |
+| `npm run build` | Build produksi Next.js (prarender 28 halaman statis/SSG + kompilasi 18 API route) |
 | `npm run prisma:validate` | Validasi sintaksis dan relasi skema `prisma/schema.prisma` |
 | `npm run db:push` | Sinkronisasi skema Prisma ke database PostgreSQL |
 
-Cakupan 10 file pengujian di direktori `tests/`:
+Cakupan 14 file pengujian di direktori `tests/`:
 - `tests/unit/enterprise-admin.test.ts` — RBAC 4 role, multi-akun pengurus, sesi token, mesin SPP pintar (bebas tunggakan pramasuk, jatuh tempo tanggal 10, anti dobel hitung bulan 1, jeda `ON_LEAVE`, matriks 12 bulan), template WhatsApp, dan log audit.
 - `tests/unit/student-billing.test.ts` — kalkulator tagihan awal, beasiswa persentase & cicilan, `receiptNo`, lifecycle CRUD, dan retry bentrok kode siswa `P2002`.
+- `tests/unit/spp-card-matrix.test.ts` — navigasi tahun kartu SPP 12 bulan & perlindungan status pramasuk/beasiswa/cuti lintas tahun.
+- `tests/unit/silk-journey.test.ts` — pemetaan off-screen entry benang sutra 3D, perlambatan dwell per pos milestone, dan koordinat lompat pos.
+- `tests/unit/email-templates.test.ts` — generator email HTML 3-in-1 (tabel rincian, rekening Bank Mandiri resmi, auto-reply pendaftar, dan penerimaan siswa).
+- `tests/unit/excel-report-generator.test.ts` — generator laporan `.xlsx` ber-kop surat, logo, margin A4 landscape, rumus `SUM`, dan blok tanda tangan ganda.
 - `tests/unit/blob-repositories.test.ts` — persistensi repositori Vercel Blob untuk siswa dan pendaftar.
 - `tests/unit/admin-auth.test.ts` — hashing & verifikasi scrypt, tanda tangan & kedaluwarsa cookie HMAC.
 - `tests/unit/request-guard.test.ts` — proteksi CSRF `Origin`, batas ukuran JSON, dan validasi ID.
@@ -441,8 +479,8 @@ Ringkasan checklist aktivasi produksi:
 
 ## Pengembang dan Lisensi
 
-Dirancang dan dikembangkan oleh **[Yerikho Arfensias Effendi](https://github.com/YerikhoArfensiasEffendi)** untuk **Nirwana Art Studio Wonosobo**.
+Dirancang dan dikembangkan oleh **Developer Team: Damar, [Yerikho](https://github.com/YerikhoArfensiasEffendi), Valteri by WardoneSoftware** untuk **Nirwana Art Studio Wonosobo**.
 
 Didistribusikan di bawah lisensi **MIT** ([LICENSE](./LICENSE)).
 
-Hak cipta &copy; 2026 **Yerikho Arfensias Effendi**.
+Hak cipta &copy; 2026 **WardoneSoftware / Nirwana Art Studio Wonosobo**.
