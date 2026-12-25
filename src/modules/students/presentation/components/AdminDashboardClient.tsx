@@ -1813,9 +1813,12 @@ export function AdminDashboardClient({
                       type="button"
                       onClick={() => setShowWelcomeBanner(false)}
                       aria-label="Tutup banner selamat datang"
-                      className="absolute top-3.5 right-4 z-20 w-7 h-7 rounded-full hover:bg-white/15 text-white/65 hover:text-white text-sm flex items-center justify-center transition-colors"
+                      title="Tutup banner"
+                      className="absolute top-3 right-3 z-30 w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-white/80 hover:text-white flex items-center justify-center transition-colors"
                     >
-                      ✕
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
+                      </svg>
                     </button>
 
                     <div className="sm:hidden flex justify-center -mt-20 mb-3 relative z-10 pointer-events-none select-none">
@@ -1862,7 +1865,7 @@ export function AdminDashboardClient({
                       alt="Emblem Nirwana Art Studio"
                       width={240}
                       height={240}
-                      className="hidden sm:block absolute sm:right-10 lg:right-12 sm:-top-24 lg:-top-[112px] sm:w-52 sm:h-52 lg:w-60 lg:h-60 object-contain pointer-events-none select-none z-10 drop-shadow-[0_18px_30px_rgba(35,4,9,0.46)]"
+                      className="hidden sm:block absolute sm:right-14 lg:right-16 sm:-top-24 lg:-top-[112px] sm:w-52 sm:h-52 lg:w-60 lg:h-60 object-contain pointer-events-none select-none z-10 drop-shadow-[0_18px_30px_rgba(35,4,9,0.46)]"
                     />
                   </div>
                 </div>

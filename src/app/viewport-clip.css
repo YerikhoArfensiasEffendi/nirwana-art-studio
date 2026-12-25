@@ -21,11 +21,16 @@ body {
 }
 
 /* Preserve Tailwind absolute/fixed positioning on rounded-full controls
-   against legacy global pill-sheen rules in globals.css */
-:is(header, main, footer) :is(a.rounded-full, button.rounded-full).absolute {
-  position: absolute;
+   against legacy global pill-sheen rules in globals.css (specificity 0,5,2) */
+:is(header, main, footer) :is(a.rounded-full, button.rounded-full, button[type="submit"]).absolute {
+  position: absolute !important;
 }
 
-:is(header, main, footer) :is(a.rounded-full, button.rounded-full).fixed {
-  position: fixed;
+:is(header, main, footer) :is(a.rounded-full, button.rounded-full, button[type="submit"]).fixed {
+  position: fixed !important;
+}
+
+:is(header, main, footer) :is(a.rounded-full, button.rounded-full).absolute::before,
+:is(header, main, footer) :is(a.rounded-full, button.rounded-full).fixed::before {
+  content: none !important;
 }
