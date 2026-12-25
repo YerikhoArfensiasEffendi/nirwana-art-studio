@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SITE_CONFIG } from "@/config/site";
 import {
   ADMIN_ROLE_LABELS,
@@ -241,6 +241,7 @@ export function AdminDashboardClient({
   const [drawerStudentId, setDrawerStudentId] = useState<string | null>(null);
   const [activeReceipt, setActiveReceipt] = useState<ReceiptModalData | null>(null);
   const [showWelcomeBanner, setShowWelcomeBanner] = useState(true);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
@@ -1072,23 +1073,173 @@ export function AdminDashboardClient({
     { id: "users", label: allowManageUsers ? "Akun & Keamanan" : "Keamanan Akun" }
   ];
 
-  const renderSidebarContent = () => (
-    <div className="flex flex-col h-full justify-between py-6">
-      <div className="space-y-8">
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("nasw_admin_sidebar_collapsed");
+      if (saved === "1") setSidebarCollapsed(true);
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const toggleSidebarMode = useCallback(() => {
+    setSidebarCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem("nasw_admin_sidebar_collapsed", next ? "1" : "0");
+      } catch {
+        // Ignore storage access errors
+      }
+      return next;
+    });
+  }, []);
+
+  const renderNavIcon = (id: NavSection): ReactNode => {
+    const cls = "w-[18px] h-[18px] shrink-0";
+    switch (id) {
+      case "dashboard":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+        );
+      case "registrations":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+            <circle cx="8.5" cy="7" r="4" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M20 8v6M23 11h-6" />
+          </svg>
+        );
+      case "students":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2" />
+            <circle cx="9" cy="7" r="4" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75" />
+          </svg>
+        );
+      case "spp":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="4" width="18" height="18" rx="2" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M16 2v4M8 2v4M3 10h18M8 14h4M8 18h8" />
+          </svg>
+        );
+      case "cards":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <circle cx="8" cy="12" r="2" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M13 10h5M13 14h4" />
+          </svg>
+        );
+      case "scholarship":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="8" r="5" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M8.5 12.5L7 21l5-2.5L17 21l-1.5-8.5" />
+          </svg>
+        );
+      case "unpaid":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 7v5l3 2" />
+          </svg>
+        );
+      case "email":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3" y="5" width="18" height="14" rx="2" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M3 7l9 6 9-6" />
+          </svg>
+        );
+      case "audit":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6M9 16h4" />
+          </svg>
+        );
+      case "users":
+        return (
+          <svg className={cls} fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 3l7 4v5c0 4.5-3 8-7 9-4-1-7-4.5-7-9V7l7-4z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M9.5 12.2l1.8 1.8 3.5-3.8" />
+          </svg>
+        );
+    }
+  };
+
+  const renderSidebarContent = (compact: boolean = false) => (
+    <div className={`flex flex-col h-full justify-between ${compact ? "py-4" : "py-5"}`}>
+      <div className={compact ? "space-y-5" : "space-y-7"}>
         {/* Main Menu */}
         <div>
-          <p className="px-6 text-[11px] font-semibold text-slate-600 tracking-wide mb-3">
-            Main Menu
-          </p>
-          <nav aria-label="Menu Admin" className="space-y-1">
+          {!compact ? (
+            <p className="px-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
+              Main Menu
+            </p>
+          ) : (
+            <p className="sr-only">Main Menu</p>
+          )}
+          <nav
+            aria-label="Menu Admin"
+            className={compact ? "px-2.5 space-y-1.5" : "px-2.5 space-y-1"}
+          >
             {mainMenuItems.map((item) => {
               const isActive = activeNav === item.id;
+              const tooltipText =
+                typeof item.count === "number"
+                  ? `${item.label} (${item.count})`
+                  : item.label;
+
+              if (compact) {
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    title={tooltipText}
+                    aria-label={tooltipText}
+                    aria-current={isActive ? "page" : undefined}
+                    onClick={() => navigateSection(item.id)}
+                    className={`relative w-full h-11 rounded-xl flex items-center justify-center transition-colors ${
+                      isActive
+                        ? "bg-[#FDF2F3] text-[#7F101D] shadow-[inset_0_0_0_1px_rgba(127,16,29,0.16)]"
+                        : "text-slate-600 hover:text-[#7F101D] hover:bg-[#FDF2F3]/70"
+                    }`}
+                  >
+                    {isActive && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-2.5 top-2 bottom-2 w-[3px] rounded-r-full bg-[#7F101D]"
+                      />
+                    )}
+                    {renderNavIcon(item.id)}
+                    {typeof item.count === "number" && item.count > 0 && item.highlight && (
+                      <span
+                        aria-hidden="true"
+                        className="absolute top-1.5 right-1.5 min-w-[16px] h-4 px-1 rounded-full bg-[#7F101D] text-white text-[9px] font-bold flex items-center justify-center tabular-nums"
+                      >
+                        {item.count > 99 ? "99+" : item.count}
+                      </span>
+                    )}
+                  </button>
+                );
+              }
+
               return (
                 <button
                   key={item.id}
                   type="button"
+                  aria-current={isActive ? "page" : undefined}
                   onClick={() => navigateSection(item.id)}
-                  className={`relative w-full flex items-center justify-between px-6 py-2.5 text-[13.5px] transition-colors text-left ${
+                  className={`relative w-full flex items-center justify-between gap-2.5 px-3.5 py-2.5 rounded-xl text-[13.5px] transition-colors text-left ${
                     isActive
                       ? "font-bold text-[#7F101D] bg-[#FDF2F3]"
                       : "font-medium text-slate-600 hover:text-[#7F101D] hover:bg-[#FDF2F3]/60"
@@ -1097,18 +1248,21 @@ export function AdminDashboardClient({
                   {isActive && (
                     <span
                       aria-hidden="true"
-                      className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-[#7F101D]"
+                      className="absolute -left-2.5 top-2 bottom-2 w-[3px] rounded-r-full bg-[#7F101D]"
                     />
                   )}
-                  <span>{item.label}</span>
+                  <span className="flex items-center gap-3 min-w-0">
+                    {renderNavIcon(item.id)}
+                    <span className="truncate">{item.label}</span>
+                  </span>
                   {typeof item.count === "number" && (
                     <span
-                      className={`text-[11px] tabular-nums ${
+                      className={`text-[11px] tabular-nums shrink-0 ${
                         item.highlight
                           ? "px-1.5 py-0.5 rounded-full bg-[#7F101D] text-white font-bold"
                           : isActive
                             ? "font-bold text-[#7F101D]"
-                            : "text-slate-600"
+                            : "text-slate-500"
                       }`}
                     >
                       {item.count}
@@ -1121,20 +1275,48 @@ export function AdminDashboardClient({
         </div>
 
         {/* Quick Links: Jump directly to each Class Card Roster */}
-        <div>
-          <p className="px-6 text-[11px] font-semibold text-slate-600 tracking-wide mb-3">
-            Kelas Sanggar
-          </p>
-          <div className="space-y-1">
+        <div className={compact ? "pt-3 border-t border-slate-100" : ""}>
+          {!compact && (
+            <p className="px-5 text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-2.5">
+              Kelas Sanggar
+            </p>
+          )}
+          <div className="px-2.5 space-y-1">
             {programs.map((prog) => {
               const count = students.filter((s) => s.classSlug === prog.slug).length;
               const isSelected = activeNav === "cards" && classFilter === prog.slug;
+              const shortCode = prog.shortLabel.replace(/[^A-Za-z]/g, "").slice(0, 2).toUpperCase();
+
+              if (compact) {
+                return (
+                  <button
+                    key={prog.slug}
+                    type="button"
+                    title={`${prog.name} (${count} siswa)`}
+                    aria-label={`${prog.name} (${count} siswa)`}
+                    onClick={() => jumpToClassCards(prog.slug)}
+                    className={`relative w-full h-9 rounded-lg flex items-center justify-center gap-1 text-[11px] font-bold transition-colors ${
+                      isSelected
+                        ? "bg-[#FDF2F3] text-[#7F101D]"
+                        : "text-slate-600 hover:bg-slate-100 hover:text-[#7F101D]"
+                    }`}
+                  >
+                    <span
+                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                        CLASS_DOT_COLORS[prog.slug] ?? "bg-[#7F101D]"
+                      }`}
+                    />
+                    <span>{shortCode}</span>
+                  </button>
+                );
+              }
+
               return (
                 <button
                   key={prog.slug}
                   type="button"
                   onClick={() => jumpToClassCards(prog.slug)}
-                  className={`relative w-full flex items-center justify-between px-6 py-2 text-[13px] transition-colors text-left ${
+                  className={`relative w-full flex items-center justify-between px-3.5 py-2 rounded-xl text-[13px] transition-colors text-left ${
                     isSelected
                       ? "font-bold text-[#7F101D] bg-[#FDF2F3]"
                       : "font-medium text-slate-600 hover:text-[#7F101D] hover:bg-[#FDF2F3]/60"
@@ -1142,13 +1324,13 @@ export function AdminDashboardClient({
                 >
                   <span className="flex items-center gap-2.5 truncate">
                     <span
-                      className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                      className={`w-2 h-2 rounded-full shrink-0 ${
                         CLASS_DOT_COLORS[prog.slug] ?? "bg-[#7F101D]"
                       }`}
                     />
                     <span className="truncate">{prog.shortLabel}</span>
                   </span>
-                  <span className="text-[11px] text-slate-600 tabular-nums">{count}</span>
+                  <span className="text-[11px] text-slate-500 tabular-nums">{count}</span>
                 </button>
               );
             })}
@@ -1157,22 +1339,58 @@ export function AdminDashboardClient({
       </div>
 
       {/* Bottom Sidebar Action */}
-      <div className="px-5 pt-6 border-t border-slate-100 space-y-2">
-        <button
-          type="button"
-          onClick={() => openCreateModal()}
-          className="w-full rounded-xl bg-[#7F101D] hover:bg-[#5E0A14] text-white text-xs font-bold py-2.5 px-4 transition-colors shadow-sm"
-        >
-          + Input Siswa Baru
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleLogout()}
-          disabled={loggingOut}
-          className="w-full rounded-xl border border-slate-200 hover:border-red-200 hover:bg-red-50 hover:text-red-700 text-slate-600 text-xs font-semibold py-2 px-4 transition-colors"
-        >
-          {loggingOut ? "Keluar..." : "Keluar Sesi Admin"}
-        </button>
+      <div className={`${compact ? "px-2.5 pt-4" : "px-4 pt-5"} border-t border-slate-100 space-y-2`}>
+        {compact ? (
+          <>
+            <button
+              type="button"
+              onClick={() => openCreateModal()}
+              title="Input Siswa Baru"
+              aria-label="Input Siswa Baru"
+              className="w-full h-10 rounded-xl bg-[#7F101D] hover:bg-[#5E0A14] text-white flex items-center justify-center transition-colors shadow-sm"
+            >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
+              </svg>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={loggingOut}
+              title="Keluar Sesi Admin"
+              aria-label="Keluar Sesi Admin"
+              className="w-full h-10 rounded-xl border border-slate-200 hover:border-red-200 hover:bg-red-50 hover:text-red-700 text-slate-600 flex items-center justify-center transition-colors"
+            >
+              <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H9m4 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
+              </svg>
+            </button>
+          </>
+        ) : (
+          <>
+            <button
+              type="button"
+              onClick={() => openCreateModal()}
+              className="w-full rounded-xl bg-[#7F101D] hover:bg-[#5E0A14] text-white text-xs font-bold py-2.5 px-4 transition-colors shadow-sm inline-flex items-center justify-center gap-1.5"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14" />
+              </svg>
+              <span>Input Siswa Baru</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              disabled={loggingOut}
+              className="w-full rounded-xl border border-slate-200 hover:border-red-200 hover:bg-red-50 hover:text-red-700 text-slate-600 text-xs font-semibold py-2 px-4 transition-colors inline-flex items-center justify-center gap-1.5"
+            >
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={1.9} viewBox="0 0 24 24" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H9m4 4v1a2 2 0 01-2 2H6a2 2 0 01-2-2V7a2 2 0 012-2h5a2 2 0 012 2v1" />
+              </svg>
+              <span>{loggingOut ? "Keluar..." : "Keluar Sesi Admin"}</span>
+            </button>
+          </>
+        )}
       </div>
     </div>
   );
@@ -1196,8 +1414,14 @@ export function AdminDashboardClient({
 
       {/* TOP BAR */}
       <header className="sticky top-0 z-40 h-16 w-full bg-white border-b border-slate-100 flex items-center justify-between px-4 lg:px-0 print:hidden">
-        {/* Left Brand Slot aligned with Sidebar Width */}
-        <div className="flex items-center gap-3 lg:w-56 xl:w-60 lg:px-6 shrink-0">
+        {/* Left Brand Slot aligned smoothly with Sidebar Width */}
+        <div
+          className={`flex items-center gap-2.5 shrink-0 transition-[width,padding] duration-200 ease-out lg:border-r lg:border-slate-100 lg:h-full ${
+            sidebarCollapsed
+              ? "lg:w-[72px] lg:justify-center lg:px-2"
+              : "lg:w-60 lg:justify-between lg:px-5"
+          }`}
+        >
           <button
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
@@ -1211,25 +1435,51 @@ export function AdminDashboardClient({
           <button
             type="button"
             onClick={() => navigateSection("dashboard")}
-            className="flex items-center gap-2.5 text-left"
+            title="Nirwana Art Studio Admin"
+            className="flex items-center gap-2.5 text-left min-w-0"
           >
             <img
               src={SITE_CONFIG.logoPath}
               alt="Nirwana Art Studio"
               width={32}
               height={32}
-              className="w-8 h-8 object-contain"
+              className="w-8 h-8 object-contain shrink-0"
             />
-            <span className="text-[15px] font-extrabold tracking-tight text-[#5E0A14]">
+            <span
+              className={`text-[15px] font-extrabold tracking-tight text-[#5E0A14] whitespace-nowrap ${
+                sidebarCollapsed ? "lg:hidden" : ""
+              }`}
+            >
               Nirwana
               <span className="font-semibold text-slate-600 ml-1 text-xs">Admin</span>
             </span>
           </button>
         </div>
 
-        {/* Center-Left Search Box */}
-        <div className="hidden md:flex flex-1 max-w-md lg:ml-6">
-          <div className="flex w-full items-stretch rounded-lg overflow-hidden border border-slate-200/80 bg-[#F4F5F7] focus-within:border-[#7F101D]/45 focus-within:bg-white transition-colors">
+        {/* Desktop Sidebar Mode Toggle (Icon Mode <-> Wide Mode) + Search Box */}
+        <div className="hidden md:flex flex-1 items-center gap-3 lg:ml-4 max-w-xl">
+          <button
+            type="button"
+            onClick={toggleSidebarMode}
+            aria-pressed={sidebarCollapsed}
+            title={sidebarCollapsed ? "Perlebar sidebar (Mode Lebar)" : "Ringkas sidebar (Mode Ikon)"}
+            aria-label={sidebarCollapsed ? "Perlebar sidebar ke mode lebar" : "Ringkas sidebar ke mode ikon"}
+            className="hidden lg:inline-flex items-center justify-center w-9 h-9 rounded-lg border border-slate-200 bg-white hover:bg-[#FDF2F3] hover:border-[#7F101D]/30 hover:text-[#7F101D] text-slate-600 transition-colors shrink-0"
+          >
+            {sidebarCollapsed ? (
+              <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 4v16M13 10l2.5 2-2.5 2" />
+              </svg>
+            ) : (
+              <svg className="w-[18px] h-[18px]" fill="none" stroke="currentColor" strokeWidth={1.85} viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="4" width="18" height="16" rx="2" />
+                <path strokeLinecap="round" strokeLinejoin="round" d="M9 4v16M15.5 10L13 12l2.5 2" />
+              </svg>
+            )}
+          </button>
+
+          <div className="flex flex-1 max-w-md items-stretch rounded-lg overflow-hidden border border-slate-200/80 bg-[#F4F5F7] focus-within:border-[#7F101D]/45 focus-within:bg-white transition-colors">
             <input
               id="admin-search-desktop"
               name="q"
@@ -1401,17 +1651,21 @@ export function AdminDashboardClient({
                 ✕
               </button>
             </div>
-            {renderSidebarContent()}
+            {renderSidebarContent(false)}
           </aside>
         </div>
       )}
 
       {/* 3-COLUMN WORKSPACE SHELL */}
       <div className="flex-1 w-full flex items-stretch">
-        {/* Column 1: Left White Sidebar */}
-        <aside className="hidden lg:block w-56 xl:w-60 shrink-0 bg-white border-r border-slate-100 print:hidden">
-          <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto">
-            {renderSidebarContent()}
+        {/* Column 1: Left White Collapsible Sidebar (Wide Mode <-> Icon Mode) */}
+        <aside
+          className={`hidden lg:block shrink-0 bg-white border-r border-slate-100 transition-[width] duration-200 ease-out print:hidden ${
+            sidebarCollapsed ? "w-[72px]" : "w-60"
+          }`}
+        >
+          <div className="sticky top-16 h-[calc(100vh-4rem)] overflow-y-auto overflow-x-hidden">
+            {renderSidebarContent(sidebarCollapsed)}
           </div>
         </aside>
 
