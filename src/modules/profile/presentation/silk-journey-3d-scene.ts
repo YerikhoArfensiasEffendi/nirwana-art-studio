@@ -42,6 +42,7 @@ interface RealisticMonumentNode {
   readonly baseScale: number;
   readonly isClimax: boolean;
   readonly isFinale: boolean;
+  readonly isFrontShowcase: boolean;
 }
 
 interface ProceduralTextures {
@@ -1116,15 +1117,19 @@ function buildMonumentByChapter(
 
     hero.add(bowGroup);
   } else if (index === 7) {
-    // 2024–2025: Astrolab Cakra & Segel Emas Penata Tari (Digitalisasi & Sertifikasi)
+    // 2024–2025: Custom 3D PBR Dance Sculpture (loaded asynchronously with Astrolabe fallback)
+    const stageGroup = new THREE.Group();
+
+    const fallbackGroup = new THREE.Group();
+    fallbackGroup.name = "pos7-fallback";
+
     const plinth = buildFloatingLotusPlinth(mats, 0.64);
     plinth.position.y = -0.82;
-    hero.add(plinth);
+    fallbackGroup.add(plinth);
 
     const astrolabe = new THREE.Group();
     astrolabe.position.y = 0.04;
 
-    // 3 Calibrated Concentric Engraved Brass Armillary Rings
     const ringOuter = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.028, 12, 72), mats.antiqueGold);
     const ringMid = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.022, 12, 64), mats.brightGold);
     const ringInner = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.018, 10, 56), mats.silverSteel);
@@ -1133,16 +1138,6 @@ function buildMonumentByChapter(
     astrolabe.add(ringOuter, ringMid, ringInner);
     accentSpinners.push(ringMid, ringInner);
 
-    // 12 Degree Calibration Notches on Outer Ring
-    for (let k = 0; k < 12; k++) {
-      const a = (k / 12) * Math.PI * 2;
-      const tick = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.075, 0.022), mats.brightGold);
-      tick.position.set(Math.cos(a) * 0.76, Math.sin(a) * 0.76, 0);
-      tick.rotation.z = a + Math.PI / 2;
-      ringOuter.add(tick);
-    }
-
-    // Central Carved Gold Choreographer Seal Medallion
     const sealDisc = new THREE.Mesh(
       new THREE.CylinderGeometry(0.28, 0.28, 0.06, 32),
       mats.lacquerCrimson
@@ -1154,8 +1149,23 @@ function buildMonumentByChapter(
       makeLanternCoreMat(0xfff4cf, 0xf5be3c, 1.3)
     );
     astrolabe.add(sealDisc, sealRim, sealCore);
+    fallbackGroup.add(astrolabe);
+    stageGroup.add(fallbackGroup);
 
-    hero.add(astrolabe);
+    const glbSlot = new THREE.Group();
+    glbSlot.name = "pos7-glb-slot";
+    glbSlot.position.y = 0.04;
+    stageGroup.add(glbSlot);
+
+    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.4, 14, 1.4);
+    keySpotlight.position.set(0.55, 0.9, 2.35);
+    stageGroup.add(keySpotlight);
+
+    const rimSpotlight = new THREE.PointLight(0xd92646, 2.2, 11, 1.5);
+    rimSpotlight.position.set(-1.3, 0.45, -1.55);
+    stageGroup.add(rimSpotlight);
+
+    hero.add(stageGroup);
   } else {
     // 2026 FINALE: Custom 3D PBR Emblem Nirwana Art Studio Wonosobo (centered floating hero, unobstructed)
     const sanctuary = new THREE.Group();
@@ -1531,22 +1541,31 @@ export function createSilkJourney3DScene(
       accentSpinners,
       haloSprite,
       basePos: pt.clone(),
-      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : 0.94,
+      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 ? 1.02 : 0.94,
       isClimax,
-      isFinale
+      isFinale,
+      isFrontShowcase: isFinale || idx === 7
     };
   });
 
-  // Load the custom 3D PBR GLB hero model into the final stop (Pos 09 / 2026)
-  const finaleNode = nodes[nodes.length - 1];
-  const finaleGlbSlot = finaleNode?.heroPivot.getObjectByName("finale-glb-slot");
-  const finaleFallback = finaleNode?.heroPivot.getObjectByName("finale-fallback");
-  let loadedFinaleModel: THREE.Object3D | null = null;
+  // Load custom web-optimized 3D PBR GLB hero models into Pos 08 (2024–2025) & Pos 09 (2026)
+  const gltfLoader = new GLTFLoader();
+  const loadedCustomModels: THREE.Object3D[] = [];
 
-  if (finaleGlbSlot) {
-    const gltfLoader = new GLTFLoader();
+  const mountCustomPbrModel = (opts: {
+    readonly node: RealisticMonumentNode | undefined;
+    readonly slotName: string;
+    readonly fallbackName: string;
+    readonly url: string;
+    readonly targetMaxSpan: number;
+    readonly rotationY: number;
+  }) => {
+    const slot = opts.node?.heroPivot.getObjectByName(opts.slotName);
+    const fallback = opts.node?.heroPivot.getObjectByName(opts.fallbackName);
+    if (!slot) return;
+
     gltfLoader.load(
-      "/models/nirwana-finale-3d.glb",
+      opts.url,
       (gltf) => {
         const model = gltf.scene;
         if (isDisposed) {
@@ -1554,14 +1573,14 @@ export function createSilkJourney3DScene(
           return;
         }
 
-        // Orient front carved relief toward the camera (+Z) and center cleanly around origin
-        model.rotation.y = -Math.PI / 2;
+        // Orient front carved relief toward the camera (+Z) and normalize size cleanly around origin
+        model.rotation.y = opts.rotationY;
         model.updateMatrixWorld(true);
 
         const rawBox = new THREE.Box3().setFromObject(model);
         const rawSize = rawBox.getSize(new THREE.Vector3());
-        const targetHeight = 2.02;
-        const uniformScale = rawSize.y > 0.001 ? targetHeight / rawSize.y : 2.0;
+        const maxSpan = Math.max(rawSize.x, rawSize.y);
+        const uniformScale = maxSpan > 0.001 ? opts.targetMaxSpan / maxSpan : 2.0;
         model.scale.setScalar(uniformScale);
         model.updateMatrixWorld(true);
 
@@ -1585,18 +1604,18 @@ export function createSilkJourney3DScene(
           }
         });
 
-        if (finaleFallback && finaleFallback.parent) {
-          finaleFallback.parent.remove(finaleFallback);
+        if (fallback && fallback.parent) {
+          fallback.parent.remove(fallback);
           // Dispose only fallback's private geometries; keep shared PBR materials intact for other monuments
-          finaleFallback.traverse((child) => {
+          fallback.traverse((child) => {
             if (child instanceof THREE.Mesh) {
               child.geometry.dispose();
             }
           });
         }
 
-        loadedFinaleModel = model;
-        finaleGlbSlot.add(model);
+        loadedCustomModels.push(model);
+        slot.add(model);
         if (!isRunning) {
           renderer.render(scene, camera);
         }
@@ -1606,7 +1625,25 @@ export function createSilkJourney3DScene(
         // Keep procedural fallback intact if model download fails
       }
     );
-  }
+  };
+
+  mountCustomPbrModel({
+    node: nodes[7],
+    slotName: "pos7-glb-slot",
+    fallbackName: "pos7-fallback",
+    url: "/models/nirwana-2024-3d.glb",
+    targetMaxSpan: 2.18,
+    rotationY: -Math.PI / 2
+  });
+
+  mountCustomPbrModel({
+    node: nodes[nodes.length - 1],
+    slotName: "finale-glb-slot",
+    fallbackName: "finale-fallback",
+    url: "/models/nirwana-finale-3d.glb",
+    targetMaxSpan: 2.02,
+    rotationY: -Math.PI / 2
+  });
 
   // G. Atmospheric Sanctuary Firefly Embers + Fine Silk-Trail Stardust Motes
   const totalParticles = 340;
@@ -1783,9 +1820,9 @@ export function createSilkJourney3DScene(
       node.group.position.y =
         node.basePos.y + Math.sin(elapsed * 1.05 + i * 1.2) * (0.08 + proximity * 0.045);
 
-      // Gentle dignified exhibition turn (finale gently sways front-facing so the carved PBR face stays clearly visible)
-      if (node.isFinale) {
-        node.heroPivot.rotation.y = Math.sin(elapsed * 0.48) * 0.34;
+      // Gentle dignified exhibition turn (custom PBR showcase models sway front-facing so details stay clearly visible)
+      if (node.isFrontShowcase) {
+        node.heroPivot.rotation.y = Math.sin(elapsed * 0.48 + i * 0.7) * 0.34;
       } else {
         node.heroPivot.rotation.y = Math.sin(elapsed * 0.38 + i * 0.9) * 0.42 + elapsed * 0.14;
       }
@@ -1847,10 +1884,10 @@ export function createSilkJourney3DScene(
         window.cancelAnimationFrame(rafId);
         rafId = null;
       }
-      if (loadedFinaleModel) {
-        disposeObjectResources(loadedFinaleModel);
-        loadedFinaleModel = null;
+      for (const m of loadedCustomModels) {
+        disposeObjectResources(m);
       }
+      loadedCustomModels.length = 0;
       disposeObjectResources(scene);
       textures.silkColor?.dispose();
       textures.silkBump?.dispose();
