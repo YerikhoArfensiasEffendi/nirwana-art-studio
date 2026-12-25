@@ -3,7 +3,7 @@
     {
       "id": "seni-tari",
       "name": "Seni Tari",
-      "summary": "Olah gerak, irama, dan rasa tari yang disesuaikan dengan usia serta tahap tumbuh kembang murid, dari pengenalan dasar hingga penguasaan panggung.",
+      "summary": "Kegiatan olah gerak, irama, dan rasa dalam menari yang disesuaikan dengan usia dan kemampuan peserta. Peserta belajar secara bertahap, mulai dari pengenalan gerak dasar hingga berlatih tampil dalam kegiatan sanggar.",
       "repertoire": [
         "Tari Klasik",
         "Tari Tradisional Kerakyatan",
@@ -15,7 +15,7 @@
     {
       "id": "karawitan",
       "name": "Karawitan",
-      "summary": "Mengenal tabuhan gamelan, musik tradisi Jawa, dan iringan khas Wonosobo yang menyatu dengan napas gerak tari.",
+      "summary": "Pengenalan gamelan dan musik tradisi sebagai bagian dari pengalaman berkesenian. Peserta dapat mengenal alat musik, irama, dan iringan yang berkaitan dengan seni tari dan pertunjukan.",
       "repertoire": [
         "Pengenalan dan pembelajaran musik tradisional Jawa Tengah",
         "Pengenalan dan pembelajaran musik khas Wonosobo",
@@ -25,7 +25,7 @@
     {
       "id": "drama-teater",
       "name": "Drama & Teater",
-      "summary": "Latihan olah tubuh, penjiwaan peran, dan pentas lakon budaya dari panggung tradisi hingga garapan drama tari lintas usia.",
+      "summary": "Kegiatan olah tubuh, pengenalan peran, dan latihan berekspresi lewat seni pertunjukan. Peserta dapat belajar bermain peran serta mengenal garapan pentas bersama teman-teman dari berbagai usia.",
       "repertoire": [
         "Wayang Orang",
         "Kethoprak",
@@ -46,7 +46,7 @@
       "isActive": true,
       "scheduleSummary": "Setiap Sabtu, 13.30 WIB — Training Center Don Bosco Wonosobo",
       "image": "/images/sanggar/kelas-ngrayung.jpg",
-      "summary": "Pengenalan gerak dasar tari tradisional dengan pendekatan bermain, ceria, dan ramah anak untuk melatih motorik serta rasa percaya diri.",
+      "summary": "Kelas pengenalan tari yang diberikan dengan cara sederhana dan menyenangkan. Peserta diperkenalkan pada gerak-gerak dasar sambil belajar mengenal irama dan musik.",
       "highlights": [
         "Pengenalan wiraga, wirama, dan gerak dasar tari anak",
         "Suasana latihan hangat, seru, dan suportif bersama instruktur muda",
@@ -68,7 +68,7 @@
       "isActive": true,
       "scheduleSummary": "Setiap Sabtu, 13.30 WIB — Training Center Don Bosco Wonosobo",
       "image": "/images/sanggar/kelas-tawing.jpg",
-      "summary": "Pembentukan dasar sikap tubuh, ritme gerak, dan penguasaan tari tradisional serta tari kreasi anak tingkat awal.",
+      "summary": "Kelas tari dengan materi pengenalan gerak dasar tari. Peserta belajar dari gerak sederhana secara bertahap, didampingi para instruktur.",
       "highlights": [
         "Teknik sikap dasar tari klasik dan kerakyatan",
         "Pelatihan kekompakan gerak berkelompok dan kepekaan irama",
@@ -90,7 +90,7 @@
       "isActive": true,
       "scheduleSummary": "Setiap Sabtu, 13.30 WIB — Training Center Don Bosco Wonosobo",
       "image": "/images/sanggar/kelas-sindhet.jpg",
-      "summary": "Pendalaman teknik gerak, transisi tari kreasi Nusantara, serta penguatan ekspresi untuk kompetisi maupun pementasan panggung.",
+      "summary": "Kelas tari dengan materi rangkaian gerak yang lebih beragam. Peserta mulai berlatih menarikan gerak yang lebih panjang dan belajar menari bersama dalam kelompok.",
       "highlights": [
         "Penguasaan ragam gerak tari tradisi Jawa dan Kreasi Nusantara",
         "Pengembangan ekspresi (wirasa) dan ketepatan pola lantai",
@@ -112,7 +112,7 @@
       "isActive": true,
       "scheduleSummary": "Setiap Sabtu, 13.30 WIB — Training Center Don Bosco Wonosobo",
       "image": "/images/sanggar/kelas-lumaksono.jpg",
-      "summary": "Pematangan karakter tari, dinamika panggung, dan repertoar tari tradisi maupun kerakyatan untuk persiapan pentas besar.",
+      "summary": "Kelas tari dengan materi yang disesuaikan kemampuan peserta, mencakup pengenalan ragam tari yang lebih luas. Peserta berlatih menari dengan lebih rapi dan penuh penghayatan.",
       "highlights": [
         "Repertoar tari tingkat lanjut termasuk tari tradisi & kreasi daerah",
         "Pembentukan karakter penari dan kesiapan mental panggung terbuka",
@@ -134,7 +134,7 @@
       "isActive": true,
       "scheduleSummary": "Setiap Sabtu, 13.30 WIB — Training Center Don Bosco Wonosobo",
       "image": "/images/sanggar/kelas-nikelwarti.jpg",
-      "summary": "Pendalaman repertoar panggung, eksplorasi koreografi baru, tata rias tari, serta keterlibatan langsung di pementasan dan festival budaya.",
+      "summary": "Kelas tari yang mencakup berbagai ragam tari. Peserta dapat mengenal beragam jenis tari dan berlatih untuk tampil dalam kegiatan sanggar.",
       "highlights": [
         "Penguasaan repertoar seperti Tari Topeng Soiling, Jathilan, Ganong, & Puspita Sakanti",
         "Kesempatan mengikuti workshop tata rias panggung dan kolaborasi lintas daerah",
@@ -156,7 +156,7 @@
       "isActive": true,
       "scheduleSummary": "Setiap Sabtu, 13.30 WIB / Jadwal sesuai kesepakatan — Training Center Don Bosco Wonosobo",
       "image": "/images/sanggar/kelas-kunthi.jpg",
-      "summary": "Pendampingan intensif satu-lawan-satu atau kelompok kecil untuk persiapan lomba FLS2N, pentas khusus, atau pendalaman repertoar tertentu.",
+      "summary": "Kelas tari yang terbuka bagi siapa saja, termasuk yang belum pernah menari. Kegiatan dilakukan secara santai, dengan suasana yang akrab dan penuh kebersamaan.",
       "highlights": [
         "Materi dan tempo latihan disesuaikan penuh dengan target peserta",
         "Fokus pematangan teknik, ekspresi, dan komposisi koreografi lomba",

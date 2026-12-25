@@ -153,8 +153,9 @@
       "name": "Safa",
       "role": "Apresiasi Gelar Seni",
       "division": "Divisi & Biro Sanggar",
-      "photo": "/images/sanggar/logo-nirwana.png",
-      "hasRealPhoto": false,
+      "photo": "/images/sanggar/pengurus-safa.jpg",
+      "hasRealPhoto": true,
+      "photoPosition": "50% 68%",
       "contact": "Melalui Admin Resmi NASW",
       "bio": "Mengawal persiapan panggung pementasan, agenda gelar seni Extravaganza, dan keterlibatan murid di berbagai festival budaya."
     },
