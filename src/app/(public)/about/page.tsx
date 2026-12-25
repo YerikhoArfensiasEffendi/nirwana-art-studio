@@ -255,10 +255,6 @@ export default function AboutPage() {
                 </div>
               </div>
 
-              <p className="text-xs text-slate-500 border-l-2 border-slate-300 pl-4 leading-relaxed">
-                <strong className="text-slate-700">Catatan Tim Pengajar:</strong>{" "}
-                {profile.founder.activeInstructorsNote}
-              </p>
             </div>
           </div>
         </div>

@@ -302,9 +302,6 @@ export default function PengurusPage() {
                     </a>
                   )}
                 </div>
-                <p className="pt-3 text-xs text-slate-500 border-l-2 border-[#D4AF37] pl-4 leading-relaxed">
-                  <strong className="text-slate-700">Catatan:</strong> {org.updateNote}
-                </p>
               </div>
             </div>
           )}
