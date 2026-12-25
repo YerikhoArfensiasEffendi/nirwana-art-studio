@@ -2,6 +2,7 @@ import { normalizeIndonesianPhone } from "@/modules/registration/domain/value-ob
 import type { StudentRepository } from "@/modules/students/domain/contracts/student-repository";
 import {
   calculateStudentBilling,
+  generateReceiptNumber,
   summarizeStudents,
   type StudentRecord,
   type StudentSummaryMetrics
@@ -59,10 +60,18 @@ export async function createStudentUseCase(
     paidAmountIDR: payload.paidAmountIDR
   });
 
+  const resolvedUniformStatus =
+    payload.uniformStatus ??
+    (payload.uniformType === "none" ? "NOT_ORDERED" : "ORDERED");
+  const resolvedSppStartPeriod =
+    payload.sppStartPeriod?.trim() || payload.enrollmentDate.slice(0, 7);
+
   const baseData = {
     fullName: payload.fullName.trim(),
     classSlug: payload.classSlug,
     enrollmentDate: payload.enrollmentDate,
+    membershipStatus: payload.membershipStatus ?? "ACTIVE",
+    sppStartPeriod: resolvedSppStartPeriod,
     age: payload.age,
     schoolName: payload.schoolName.trim() || null,
     guardianName: payload.guardianName.trim() || null,
@@ -71,6 +80,8 @@ export async function createStudentUseCase(
     includeRegistrationFee: payload.includeRegistrationFee,
     includeMonthlySpp: payload.includeMonthlySpp,
     uniformType: payload.uniformType,
+    uniformSize: payload.uniformSize?.trim() || null,
+    uniformStatus: resolvedUniformStatus,
     extraFeeIDR: payload.extraFeeIDR,
     baseFeeIDR: billing.baseFeeIDR,
     hasScholarship: payload.hasScholarship,
@@ -80,6 +91,10 @@ export async function createStudentUseCase(
     totalDueIDR: billing.totalDueIDR,
     paymentStatus: billing.paymentStatus,
     paidAmountIDR: billing.paidAmountIDR,
+    receiptNo:
+      billing.paymentStatus === "PAID" || billing.paymentStatus === "PARTIAL"
+        ? generateReceiptNumber("REG", payload.enrollmentDate, String(Date.now()))
+        : null,
     notes: payload.notes.trim() || null
   };
 
@@ -120,10 +135,27 @@ export async function updateStudentUseCase(
     paidAmountIDR: payload.paidAmountIDR
   });
 
+  const existing = await repository.findById(id);
+  const resolvedUniformStatus =
+    payload.uniformStatus ??
+    existing?.uniformStatus ??
+    (payload.uniformType === "none" ? "NOT_ORDERED" : "ORDERED");
+  const resolvedSppStartPeriod =
+    payload.sppStartPeriod?.trim() ||
+    existing?.sppStartPeriod ||
+    payload.enrollmentDate.slice(0, 7);
+  const resolvedReceiptNo =
+    billing.paymentStatus === "PAID" || billing.paymentStatus === "PARTIAL"
+      ? existing?.receiptNo ??
+        generateReceiptNumber("REG", payload.enrollmentDate, existing?.studentCode ?? id)
+      : null;
+
   return repository.update(id, {
     fullName: payload.fullName.trim(),
     classSlug: payload.classSlug,
     enrollmentDate: payload.enrollmentDate,
+    membershipStatus: payload.membershipStatus ?? existing?.membershipStatus ?? "ACTIVE",
+    sppStartPeriod: resolvedSppStartPeriod,
     age: payload.age,
     schoolName: payload.schoolName.trim() || null,
     guardianName: payload.guardianName.trim() || null,
@@ -132,6 +164,8 @@ export async function updateStudentUseCase(
     includeRegistrationFee: payload.includeRegistrationFee,
     includeMonthlySpp: payload.includeMonthlySpp,
     uniformType: payload.uniformType,
+    uniformSize: payload.uniformSize?.trim() || null,
+    uniformStatus: resolvedUniformStatus,
     extraFeeIDR: payload.extraFeeIDR,
     baseFeeIDR: billing.baseFeeIDR,
     hasScholarship: payload.hasScholarship,
@@ -141,6 +175,7 @@ export async function updateStudentUseCase(
     totalDueIDR: billing.totalDueIDR,
     paymentStatus: billing.paymentStatus,
     paidAmountIDR: billing.paidAmountIDR,
+    receiptNo: resolvedReceiptNo,
     notes: payload.notes.trim() || null
   });
 }

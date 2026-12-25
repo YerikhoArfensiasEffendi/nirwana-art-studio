@@ -23,7 +23,10 @@ import {
   type SppStatus
 } from "@/modules/spp/domain/spp-record";
 import { createSppRepository } from "@/modules/spp/infrastructure/spp-repository";
-import { formatIDR } from "@/modules/students/domain/entities/student";
+import {
+  formatIDR,
+  generateReceiptNumber
+} from "@/modules/students/domain/entities/student";
 import { createStudentRepository } from "@/modules/students/infrastructure/repositories/create-student-repository";
 
 export const dynamic = "force-dynamic";
@@ -146,12 +149,21 @@ export async function PUT(request: Request) {
 
     const actorName = getSessionDisplayName(session);
     const sppRepo = createSppRepository();
+    const existingRecords = await sppRepo.listByStudent(student.id);
+    const existingForPeriod = existingRecords.find((r) => r.period === parsed.data.period);
+    const receiptNo =
+      finalStatus === "PAID" || finalStatus === "PARTIAL"
+        ? existingForPeriod?.receiptNo ??
+          generateReceiptNumber("SPP", parsed.data.period, student.studentCode)
+        : null;
+
     const saved = await sppRepo.upsert({
       studentId: student.id,
       period: parsed.data.period,
       amountDueIDR,
       amountPaidIDR: finalPaid,
       status: finalStatus,
+      receiptNo,
       paidAt: finalStatus === "PAID" || finalStatus === "PARTIAL" ? new Date().toISOString() : null,
       recordedBy: actorName,
       notes: parsed.data.notes || null

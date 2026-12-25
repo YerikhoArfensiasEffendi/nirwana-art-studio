@@ -2,8 +2,10 @@ import type { PrismaClient, Student as PrismaStudent } from "@prisma/client";
 import type { StudentRepository } from "@/modules/students/domain/contracts/student-repository";
 import type {
   CreateStudentData,
+  MembershipStatus,
   PaymentStatus,
   StudentRecord,
+  UniformFulfillmentStatus,
   UniformType,
   UpdateStudentData
 } from "@/modules/students/domain/entities/student";
@@ -20,6 +22,8 @@ function toRecord(row: PrismaStudent): StudentRecord {
     fullName: row.fullName,
     classSlug: row.classSlug,
     enrollmentDate: row.enrollmentDate,
+    membershipStatus: row.membershipStatus as MembershipStatus,
+    sppStartPeriod: row.sppStartPeriod,
     age: row.age,
     schoolName: row.schoolName,
     guardianName: row.guardianName,
@@ -28,6 +32,8 @@ function toRecord(row: PrismaStudent): StudentRecord {
     includeRegistrationFee: row.includeRegistrationFee,
     includeMonthlySpp: row.includeMonthlySpp,
     uniformType: toUniformType(row.uniformType),
+    uniformSize: row.uniformSize,
+    uniformStatus: row.uniformStatus as UniformFulfillmentStatus,
     extraFeeIDR: row.extraFeeIDR,
     baseFeeIDR: row.baseFeeIDR,
     hasScholarship: row.hasScholarship,
@@ -37,6 +43,7 @@ function toRecord(row: PrismaStudent): StudentRecord {
     totalDueIDR: row.totalDueIDR,
     paymentStatus: row.paymentStatus as PaymentStatus,
     paidAmountIDR: row.paidAmountIDR,
+    receiptNo: row.receiptNo,
     notes: row.notes,
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString()

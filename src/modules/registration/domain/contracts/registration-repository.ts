@@ -22,8 +22,23 @@ export interface RegistrationNotificationPayload {
   readonly registrationNo: string;
   readonly programSlug: string;
   readonly createdAt: Date;
+  readonly fullName?: string;
+  readonly email?: string;
+  readonly phone?: string;
+  readonly age?: number | null;
+  readonly guardianName?: string | null;
+  readonly message?: string | null;
+}
+
+export interface RegistrationAcceptedPayload {
+  readonly registrationNo: string;
+  readonly studentCode: string;
+  readonly fullName: string;
+  readonly email: string;
+  readonly programSlug: string;
 }
 
 export interface RegistrationNotifier {
   notifyNewRegistration(payload: RegistrationNotificationPayload): Promise<void>;
+  notifyRegistrationAccepted?(payload: RegistrationAcceptedPayload): Promise<void>;
 }

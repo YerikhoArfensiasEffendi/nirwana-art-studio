@@ -114,6 +114,8 @@ describe("FileStudentRepository & student use cases", () => {
         fullName: "Nadia Permata",
         classSlug: "kelas-sindhet",
         enrollmentDate: "2026-12-20",
+        membershipStatus: "ACTIVE",
+        sppStartPeriod: "2026-12",
         age: 9,
         schoolName: "SD Negeri 1 Wonosobo",
         guardianName: "Ibu Sari",
@@ -122,6 +124,8 @@ describe("FileStudentRepository & student use cases", () => {
         includeRegistrationFee: true,
         includeMonthlySpp: true,
         uniformType: "child",
+        uniformSize: "Anak M",
+        uniformStatus: "ORDERED",
         extraFeeIDR: 0,
         hasScholarship: true,
         scholarshipType: "Beasiswa Prestasi 50%",
@@ -135,11 +139,15 @@ describe("FileStudentRepository & student use cases", () => {
       expect(created.phone).toBe("+6281234567890");
       expect(created.totalDueIDR).toBe(102500);
       expect(created.paymentStatus).toBe("UNPAID");
+      expect(created.uniformSize).toBe("Anak M");
+      expect(created.receiptNo).toBeNull();
 
       const updated = await updateStudentUseCase(repo, created.id, {
         fullName: "Nadia Permata",
         classSlug: "kelas-sindhet",
         enrollmentDate: "2026-12-20",
+        membershipStatus: "ACTIVE",
+        sppStartPeriod: "2026-12",
         age: 9,
         schoolName: "SD Negeri 1 Wonosobo",
         guardianName: "Ibu Sari",
@@ -148,6 +156,8 @@ describe("FileStudentRepository & student use cases", () => {
         includeRegistrationFee: true,
         includeMonthlySpp: true,
         uniformType: "child",
+        uniformSize: "Anak M",
+        uniformStatus: "DELIVERED",
         extraFeeIDR: 0,
         hasScholarship: true,
         scholarshipType: "Beasiswa Prestasi 50%",
@@ -160,6 +170,8 @@ describe("FileStudentRepository & student use cases", () => {
 
       expect(updated?.paymentStatus).toBe("PAID");
       expect(updated?.paidAmountIDR).toBe(102500);
+      expect(updated?.uniformStatus).toBe("DELIVERED");
+      expect(updated?.receiptNo).toMatch(/^KWT-REG-202612-/);
 
       const afterUpdate = await listStudentsUseCase(repo);
       const summary = summarizeStudents(afterUpdate.students);
@@ -209,14 +221,18 @@ describe("FileStudentRepository & student use cases", () => {
       fullName: "Siswa Uji Retry",
       classSlug: "kelas-ngrayung",
       enrollmentDate: "2026-12-23",
+      membershipStatus: "ACTIVE",
+      sppStartPeriod: "2026-12",
       age: 6,
       schoolName: "",
       guardianName: "Ibu Uji",
       phone: "081234567891",
       address: "",
       includeRegistrationFee: true,
-      includeMonthlySpp: true,
+      includeMonthlySpp: false,
       uniformType: "child",
+      uniformSize: "",
+      uniformStatus: "ORDERED",
       extraFeeIDR: 0,
       hasScholarship: false,
       scholarshipType: "",

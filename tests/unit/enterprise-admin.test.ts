@@ -24,12 +24,19 @@ import type { AuditLogRecord } from "@/modules/audit/domain/audit-log";
 import { BlobAuditLogRepository } from "@/modules/audit/infrastructure/audit-log-repository";
 import {
   buildMonthlySppLedger,
+  buildStudentYearSppMatrix,
   computeStudentMonthlySppDue,
   isValidSppPeriod,
   type MonthlySppRecord
 } from "@/modules/spp/domain/spp-record";
 import { BlobSppRepository } from "@/modules/spp/infrastructure/spp-repository";
 import type { StudentRecord } from "@/modules/students/domain/entities/student";
+import {
+  buildInitialBillReminderWaLink,
+  buildPaymentReceiptWaLink,
+  buildSppReminderWaLink,
+  formatPeriodIndonesian
+} from "@/shared/utils/whatsapp-templates";
 
 function createMemoryAdapter<T>(): BlobJsonStoreAdapter<T> {
   let value: T | null = null;
@@ -143,17 +150,17 @@ describe("Enterprise Monthly SPP Ledger & Audit Log", () => {
       phone: "+6281200002222",
       address: "Wonosobo",
       includeRegistrationFee: true,
-      includeMonthlySpp: true,
+      includeMonthlySpp: false,
       uniformType: "child",
       extraFeeIDR: 0,
-      baseFeeIDR: 205000,
+      baseFeeIDR: 130000,
       hasScholarship: true,
       scholarshipType: "Beasiswa 50%",
       scholarshipPercent: 50,
-      scholarshipDiscountIDR: 102500,
-      totalDueIDR: 102500,
+      scholarshipDiscountIDR: 65000,
+      totalDueIDR: 65000,
       paymentStatus: "PAID",
-      paidAmountIDR: 102500,
+      paidAmountIDR: 65000,
       notes: null,
       createdAt: "2026-12-01T00:00:00.000Z",
       updatedAt: "2026-12-01T00:00:00.000Z"
@@ -205,20 +212,144 @@ describe("Enterprise Monthly SPP Ledger & Audit Log", () => {
       amountDueIDR: 75000,
       amountPaidIDR: 75000,
       status: "PAID",
+      receiptNo: "KWT-SPP-202612-0001",
       paidAt: "2026-12-10T07:00:00.000Z",
       recordedBy: "Dinta (Bendahara)",
       notes: null
     });
 
     const records = await sppRepo.listByPeriod("2026-12");
-    const ledger = buildMonthlySppLedger(sampleStudents, records, "2026-12");
+    const ledger = buildMonthlySppLedger(
+      sampleStudents,
+      records,
+      "2026-12",
+      new Date("2026-12-25T10:00:00+07:00")
+    );
 
     expect(ledger.summary.totalExpectedIDR).toBe(112500);
     expect(ledger.summary.totalCollectedIDR).toBe(75000);
     expect(ledger.summary.totalOutstandingIDR).toBe(37500);
     expect(ledger.summary.paidCount).toBe(1);
     expect(ledger.summary.unpaidCount).toBe(1);
+    expect(ledger.summary.overdueCount).toBe(1);
     expect(ledger.summary.waivedCount).toBe(1);
+
+    // Pre-enrollment month (2026-11) MUST NOT generate phantom arrears
+    const preEnrollment = buildMonthlySppLedger(
+      sampleStudents,
+      [],
+      "2026-11",
+      new Date("2026-12-25T10:00:00+07:00")
+    );
+    expect(preEnrollment.rows).toHaveLength(0);
+    expect(preEnrollment.summary.totalOutstandingIDR).toBe(0);
+  });
+
+  it("prevents double-counting month 1 SPP, pauses ON_LEAVE students on future months, and builds 12-month matrix", () => {
+    const now = new Date("2026-12-25T10:00:00+07:00");
+    const bundledStudent: StudentRecord = {
+      ...sampleStudents[0]!,
+      id: "st-bundle",
+      enrollmentDate: "2026-10-05",
+      sppStartPeriod: "2026-10",
+      includeMonthlySpp: true,
+      paymentStatus: "PAID",
+      receiptNo: "KWT-REG-202610-BUND"
+    };
+    const onLeaveStudent: StudentRecord = {
+      ...sampleStudents[1]!,
+      id: "st-leave",
+      enrollmentDate: "2026-10-05",
+      sppStartPeriod: "2026-10",
+      membershipStatus: "ON_LEAVE"
+    };
+    const pastPaidRecord: MonthlySppRecord = {
+      id: "rec-oct",
+      studentId: "st-leave",
+      period: "2026-10",
+      amountDueIDR: 37500,
+      amountPaidIDR: 37500,
+      status: "PAID",
+      receiptNo: "KWT-SPP-202610-0002",
+      paidAt: "2026-10-08T07:00:00.000Z",
+      recordedBy: "Dinta (Bendahara)",
+      notes: null,
+      createdAt: "2026-10-08T07:00:00.000Z",
+      updatedAt: "2026-10-08T07:00:00.000Z"
+    };
+
+    // Month 1 (2026-10) for bundledStudent auto-marks PAID with includedInInitialBill=true
+    const octLedger = buildMonthlySppLedger(
+      [bundledStudent, onLeaveStudent],
+      [pastPaidRecord],
+      "2026-10",
+      now
+    );
+    expect(octLedger.rows).toHaveLength(2);
+    const bundledRow = octLedger.rows.find((r) => r.student.id === "st-bundle");
+    expect(bundledRow?.status).toBe("PAID");
+    expect(bundledRow?.includedInInitialBill).toBe(true);
+    expect(bundledRow?.remainingDueIDR).toBe(0);
+
+    // Current month (2026-12): onLeaveStudent is paused and excluded, while bundledStudent is overdue
+    const decLedger = buildMonthlySppLedger(
+      [bundledStudent, onLeaveStudent],
+      [pastPaidRecord],
+      "2026-12",
+      now
+    );
+    expect(decLedger.rows).toHaveLength(1);
+    expect(decLedger.rows[0]?.student.id).toBe("st-bundle");
+    expect(decLedger.rows[0]?.isOverdue).toBe(true);
+
+    // 12-month matrix for bundledStudent in 2026
+    const matrix = buildStudentYearSppMatrix(bundledStudent, [], 2026, now);
+    expect(matrix).toHaveLength(12);
+    expect(matrix[8]?.status).toBe("NOT_ENROLLED"); // Sep
+    expect(matrix[9]?.status).toBe("PAID"); // Oct (covered by initial bill)
+    expect(matrix[10]?.status).toBe("OVERDUE"); // Nov
+    expect(matrix[11]?.status).toBe("OVERDUE"); // Dec (past 10th)
+
+    // 12-month matrix for onLeaveStudent keeps Oct PAID and marks Dec INACTIVE
+    const leaveMatrix = buildStudentYearSppMatrix(onLeaveStudent, [pastPaidRecord], 2026, now);
+    expect(leaveMatrix[9]?.status).toBe("PAID");
+    expect(leaveMatrix[11]?.status).toBe("INACTIVE");
+  });
+
+  it("formats WhatsApp reminder and receipt links cleanly in Indonesian", () => {
+    expect(formatPeriodIndonesian("2026-12")).toBe("Desember 2026");
+
+    const sppWa = buildSppReminderWaLink({
+      student: sampleStudents[0]!,
+      programName: "Kelas Ngrayung",
+      period: "2026-12",
+      remainingDueIDR: 75000,
+      isOverdue: true
+    });
+    expect(sppWa).toContain("https://wa.me/6281200001111?text=");
+    expect(decodeURIComponent(sppWa)).toContain("melewati batas tanggal 10");
+    expect(decodeURIComponent(sppWa)).toContain("75.000");
+
+    const initialWa = buildInitialBillReminderWaLink({
+      student: { ...sampleStudents[0]!, paymentStatus: "UNPAID", paidAmountIDR: 0 },
+      programName: "Kelas Ngrayung"
+    });
+    expect(initialWa).toContain("https://wa.me/6281200001111?text=");
+
+    const receiptWa = buildPaymentReceiptWaLink({
+      phone: "0812-3456-7890",
+      guardianName: "Ibu A",
+      studentName: "Siswa Reguler",
+      studentCode: "NASW-2026-001",
+      programName: "Kelas Ngrayung",
+      receiptNo: "KWT-SPP-202612-0001",
+      itemLabel: "SPP Desember 2026",
+      amountPaidIDR: 75000,
+      statusLabel: "LUNAS",
+      recordedBy: "Dinta (Bendahara)"
+    });
+    expect(receiptWa).toContain("https://wa.me/6281234567890?text=");
+    expect(decodeURIComponent(receiptWa)).toContain("KWT-SPP-202612-0001");
   });
 
   it("appends and lists newest audit logs first", async () => {

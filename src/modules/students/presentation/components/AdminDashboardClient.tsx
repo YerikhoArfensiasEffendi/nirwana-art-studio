@@ -23,16 +23,32 @@ import type {
   MonthlySppSummary,
   SppLedgerRow
 } from "@/modules/spp/domain/spp-record";
+import {
+  PaymentReceiptModal,
+  type ReceiptModalData
+} from "@/modules/spp/presentation/components/PaymentReceiptModal";
 import { SppLedgerPanel } from "@/modules/spp/presentation/components/SppLedgerPanel";
 import {
   formatIDR,
+  generateReceiptNumber,
+  getStudentMembershipStatus,
+  getStudentSppStartPeriod,
+  getStudentUniformStatus,
+  MEMBERSHIP_STATUS_LABELS,
+  OFFICIAL_FEES_IDR,
   summarizeStudents,
+  UNIFORM_STATUS_LABELS,
   type PaymentStatus,
   type StudentRecord
 } from "@/modules/students/domain/entities/student";
+import { StudentDetailDrawer } from "@/modules/students/presentation/components/StudentDetailDrawer";
 import { StudentFormModal } from "@/modules/students/presentation/components/StudentFormModal";
 import type { StudentInputPayload } from "@/modules/students/presentation/schemas/student-schema";
 import { buildCsvContent } from "@/shared/utils/csv";
+import {
+  buildInitialBillReminderWaLink,
+  formatPeriodIndonesian
+} from "@/shared/utils/whatsapp-templates";
 
 const LEGACY_STORAGE_KEY = "nasw_admin_students_v1";
 
@@ -149,6 +165,8 @@ function studentToPayload(student: StudentRecord, nextStatus?: PaymentStatus): S
     fullName: student.fullName,
     classSlug: student.classSlug as StudentInputPayload["classSlug"],
     enrollmentDate: student.enrollmentDate,
+    membershipStatus: getStudentMembershipStatus(student),
+    sppStartPeriod: getStudentSppStartPeriod(student),
     age: student.age,
     schoolName: student.schoolName ?? "",
     guardianName: student.guardianName ?? "",
@@ -157,6 +175,8 @@ function studentToPayload(student: StudentRecord, nextStatus?: PaymentStatus): S
     includeRegistrationFee: student.includeRegistrationFee,
     includeMonthlySpp: student.includeMonthlySpp,
     uniformType: student.uniformType,
+    uniformSize: student.uniformSize ?? "",
+    uniformStatus: getStudentUniformStatus(student),
     extraFeeIDR: student.extraFeeIDR,
     hasScholarship: student.hasScholarship,
     scholarshipType: student.scholarshipType ?? "",
@@ -198,12 +218,15 @@ export function AdminDashboardClient({
   const [registrations, setRegistrations] = useState<SerializedRegistration[]>([
     ...initialRegistrations
   ]);
+  const [sppSummary, setSppSummary] = useState<MonthlySppSummary>(initialSppSummary);
   const [auditLogs, setAuditLogs] = useState<AuditLogRecord[]>([...initialAuditLogs]);
   const [refreshingAudit, setRefreshingAudit] = useState(false);
   const [activeNav, setActiveNav] = useState<NavSection>("dashboard");
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(
     initialStudents[0]?.id ?? null
   );
+  const [drawerStudentId, setDrawerStudentId] = useState<string | null>(null);
+  const [activeReceipt, setActiveReceipt] = useState<ReceiptModalData | null>(null);
   const [showWelcomeBanner, setShowWelcomeBanner] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
@@ -297,6 +320,76 @@ export function AdminDashboardClient({
   const featuredStudent = useMemo(() => {
     return students.find((s) => s.id === selectedStudentId) ?? students[0] ?? null;
   }, [students, selectedStudentId]);
+
+  const drawerStudent = useMemo(() => {
+    if (!drawerStudentId) return null;
+    return students.find((s) => s.id === drawerStudentId) ?? null;
+  }, [students, drawerStudentId]);
+
+  const openInitialBillReceipt = useCallback(
+    (student: StudentRecord) => {
+      const programName = programMap.get(student.classSlug)?.name ?? student.classSlug;
+      const items: { label: string; amountIDR: number }[] = [];
+      if (student.includeRegistrationFee) {
+        items.push({
+          label: "Biaya Pendaftaran Siswa Baru",
+          amountIDR: OFFICIAL_FEES_IDR.registration
+        });
+      }
+      if (student.includeMonthlySpp) {
+        items.push({
+          label: "SPP Bulan Pertama",
+          amountIDR: OFFICIAL_FEES_IDR.monthlySpp
+        });
+      }
+      if (student.uniformType === "child") {
+        items.push({
+          label: `Seragam Latihan Anak${student.uniformSize ? ` (Ukuran ${student.uniformSize})` : ""}`,
+          amountIDR: OFFICIAL_FEES_IDR.uniformChild
+        });
+      } else if (student.uniformType === "adult") {
+        items.push({
+          label: `Seragam Latihan Dewasa${student.uniformSize ? ` (Ukuran ${student.uniformSize})` : ""}`,
+          amountIDR: OFFICIAL_FEES_IDR.uniformAdult
+        });
+      }
+      if (student.extraFeeIDR > 0) {
+        items.push({
+          label: "Biaya Tambahan / Perlengkapan",
+          amountIDR: student.extraFeeIDR
+        });
+      }
+      if (items.length === 0) {
+        items.push({ label: "Administrasi Siswa", amountIDR: student.baseFeeIDR });
+      }
+
+      setActiveReceipt({
+        receiptNo:
+          student.receiptNo ??
+          generateReceiptNumber("REG", student.enrollmentDate, student.studentCode),
+        issuedDate: student.updatedAt,
+        studentName: student.fullName,
+        studentCode: student.studentCode,
+        programName,
+        phone: student.phone,
+        guardianName: student.guardianName,
+        itemLabel: "Registrasi & Perlengkapan Awal",
+        items,
+        discountIDR: student.scholarshipDiscountIDR,
+        totalDueIDR: student.totalDueIDR,
+        amountPaidIDR: student.paidAmountIDR,
+        statusLabel:
+          student.paymentStatus === "PAID"
+            ? "LUNAS"
+            : student.paymentStatus === "PARTIAL"
+              ? "CICILAN"
+              : "BELUM BAYAR",
+        recordedBy: currentUser.displayName,
+        notes: student.notes
+      });
+    },
+    [programMap, currentUser.displayName]
+  );
 
   const scholarshipStudents = useMemo(
     () => students.filter((s) => s.hasScholarship),
@@ -419,12 +512,13 @@ export function AdminDashboardClient({
       if (!silent) setSyncing(true);
 
       try {
-        const [studentsRes, regsRes] = await Promise.all([
+        const [studentsRes, regsRes, sppRes] = await Promise.all([
           fetch("/api/students", { cache: "no-store" }),
-          fetch("/api/registrations", { cache: "no-store" })
+          fetch("/api/registrations", { cache: "no-store" }),
+          fetch(`/api/spp?period=${encodeURIComponent(initialSppPeriod)}`, { cache: "no-store" })
         ]);
 
-        if (studentsRes.status === 401 || regsRes.status === 401) {
+        if (studentsRes.status === 401 || regsRes.status === 401 || sppRes.status === 401) {
           router.replace("/admin/login");
           return;
         }
@@ -434,12 +528,14 @@ export function AdminDashboardClient({
           return;
         }
 
-        const [studentsData, regsData] = (await Promise.all([
+        const [studentsData, regsData, sppData] = (await Promise.all([
           studentsRes.json(),
-          regsRes.json()
+          regsRes.json(),
+          sppRes.ok ? sppRes.json() : Promise.resolve({})
         ])) as [
           { students?: StudentRecord[] },
-          { registrations?: SerializedRegistration[] }
+          { registrations?: SerializedRegistration[] },
+          { summary?: MonthlySppSummary }
         ];
 
         if (Array.isArray(studentsData.students)) {
@@ -453,6 +549,9 @@ export function AdminDashboardClient({
         }
         if (Array.isArray(regsData.registrations)) {
           setRegistrations(regsData.registrations);
+        }
+        if (sppData.summary) {
+          setSppSummary(sppData.summary);
         }
         setLastSyncedAt(
           new Intl.DateTimeFormat("id-ID", {
@@ -471,7 +570,7 @@ export function AdminDashboardClient({
         if (!silent) setSyncing(false);
       }
     },
-    [router, showToast]
+    [initialSppPeriod, router, showToast]
   );
 
   // Live background sync every 15s + on tab focus/visibility restore
@@ -803,6 +902,10 @@ export function AdminDashboardClient({
           "Nama Lengkap",
           "Kelas",
           "Tanggal Masuk",
+          "Status Keaktifan",
+          "Mulai SPP",
+          "Status Seragam",
+          "Ukuran Seragam",
           "Usia",
           "Sekolah",
           "Orang Tua / Wali",
@@ -811,10 +914,11 @@ export function AdminDashboardClient({
           "Biaya Dasar (IDR)",
           "Beasiswa",
           "Potongan Beasiswa (IDR)",
-          "Total Tagihan (IDR)",
+          "Total Tagihan Awal (IDR)",
           "Sudah Dibayar (IDR)",
           "Sisa Tagihan (IDR)",
           "Status Payment",
+          "No Kuitansi",
           "Catatan"
         ],
         exportList.map((s) => [
@@ -822,6 +926,10 @@ export function AdminDashboardClient({
           s.fullName,
           programMap.get(s.classSlug)?.name ?? s.classSlug,
           s.enrollmentDate,
+          MEMBERSHIP_STATUS_LABELS[getStudentMembershipStatus(s)],
+          getStudentSppStartPeriod(s),
+          UNIFORM_STATUS_LABELS[getStudentUniformStatus(s)],
+          s.uniformSize ?? "",
           s.age ?? "",
           s.schoolName ?? "",
           s.guardianName ?? "",
@@ -834,6 +942,7 @@ export function AdminDashboardClient({
           s.paidAmountIDR,
           Math.max(0, s.totalDueIDR - s.paidAmountIDR),
           s.paymentStatus,
+          s.receiptNo ?? "",
           s.notes ?? ""
         ])
       );
@@ -884,7 +993,8 @@ export function AdminDashboardClient({
   };
 
   const unpaidAttentionCount = summary.unpaidCount + summary.partialCount;
-  const totalNotifications = registrationSummary.pendingCount + unpaidAttentionCount;
+  const totalNotifications =
+    registrationSummary.pendingCount + unpaidAttentionCount + sppSummary.overdueCount;
 
   const mainMenuItems: readonly {
     id: NavSection;
@@ -900,7 +1010,12 @@ export function AdminDashboardClient({
       highlight: registrationSummary.pendingCount > 0
     },
     { id: "students", label: "Semua Siswa", count: students.length },
-    { id: "spp", label: "Buku SPP Bulanan" },
+    {
+      id: "spp",
+      label: "Buku SPP Bulanan",
+      count: sppSummary.overdueCount > 0 ? sppSummary.overdueCount : undefined,
+      highlight: sppSummary.overdueCount > 0
+    },
     { id: "cards", label: "Kartu per Kelas", count: programs.length },
     { id: "scholarship", label: "Beasiswa", count: summary.scholarshipCount },
     { id: "unpaid", label: "Belum Bayar", count: unpaidAttentionCount },
@@ -1453,15 +1568,18 @@ export function AdminDashboardClient({
               {/* Compact Summary Strip (visible on < xl) */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 xl:hidden">
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-                  <p className="text-[11px] text-slate-600 font-semibold">Terbayar</p>
-                  <p className="text-sm font-extrabold text-[#2D1216] mt-0.5 tabular-nums">
-                    {formatIDR(summary.totalCollectedIDR)}
+                  <p className="text-[11px] text-slate-600 font-semibold">Kas Gabungan</p>
+                  <p className="text-sm font-extrabold text-emerald-700 mt-0.5 tabular-nums">
+                    {formatIDR(summary.totalCollectedIDR + sppSummary.totalCollectedIDR)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
-                  <p className="text-[11px] text-slate-600 font-semibold">Sisa Tagihan</p>
+                  <p className="text-[11px] text-slate-600 font-semibold">
+                    SPP {formatPeriodIndonesian(sppSummary.period)}
+                  </p>
                   <p className="text-sm font-extrabold text-[#7F101D] mt-0.5 tabular-nums">
-                    {formatIDR(summary.totalOutstandingIDR)}
+                    {formatIDR(sppSummary.totalCollectedIDR)}
+                    {sppSummary.overdueCount > 0 ? ` (${sppSummary.overdueCount} telat)` : ""}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3.5 border border-slate-100 shadow-[0_2px_12px_rgba(15,23,42,0.03)]">
@@ -1547,16 +1665,27 @@ export function AdminDashboardClient({
               {/* Row 2: Selected Student Profile Card + Scholarship Recipients */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
                 <div className="lg:col-span-7 space-y-3">
-                  <div className="flex items-center justify-between">
+                  <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-[#2D1216]">Identitas Siswa Terpilih</h2>
                     {featuredStudent && (
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(featuredStudent)}
-                        className="text-xs font-semibold text-slate-600 hover:text-[#7F101D] print:hidden"
-                      >
-                        Edit Data
-                      </button>
+                      <div className="flex items-center gap-3 print:hidden">
+                        <button
+                          type="button"
+                          onClick={() => setDrawerStudentId(featuredStudent.id)}
+                          className="text-xs font-bold text-[#7F101D] hover:underline"
+                        >
+                          Kartu SPP 12 Bln →
+                        </button>
+                        {allowManageStudents && (
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(featuredStudent)}
+                            className="text-xs font-semibold text-slate-600 hover:text-[#7F101D]"
+                          >
+                            Edit Data
+                          </button>
+                        )}
+                      </div>
                     )}
                   </div>
 
@@ -1606,21 +1735,41 @@ export function AdminDashboardClient({
                         </dl>
                       </div>
 
-                      <div className="pt-4 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+                      <div className="pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3 text-xs">
                         <div>
-                          <span className="text-slate-600 font-medium">Sekolah / Wali: </span>
-                          <span className="text-slate-700 font-semibold">
-                            {featuredStudent.schoolName ?? "-"}
-                            {featuredStudent.guardianName
-                              ? ` • ${featuredStudent.guardianName}`
-                              : ""}
+                          <span className="text-slate-600 font-medium">Seragam &amp; Keaktifan: </span>
+                          <span className="text-slate-800 font-semibold">
+                            {MEMBERSHIP_STATUS_LABELS[getStudentMembershipStatus(featuredStudent)]} •{" "}
+                            {UNIFORM_STATUS_LABELS[getStudentUniformStatus(featuredStudent)]}
+                            {featuredStudent.uniformSize ? ` (${featuredStudent.uniformSize})` : ""}
                           </span>
                         </div>
-                        <div className="sm:text-right">
-                          <span className="text-slate-600 font-medium">Total Harus Dibayar: </span>
-                          <span className="text-sm font-extrabold text-[#2D1216] tabular-nums">
-                            {formatIDR(featuredStudent.totalDueIDR)}
-                          </span>
+                        <div className="flex flex-wrap items-center gap-2 print:hidden">
+                          {(featuredStudent.paymentStatus === "PAID" ||
+                            featuredStudent.paymentStatus === "PARTIAL") && (
+                            <button
+                              type="button"
+                              onClick={() => openInitialBillReceipt(featuredStudent)}
+                              className="px-2.5 py-1 rounded-lg bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white text-[11px] font-bold transition-colors"
+                            >
+                              Kuitansi PDF
+                            </button>
+                          )}
+                          {Math.max(0, featuredStudent.totalDueIDR - featuredStudent.paidAmountIDR) > 0 && (
+                            <a
+                              href={buildInitialBillReminderWaLink({
+                                student: featuredStudent,
+                                programName:
+                                  programMap.get(featuredStudent.classSlug)?.name ??
+                                  featuredStudent.classSlug
+                              })}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors"
+                            >
+                              Tagih WA ↗
+                            </a>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -2097,15 +2246,34 @@ export function AdminDashboardClient({
                                   {getInitials(student.fullName)}
                                 </div>
                                 <div>
-                                  <p className="font-bold text-[#2D1216] leading-snug">
-                                    {student.fullName}
-                                  </p>
+                                  <button
+                                    type="button"
+                                    onClick={() => setDrawerStudentId(student.id)}
+                                    className="text-left group"
+                                  >
+                                    <p className="font-bold text-[#2D1216] leading-snug group-hover:text-[#7F101D] group-hover:underline">
+                                      {student.fullName}
+                                    </p>
+                                  </button>
                                   <p className="text-[11px] text-slate-600 mt-0.5">
                                     {student.studentCode} •{" "}
                                     <span className="font-semibold text-slate-600">
                                       {prog?.name ?? student.classSlug}
                                     </span>
                                   </p>
+                                  <div className="flex flex-wrap items-center gap-1.5 mt-1">
+                                    {getStudentMembershipStatus(student) !== "ACTIVE" && (
+                                      <span className="inline-flex px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">
+                                        {MEMBERSHIP_STATUS_LABELS[getStudentMembershipStatus(student)]}
+                                      </span>
+                                    )}
+                                    {student.uniformType !== "none" && (
+                                      <span className="inline-flex px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold">
+                                        Seragam: {UNIFORM_STATUS_LABELS[getStudentUniformStatus(student)]}
+                                        {student.uniformSize ? ` (${student.uniformSize})` : ""}
+                                      </span>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                             </td>
@@ -2169,37 +2337,71 @@ export function AdminDashboardClient({
                             </td>
 
                             <td className="py-3.5 pl-3 pr-5 align-top text-right whitespace-nowrap print:hidden">
-                              <div className="inline-flex items-center gap-1.5">
+                              <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                                 <button
                                   type="button"
-                                  disabled={isBusy || student.totalDueIDR === 0}
-                                  onClick={() => void handleTogglePayment(student)}
-                                  className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-40 ${
-                                    student.paymentStatus === "PAID"
-                                      ? "border-slate-200 text-slate-600 hover:bg-slate-100"
-                                      : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
-                                  }`}
+                                  onClick={() => setDrawerStudentId(student.id)}
+                                  className="px-2 py-1 rounded-lg text-[11px] font-bold border border-slate-200 text-slate-700 hover:border-[#7F101D] hover:text-[#7F101D]"
                                 >
-                                  {student.paymentStatus === "PAID" ? "Belum" : "Lunas"}
+                                  Kartu 12 Bln
                                 </button>
-                                <button
-                                  type="button"
-                                  disabled={isBusy}
-                                  onClick={() => openEditModal(student)}
-                                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D] hover:border-rose-200 disabled:opacity-40"
-                                >
-                                  Edit
-                                </button>
-              {allowDelete && (
-                <button
-                  type="button"
-                  disabled={isBusy}
-                  onClick={() => void handleDeleteStudent(student)}
-                  className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50 disabled:opacity-40"
-                >
-                  Hapus
-                </button>
-              )}
+                                {allowManageFinance && (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy || student.totalDueIDR === 0}
+                                    onClick={() => void handleTogglePayment(student)}
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-40 ${
+                                      student.paymentStatus === "PAID"
+                                        ? "border-slate-200 text-slate-600 hover:bg-slate-100"
+                                        : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
+                                    }`}
+                                  >
+                                    {student.paymentStatus === "PAID" ? "Belum" : "Lunas"}
+                                  </button>
+                                )}
+                                {(student.paymentStatus === "PAID" ||
+                                  student.paymentStatus === "PARTIAL") && (
+                                  <button
+                                    type="button"
+                                    onClick={() => openInitialBillReceipt(student)}
+                                    className="px-2 py-1 rounded-lg text-[11px] font-bold bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white transition-colors"
+                                  >
+                                    Kuitansi
+                                  </button>
+                                )}
+                                {remaining > 0 && student.paymentStatus !== "PAID" && (
+                                  <a
+                                    href={buildInitialBillReminderWaLink({
+                                      student,
+                                      programName: prog?.name ?? student.classSlug
+                                    })}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="px-2 py-1 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                                  >
+                                    Tagih WA ↗
+                                  </a>
+                                )}
+                                {allowManageStudents && (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => openEditModal(student)}
+                                    className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D] hover:border-rose-200 disabled:opacity-40"
+                                  >
+                                    Edit
+                                  </button>
+                                )}
+                                {allowDelete && (
+                                  <button
+                                    type="button"
+                                    disabled={isBusy}
+                                    onClick={() => void handleDeleteStudent(student)}
+                                    className="px-2 py-1 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50 disabled:opacity-40"
+                                  >
+                                    Hapus
+                                  </button>
+                                )}
                               </div>
                             </td>
                           </tr>
@@ -2222,6 +2424,9 @@ export function AdminDashboardClient({
               canManageFinance={allowManageFinance}
               onUnauthorized={() => router.replace("/admin/login")}
               onToast={showToast}
+              onOpenReceipt={setActiveReceipt}
+              onSelectStudent={(student) => setDrawerStudentId(student.id)}
+              onSummaryChange={setSppSummary}
               onAuditMutated={() => void handleRefreshAudit()}
             />
           )}
@@ -2442,38 +2647,76 @@ export function AdminDashboardClient({
                                 </div>
                               </div>
 
-                              <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2 print:hidden">
-                                <button
-                                  type="button"
-                                  disabled={isBusy || student.totalDueIDR === 0}
-                                  onClick={() => void handleTogglePayment(student)}
-                                  className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-40 ${
-                                    student.paymentStatus === "PAID"
-                                      ? "border-slate-200 text-slate-600 hover:bg-slate-50"
-                                      : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
-                                  }`}
-                                >
-                                  {student.paymentStatus === "PAID"
-                                    ? "Set Belum Bayar"
-                                    : "Tandai Lunas"}
-                                </button>
+                              <div className="pt-3 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2 print:hidden">
+                                <div className="flex flex-wrap items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => setDrawerStudentId(student.id)}
+                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold border border-slate-200 text-slate-700 hover:border-[#7F101D] hover:text-[#7F101D]"
+                                  >
+                                    Kartu 12 Bln
+                                  </button>
+                                  {allowManageFinance && (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy || student.totalDueIDR === 0}
+                                      onClick={() => void handleTogglePayment(student)}
+                                      className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold border transition-colors disabled:opacity-40 ${
+                                        student.paymentStatus === "PAID"
+                                          ? "border-slate-200 text-slate-600 hover:bg-slate-50"
+                                          : "border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14]"
+                                      }`}
+                                    >
+                                      {student.paymentStatus === "PAID"
+                                        ? "Set Belum Bayar"
+                                        : "Tandai Lunas"}
+                                    </button>
+                                  )}
+                                  {(student.paymentStatus === "PAID" ||
+                                    student.paymentStatus === "PARTIAL") && (
+                                    <button
+                                      type="button"
+                                      onClick={() => openInitialBillReceipt(student)}
+                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white transition-colors"
+                                    >
+                                      Kuitansi
+                                    </button>
+                                  )}
+                                  {remaining > 0 && student.paymentStatus !== "PAID" && (
+                                    <a
+                                      href={buildInitialBillReminderWaLink({
+                                        student,
+                                        programName: program.name
+                                      })}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition-colors"
+                                    >
+                                      Tagih WA ↗
+                                    </a>
+                                  )}
+                                </div>
                                 <div className="flex items-center gap-1.5">
-                                  <button
-                                    type="button"
-                                    disabled={isBusy}
-                                    onClick={() => openEditModal(student)}
-                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D]"
-                                  >
-                                    Edit
-                                  </button>
-                                  <button
-                                    type="button"
-                                    disabled={isBusy}
-                                    onClick={() => void handleDeleteStudent(student)}
-                                    className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50"
-                                  >
-                                    Hapus
-                                  </button>
+                                  {allowManageStudents && (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => openEditModal(student)}
+                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 text-slate-600 hover:text-[#7F101D]"
+                                    >
+                                      Edit
+                                    </button>
+                                  )}
+                                  {allowDelete && (
+                                    <button
+                                      type="button"
+                                      disabled={isBusy}
+                                      onClick={() => void handleDeleteStudent(student)}
+                                      className="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-red-100 text-red-600 hover:bg-red-50"
+                                    >
+                                      Hapus
+                                    </button>
+                                  )}
                                 </div>
                               </div>
                             </article>
@@ -2490,54 +2733,73 @@ export function AdminDashboardClient({
         {/* Column 3: Right White Rail */}
         <aside className="hidden xl:flex flex-col justify-between w-72 shrink-0 bg-white border-l border-slate-100 px-6 py-7 print:hidden">
           <div className="space-y-6">
-            <h2 className="text-sm font-bold text-[#2D1216]">Ringkasan Keuangan</h2>
+            <div>
+              <h2 className="text-sm font-bold text-[#2D1216]">Ringkasan Keuangan</h2>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                Terpisah rapi: Registrasi Awal &amp; SPP Bulanan
+              </p>
+            </div>
 
-            <div className="space-y-5">
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
-                  Rp
+            <div className="space-y-4">
+              <div className="rounded-xl bg-[#FDF2F3] border border-rose-100 p-3.5">
+                <p className="text-[11px] font-bold text-[#7F101D] uppercase tracking-wider">
+                  Total Kas Terkumpul
+                </p>
+                <p className="text-lg font-extrabold text-[#2D1216] tabular-nums mt-0.5">
+                  {formatIDR(summary.totalCollectedIDR + sppSummary.totalCollectedIDR)}
+                </p>
+              </div>
+
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#7F101D] text-white font-bold text-[11px] flex items-center justify-center shrink-0 shadow-sm">
+                  REG
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#2D1216]">Sudah Terbayar</p>
+                  <p className="text-xs font-bold text-[#2D1216]">Registrasi &amp; Seragam</p>
                   <p className="text-sm font-semibold text-emerald-700 tabular-nums mt-0.5">
                     {formatIDR(summary.totalCollectedIDR)}
                   </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
-                  !
-                </div>
-                <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#2D1216]">Sisa Tagihan</p>
-                  <p className="text-sm font-semibold text-[#7F101D] tabular-nums mt-0.5">
-                    {formatIDR(summary.totalOutstandingIDR)}
+                  <p className="text-[11px] text-slate-500 tabular-nums">
+                    Sisa {formatIDR(summary.totalOutstandingIDR)}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
-                  %
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-[#7F101D] text-white font-bold text-[11px] flex items-center justify-center shrink-0 shadow-sm">
+                  SPP
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#2D1216]">Potongan Beasiswa</p>
-                  <p className="text-sm font-semibold text-slate-600 tabular-nums mt-0.5">
-                    {formatIDR(summary.totalScholarshipDiscountIDR)}
+                  <p className="text-xs font-bold text-[#2D1216]">
+                    SPP {formatPeriodIndonesian(sppSummary.period)}
+                  </p>
+                  <p className="text-sm font-semibold text-emerald-700 tabular-nums mt-0.5">
+                    {formatIDR(sppSummary.totalCollectedIDR)}
+                  </p>
+                  <p className="text-[11px] text-slate-500 tabular-nums">
+                    Belum {formatIDR(sppSummary.totalOutstandingIDR)}
+                    {sppSummary.overdueCount > 0 && (
+                      <span className="text-red-600 font-bold">
+                        {" "}
+                        • {sppSummary.overdueCount} jatuh tempo
+                      </span>
+                    )}
                   </p>
                 </div>
               </div>
 
-              <div className="flex items-center gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-[#7F101D] text-white font-bold text-sm flex items-center justify-center shrink-0 shadow-sm">
+              <div className="flex items-start gap-3">
+                <div className="w-10 h-10 rounded-xl bg-slate-800 text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-sm">
                   #
                 </div>
                 <div className="min-w-0">
-                  <p className="text-xs font-bold text-[#2D1216]">Siswa Aktif</p>
+                  <p className="text-xs font-bold text-[#2D1216]">Siswa &amp; Beasiswa</p>
                   <p className="text-xs text-slate-600 mt-0.5">
-                    <span className="font-bold text-[#2D1216]">{summary.totalStudents}</span> total
-                    • {summary.paidCount} lunas
+                    <span className="font-bold text-[#2D1216]">{summary.totalStudents}</span> siswa •{" "}
+                    {summary.scholarshipCount} beasiswa
+                  </p>
+                  <p className="text-[11px] text-slate-500 tabular-nums">
+                    Potongan {formatIDR(summary.totalScholarshipDiscountIDR)}
                   </p>
                 </div>
               </div>
@@ -2545,12 +2807,22 @@ export function AdminDashboardClient({
 
             <div className="pt-5 border-t border-slate-100 space-y-2.5">
               <p className="text-[11px] font-semibold text-slate-600">Aksi Cepat</p>
+              {allowManageStudents && (
+                <button
+                  type="button"
+                  onClick={() => openCreateModal()}
+                  className="w-full rounded-xl bg-[#FDF2F3] hover:bg-[#7F101D] hover:text-white text-[#7F101D] text-xs font-bold py-2.5 px-3 transition-colors"
+                >
+                  + Input Siswa Baru
+                </button>
+              )}
               <button
                 type="button"
-                onClick={() => openCreateModal()}
+                onClick={() => navigateSection("spp")}
                 className="w-full rounded-xl bg-[#FDF2F3] hover:bg-[#7F101D] hover:text-white text-[#7F101D] text-xs font-bold py-2.5 px-3 transition-colors"
               >
-                + Input Siswa Baru
+                Buku SPP Bulanan
+                {sppSummary.overdueCount > 0 ? ` (${sppSummary.overdueCount} Telat)` : ""}
               </button>
               <button
                 type="button"
@@ -2598,6 +2870,29 @@ export function AdminDashboardClient({
         serverError={serverError}
         onClose={() => setModalOpen(false)}
         onSubmit={handleSaveStudent}
+      />
+
+      {/* 360 Student Profile & 12-Month SPP Payment Card Drawer */}
+      <StudentDetailDrawer
+        student={drawerStudent}
+        program={drawerStudent ? programMap.get(drawerStudent.classSlug) : undefined}
+        canManageFinance={allowManageFinance}
+        canManageStudents={allowManageStudents}
+        onClose={() => setDrawerStudentId(null)}
+        onEditStudent={(student) => openEditModal(student)}
+        onOpenReceipt={setActiveReceipt}
+        onUnauthorized={() => router.replace("/admin/login")}
+        onToast={showToast}
+        onDataChanged={() => {
+          void handleSyncFromServer({ silent: true });
+          void handleRefreshAudit();
+        }}
+      />
+
+      {/* Official Digital Receipt / Printable PDF Modal */}
+      <PaymentReceiptModal
+        receipt={activeReceipt}
+        onClose={() => setActiveReceipt(null)}
       />
     </div>
   );

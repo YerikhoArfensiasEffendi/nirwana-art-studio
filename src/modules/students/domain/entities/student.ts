@@ -1,5 +1,19 @@
 export type PaymentStatus = "UNPAID" | "PARTIAL" | "PAID";
 export type UniformType = "none" | "child" | "adult";
+export type MembershipStatus = "ACTIVE" | "ON_LEAVE" | "INACTIVE";
+export type UniformFulfillmentStatus = "NOT_ORDERED" | "ORDERED" | "DELIVERED";
+
+export const MEMBERSHIP_STATUS_LABELS: Record<MembershipStatus, string> = {
+  ACTIVE: "Aktif",
+  ON_LEAVE: "Cuti Sementara",
+  INACTIVE: "Nonaktif / Alumni"
+};
+
+export const UNIFORM_STATUS_LABELS: Record<UniformFulfillmentStatus, string> = {
+  NOT_ORDERED: "Belum Ambil",
+  ORDERED: "Sudah Pesan",
+  DELIVERED: "Sudah Diambil"
+};
 
 export const OFFICIAL_FEES_IDR = {
   registration: 50000,
@@ -36,6 +50,8 @@ export interface StudentRecord {
   readonly fullName: string;
   readonly classSlug: string;
   readonly enrollmentDate: string; // YYYY-MM-DD
+  readonly membershipStatus?: MembershipStatus;
+  readonly sppStartPeriod?: string | null; // YYYY-MM
   readonly age: number | null;
   readonly schoolName: string | null;
   readonly guardianName: string | null;
@@ -44,6 +60,8 @@ export interface StudentRecord {
   readonly includeRegistrationFee: boolean;
   readonly includeMonthlySpp: boolean;
   readonly uniformType: UniformType;
+  readonly uniformSize?: string | null;
+  readonly uniformStatus?: UniformFulfillmentStatus;
   readonly extraFeeIDR: number;
   readonly baseFeeIDR: number;
   readonly hasScholarship: boolean;
@@ -53,6 +71,7 @@ export interface StudentRecord {
   readonly totalDueIDR: number;
   readonly paymentStatus: PaymentStatus;
   readonly paidAmountIDR: number;
+  readonly receiptNo?: string | null;
   readonly notes: string | null;
   readonly createdAt: string;
   readonly updatedAt: string;
@@ -63,6 +82,8 @@ export interface CreateStudentData {
   readonly fullName: string;
   readonly classSlug: string;
   readonly enrollmentDate: string;
+  readonly membershipStatus?: MembershipStatus;
+  readonly sppStartPeriod?: string | null;
   readonly age: number | null;
   readonly schoolName: string | null;
   readonly guardianName: string | null;
@@ -71,6 +92,8 @@ export interface CreateStudentData {
   readonly includeRegistrationFee: boolean;
   readonly includeMonthlySpp: boolean;
   readonly uniformType: UniformType;
+  readonly uniformSize?: string | null;
+  readonly uniformStatus?: UniformFulfillmentStatus;
   readonly extraFeeIDR: number;
   readonly baseFeeIDR: number;
   readonly hasScholarship: boolean;
@@ -80,6 +103,7 @@ export interface CreateStudentData {
   readonly totalDueIDR: number;
   readonly paymentStatus: PaymentStatus;
   readonly paidAmountIDR: number;
+  readonly receiptNo?: string | null;
   readonly notes: string | null;
 }
 
@@ -196,4 +220,39 @@ export function summarizeStudents(students: readonly StudentRecord[]): StudentSu
 
 export function formatIDR(amount: number): string {
   return `Rp ${new Intl.NumberFormat("id-ID").format(Math.max(0, Math.round(amount)))}`;
+}
+
+export function getStudentMembershipStatus(student: Pick<StudentRecord, "membershipStatus">): MembershipStatus {
+  if (student.membershipStatus === "ON_LEAVE" || student.membershipStatus === "INACTIVE") {
+    return student.membershipStatus;
+  }
+  return "ACTIVE";
+}
+
+export function getStudentSppStartPeriod(
+  student: Pick<StudentRecord, "sppStartPeriod" | "enrollmentDate">
+): string {
+  if (student.sppStartPeriod && /^\d{4}-(0[1-9]|1[0-2])$/.test(student.sppStartPeriod)) {
+    return student.sppStartPeriod;
+  }
+  return student.enrollmentDate.slice(0, 7);
+}
+
+export function getStudentUniformStatus(
+  student: Pick<StudentRecord, "uniformType" | "uniformStatus">
+): UniformFulfillmentStatus {
+  if (
+    student.uniformStatus === "NOT_ORDERED" ||
+    student.uniformStatus === "ORDERED" ||
+    student.uniformStatus === "DELIVERED"
+  ) {
+    return student.uniformStatus;
+  }
+  return student.uniformType === "none" ? "NOT_ORDERED" : "ORDERED";
+}
+
+export function generateReceiptNumber(prefix: "REG" | "SPP", periodOrDate: string, seed: string): string {
+  const compact = periodOrDate.replace(/[^0-9]/g, "").slice(0, 6) || "202600";
+  const tail = seed.replace(/[^A-Za-z0-9]/g, "").slice(-4).toUpperCase().padStart(4, "0");
+  return `KWT-${prefix}-${compact}-${tail}`;
 }

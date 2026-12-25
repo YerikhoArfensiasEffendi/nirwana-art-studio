@@ -121,7 +121,13 @@ export async function submitRegistrationUseCase(
       await deps.notifier.notifyNewRegistration({
         registrationNo: record.registrationNo,
         programSlug: record.programSlug,
-        createdAt: record.createdAt
+        createdAt: record.createdAt,
+        fullName: record.fullName,
+        email: record.email,
+        phone: record.phone,
+        age: record.age,
+        guardianName: record.guardianName,
+        message: record.message
       });
       notificationQueued = true;
     } catch {

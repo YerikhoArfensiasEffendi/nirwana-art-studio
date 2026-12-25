@@ -12,6 +12,7 @@ import {
   noStoreJson
 } from "@/infrastructure/security/request-guard";
 import { canManageStudents } from "@/modules/admin-users/domain/admin-user";
+import { SafeRegistrationNotifier } from "@/infrastructure/email/registration-notifier";
 import { recordAuditEvent } from "@/modules/audit/infrastructure/audit-log-repository";
 import {
   enrollRegistrationAsStudentUseCase,
@@ -98,6 +99,16 @@ export async function POST(request: Request, context: RouteContext) {
       entityId: result.registration.id,
       summary: `Menerima pendaftar ${result.registration.fullName} (${result.registration.registrationNo}) menjadi siswa aktif ${result.student.studentCode}.`
     });
+
+    await new SafeRegistrationNotifier()
+      .notifyRegistrationAccepted({
+        registrationNo: result.registration.registrationNo,
+        studentCode: result.student.studentCode,
+        fullName: result.student.fullName,
+        email: result.registration.email,
+        programSlug: result.student.classSlug
+      })
+      .catch(() => undefined);
 
     const [regList, studentList] = await Promise.all([
       listRegistrationsUseCase(registrationRepo),

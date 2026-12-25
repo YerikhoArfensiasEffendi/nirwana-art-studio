@@ -35,36 +35,54 @@ enum RegistrationStatus {
   REJECTED
 }
 
+enum MembershipStatus {
+  ACTIVE
+  ON_LEAVE
+  INACTIVE
+}
+
+enum UniformFulfillmentStatus {
+  NOT_ORDERED
+  ORDERED
+  DELIVERED
+}
+
 model Student {
-  id                     String             @id @default(uuid())
-  studentCode            String             @unique
+  id                     String                   @id @default(uuid())
+  studentCode            String                   @unique
   fullName               String
   classSlug              String
   enrollmentDate         String
+  membershipStatus       MembershipStatus         @default(ACTIVE)
+  sppStartPeriod         String?                  // YYYY-MM
   age                    Int?
   schoolName             String?
   guardianName           String?
   phone                  String
   address                String?
-  includeRegistrationFee Boolean            @default(true)
-  includeMonthlySpp      Boolean            @default(true)
-  uniformType            String             @default("none")
-  extraFeeIDR            Int                @default(0)
+  includeRegistrationFee Boolean                  @default(true)
+  includeMonthlySpp      Boolean                  @default(false)
+  uniformType            String                   @default("none")
+  uniformSize            String?
+  uniformStatus          UniformFulfillmentStatus @default(NOT_ORDERED)
+  extraFeeIDR            Int                      @default(0)
   baseFeeIDR             Int
-  hasScholarship         Boolean            @default(false)
+  hasScholarship         Boolean                  @default(false)
   scholarshipType        String?
-  scholarshipPercent     Int                @default(0)
-  scholarshipDiscountIDR Int                @default(0)
+  scholarshipPercent     Int                      @default(0)
+  scholarshipDiscountIDR Int                      @default(0)
   totalDueIDR            Int
-  paymentStatus          PaymentStatus      @default(UNPAID)
-  paidAmountIDR          Int                @default(0)
+  paymentStatus          PaymentStatus            @default(UNPAID)
+  paidAmountIDR          Int                      @default(0)
+  receiptNo              String?
   notes                  String?
-  createdAt              DateTime           @default(now())
-  updatedAt              DateTime           @updatedAt
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @updatedAt
   sppRecords             MonthlySppRecord[]
 
   @@index([classSlug])
   @@index([paymentStatus])
+  @@index([membershipStatus])
   @@index([enrollmentDate])
 }
 
@@ -111,6 +129,7 @@ model MonthlySppRecord {
   amountDueIDR  Int
   amountPaidIDR Int       @default(0)
   status        SppStatus @default(UNPAID)
+  receiptNo     String?
   paidAt        DateTime?
   recordedBy    String
   notes         String?

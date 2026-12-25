@@ -180,18 +180,23 @@ export async function enrollRegistrationAsStudentUseCase(
     noteParts.push(reg.message.trim());
   }
 
+  const enrollDate = toIsoDate(now);
   const student = await createStudentUseCase(studentRepo, {
     fullName: reg.fullName,
     classSlug: validClassSlug,
-    enrollmentDate: toIsoDate(now),
+    enrollmentDate: enrollDate,
+    membershipStatus: "ACTIVE",
+    sppStartPeriod: enrollDate.slice(0, 7),
     age: reg.age,
     schoolName: "",
     guardianName: reg.guardianName ?? "",
     phone: reg.phone,
     address: "",
     includeRegistrationFee: true,
-    includeMonthlySpp: true,
+    includeMonthlySpp: false,
     uniformType,
+    uniformSize: "",
+    uniformStatus: "ORDERED",
     extraFeeIDR: 0,
     hasScholarship: false,
     scholarshipType: "",

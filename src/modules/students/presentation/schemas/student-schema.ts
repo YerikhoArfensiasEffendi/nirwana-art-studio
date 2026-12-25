@@ -41,6 +41,16 @@ export const studentInputSchema = z
     enrollmentDate: z
       .string()
       .refine(isValidIsoCalendarDate, "Format tanggal masuk harus tanggal valid YYYY-MM-DD."),
+    membershipStatus: z.enum(["ACTIVE", "ON_LEAVE", "INACTIVE"]).optional().default("ACTIVE"),
+    sppStartPeriod: z
+      .string()
+      .trim()
+      .refine(
+        (v) => v === "" || /^\d{4}-(0[1-9]|1[0-2])$/.test(v),
+        "Format mulai SPP harus YYYY-MM."
+      )
+      .optional()
+      .default(""),
     age: z.preprocess(
       (val) => (val === "" || val === null || val === undefined ? null : Number(val)),
       z
@@ -77,8 +87,12 @@ export const studentInputSchema = z
       .optional()
       .default(""),
     includeRegistrationFee: z.boolean().default(true),
-    includeMonthlySpp: z.boolean().default(true),
+    includeMonthlySpp: z.boolean().default(false),
     uniformType: z.enum(["none", "child", "adult"]).default("none"),
+    uniformSize: z.string().trim().max(24).optional().default(""),
+    uniformStatus: z
+      .enum(["NOT_ORDERED", "ORDERED", "DELIVERED"])
+      .optional(),
     extraFeeIDR: z.preprocess(
       (val) => (val === "" || val === null || val === undefined ? 0 : Number(val)),
       z.number().int().min(0, "Biaya tambahan tidak boleh negatif.").max(10000000)

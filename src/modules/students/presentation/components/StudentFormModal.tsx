@@ -9,9 +9,14 @@ import {
 import {
   calculateStudentBilling,
   formatIDR,
+  getStudentMembershipStatus,
+  getStudentSppStartPeriod,
+  getStudentUniformStatus,
   OFFICIAL_FEES_IDR,
+  type MembershipStatus,
   type PaymentStatus,
   type StudentRecord,
+  type UniformFulfillmentStatus,
   type UniformType
 } from "@/modules/students/domain/entities/student";
 import type { StudentInputPayload } from "@/modules/students/presentation/schemas/student-schema";
@@ -35,6 +40,15 @@ function getTodayIso(): string {
   return `${y}-${m}-${d}`;
 }
 
+function shiftMonthPeriod(yyyyMm: string, delta: number): string {
+  const [yStr, mStr] = yyyyMm.split("-");
+  const y = Number(yStr);
+  const m = Number(mStr);
+  if (!y || !m) return getTodayIso().slice(0, 7);
+  const dt = new Date(y, m - 1 + delta, 1);
+  return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
+}
+
 export function StudentFormModal({
   open,
   programs,
@@ -48,14 +62,19 @@ export function StudentFormModal({
   const [fullName, setFullName] = useState("");
   const [classSlug, setClassSlug] = useState<StudentInputPayload["classSlug"]>("kelas-ngrayung");
   const [enrollmentDate, setEnrollmentDate] = useState(getTodayIso());
+  const [membershipStatus, setMembershipStatus] = useState<MembershipStatus>("ACTIVE");
+  const [sppStartPeriod, setSppStartPeriod] = useState(getTodayIso().slice(0, 7));
+  const [sppStartCustomized, setSppStartCustomized] = useState(false);
   const [age, setAge] = useState<string>("");
   const [schoolName, setSchoolName] = useState("");
   const [guardianName, setGuardianName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [includeRegistrationFee, setIncludeRegistrationFee] = useState(true);
-  const [includeMonthlySpp, setIncludeMonthlySpp] = useState(true);
+  const [includeMonthlySpp, setIncludeMonthlySpp] = useState(false);
   const [uniformType, setUniformType] = useState<UniformType>("child");
+  const [uniformSize, setUniformSize] = useState("");
+  const [uniformStatus, setUniformStatus] = useState<UniformFulfillmentStatus>("ORDERED");
   const [extraFeeIDR, setExtraFeeIDR] = useState<string>("0");
   const [hasScholarship, setHasScholarship] = useState(false);
   const [scholarshipType, setScholarshipType] = useState("");
@@ -74,6 +93,9 @@ export function StudentFormModal({
       setFullName(initialStudent.fullName);
       setClassSlug(initialStudent.classSlug as StudentInputPayload["classSlug"]);
       setEnrollmentDate(initialStudent.enrollmentDate);
+      setMembershipStatus(getStudentMembershipStatus(initialStudent));
+      setSppStartPeriod(getStudentSppStartPeriod(initialStudent));
+      setSppStartCustomized(true);
       setAge(initialStudent.age !== null ? String(initialStudent.age) : "");
       setSchoolName(initialStudent.schoolName ?? "");
       setGuardianName(initialStudent.guardianName ?? "");
@@ -82,6 +104,8 @@ export function StudentFormModal({
       setIncludeRegistrationFee(initialStudent.includeRegistrationFee);
       setIncludeMonthlySpp(initialStudent.includeMonthlySpp);
       setUniformType(initialStudent.uniformType);
+      setUniformSize(initialStudent.uniformSize ?? "");
+      setUniformStatus(getStudentUniformStatus(initialStudent));
       setExtraFeeIDR(String(initialStudent.extraFeeIDR));
       setHasScholarship(initialStudent.hasScholarship);
       setScholarshipType(initialStudent.scholarshipType ?? "");
@@ -107,21 +131,27 @@ export function StudentFormModal({
       const targetClass = (defaultClassSlug ||
         programs[0]?.slug ||
         "kelas-ngrayung") as StudentInputPayload["classSlug"];
+      const todayIso = getTodayIso();
       setFullName("");
       setClassSlug(targetClass);
-      setEnrollmentDate(getTodayIso());
+      setEnrollmentDate(todayIso);
+      setMembershipStatus("ACTIVE");
+      setSppStartPeriod(todayIso.slice(0, 7));
+      setSppStartCustomized(false);
       setAge("");
       setSchoolName("");
       setGuardianName("");
       setPhone("");
       setAddress("");
       setIncludeRegistrationFee(true);
-      setIncludeMonthlySpp(true);
+      setIncludeMonthlySpp(false);
       setUniformType(
         targetClass === "kelas-nikelwarti" || targetClass === "kelas-privat-tari"
           ? "adult"
           : "child"
       );
+      setUniformSize("");
+      setUniformStatus("ORDERED");
       setExtraFeeIDR("0");
       setHasScholarship(false);
       setScholarshipType("");
@@ -199,6 +229,8 @@ export function StudentFormModal({
       fullName: fullName.trim(),
       classSlug,
       enrollmentDate,
+      membershipStatus,
+      sppStartPeriod: sppStartPeriod || enrollmentDate.slice(0, 7),
       age: age.trim() ? Number(age) : null,
       schoolName: schoolName.trim(),
       guardianName: guardianName.trim(),
@@ -207,6 +239,8 @@ export function StudentFormModal({
       includeRegistrationFee,
       includeMonthlySpp,
       uniformType,
+      uniformSize: uniformSize.trim(),
+      uniformStatus: uniformType === "none" ? "NOT_ORDERED" : uniformStatus,
       extraFeeIDR: Math.max(0, Number(extraFeeIDR) || 0),
       hasScholarship,
       scholarshipType: hasScholarship ? scholarshipType.trim() : "",
@@ -320,8 +354,64 @@ export function StudentFormModal({
                   type="date"
                   required
                   value={enrollmentDate}
-                  onChange={(e) => setEnrollmentDate(e.target.value)}
+                  onChange={(e) => {
+                    const nextDate = e.target.value;
+                    setEnrollmentDate(nextDate);
+                    if (!sppStartCustomized && /^\d{4}-\d{2}/.test(nextDate)) {
+                      setSppStartPeriod(nextDate.slice(0, 7));
+                    }
+                  }}
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none focus:ring-2 focus:ring-[#0E3A5D]/20"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="student-membershipStatus" className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Status Keaktifan Siswa
+                </label>
+                <select
+                  id="student-membershipStatus"
+                  name="membershipStatus"
+                  value={membershipStatus}
+                  onChange={(e) => setMembershipStatus(e.target.value as MembershipStatus)}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:border-[#0E3A5D] focus:outline-none"
+                >
+                  <option value="ACTIVE">Aktif Latihan (Ditagih SPP Bulanan)</option>
+                  <option value="ON_LEAVE">Cuti Sementara (SPP Dijeda)</option>
+                  <option value="INACTIVE">Nonaktif / Alumni (Riwayat Tetap Aman)</option>
+                </select>
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label htmlFor="student-sppStartPeriod" className="block text-xs font-bold text-slate-700">
+                    Mulai Tagih SPP Bulan
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const enrollMonth = enrollmentDate.slice(0, 7);
+                      const nextMonth = shiftMonthPeriod(enrollMonth, 1);
+                      setSppStartPeriod(sppStartPeriod === nextMonth ? enrollMonth : nextMonth);
+                      setSppStartCustomized(true);
+                    }}
+                    className="text-[11px] font-bold text-[#7F101D] hover:underline"
+                  >
+                    {sppStartPeriod === shiftMonthPeriod(enrollmentDate.slice(0, 7), 1)
+                      ? "Pakai Bulan Masuk"
+                      : "Mulai Bulan Depan →"}
+                  </button>
+                </div>
+                <input
+                  id="student-sppStartPeriod"
+                  name="sppStartPeriod"
+                  type="month"
+                  value={sppStartPeriod}
+                  onChange={(e) => {
+                    setSppStartPeriod(e.target.value);
+                    setSppStartCustomized(true);
+                  }}
+                  className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none"
                 />
               </div>
 
@@ -407,9 +497,15 @@ export function StudentFormModal({
 
           {/* 2. Komponen Biaya, Beasiswa & Status Pembayaran */}
           <div className="space-y-4">
-            <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#7F101D] border-b border-slate-200 pb-2">
-              2. Tagihan, Beasiswa &amp; Status Pembayaran
-            </h3>
+            <div>
+              <h3 className="text-xs font-bold uppercase tracking-[0.18em] text-[#7F101D] border-b border-slate-200 pb-2">
+                2. Tagihan Awal (Registrasi &amp; Seragam), Beasiswa &amp; Pembayaran
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-1.5">
+                Tagihan ini hanya untuk biaya awal masuk. Iuran SPP rutin per bulan dicatat terpisah di menu{" "}
+                <strong className="text-slate-700">Buku SPP Bulanan</strong> agar tidak dobel hitung.
+              </p>
+            </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 cursor-pointer hover:bg-slate-50">
@@ -426,17 +522,20 @@ export function StudentFormModal({
                 </span>
               </label>
 
-              <label className="flex items-center gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 cursor-pointer hover:bg-slate-50">
+              <label className="flex items-start gap-2.5 rounded-xl border border-slate-200 px-3.5 py-2.5 cursor-pointer hover:bg-slate-50">
                 <input
                   id="student-includeMonthlySpp"
                   name="includeMonthlySpp"
                   type="checkbox"
                   checked={includeMonthlySpp}
                   onChange={(e) => setIncludeMonthlySpp(e.target.checked)}
-                  className="w-4 h-4 accent-[#0E3A5D]"
+                  className="w-4 h-4 mt-0.5 accent-[#0E3A5D]"
                 />
-                <span className="text-xs sm:text-sm text-slate-800">
-                  SPP Bulanan (<strong>{formatIDR(OFFICIAL_FEES_IDR.monthlySpp)}</strong>)
+                <span className="text-xs text-slate-800 leading-snug">
+                  Sertakan SPP Bulan Pertama (<strong>{formatIDR(OFFICIAL_FEES_IDR.monthlySpp)}</strong>)
+                  <span className="block text-[10px] text-slate-500 mt-0.5">
+                    Opsional: bila dicentang &amp; lunas, SPP bulan masuk otomatis bertanda Lunas di Buku SPP.
+                  </span>
                 </span>
               </label>
             </div>
@@ -450,7 +549,15 @@ export function StudentFormModal({
                   id="student-uniformType"
                   name="uniformType"
                   value={uniformType}
-                  onChange={(e) => setUniformType(e.target.value as UniformType)}
+                  onChange={(e) => {
+                    const nextType = e.target.value as UniformType;
+                    setUniformType(nextType);
+                    if (nextType === "none") {
+                      setUniformStatus("NOT_ORDERED");
+                    } else if (uniformStatus === "NOT_ORDERED") {
+                      setUniformStatus("ORDERED");
+                    }
+                  }}
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:border-[#0E3A5D] focus:outline-none"
                 >
                   <option value="none">Belum / Tidak Ambil Seragam (Rp 0)</option>
@@ -474,6 +581,43 @@ export function StudentFormModal({
                   className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none"
                 />
               </div>
+
+              {uniformType !== "none" && (
+                <>
+                  <div>
+                    <label htmlFor="student-uniformSize" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Ukuran Seragam
+                    </label>
+                    <input
+                      id="student-uniformSize"
+                      name="uniformSize"
+                      type="text"
+                      value={uniformSize}
+                      onChange={(e) => setUniformSize(e.target.value)}
+                      placeholder="Contoh: Anak M / Dewasa L / XL"
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="student-uniformStatus" className="block text-xs font-bold text-slate-700 mb-1.5">
+                      Status Seragam
+                    </label>
+                    <select
+                      id="student-uniformStatus"
+                      name="uniformStatus"
+                      value={uniformStatus}
+                      onChange={(e) =>
+                        setUniformStatus(e.target.value as UniformFulfillmentStatus)
+                      }
+                      className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 bg-white focus:border-[#0E3A5D] focus:outline-none"
+                    >
+                      <option value="ORDERED">Dipesan / Menunggu Dibagikan</option>
+                      <option value="DELIVERED">Sudah Diterima Siswa</option>
+                      <option value="NOT_ORDERED">Belum Dipesan</option>
+                    </select>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Beasiswa Toggle & Detail */}

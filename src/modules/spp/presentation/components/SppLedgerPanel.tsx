@@ -7,8 +7,17 @@ import type {
   SppLedgerRow,
   SppStatus
 } from "@/modules/spp/domain/spp-record";
-import { formatIDR } from "@/modules/students/domain/entities/student";
+import type { ReceiptModalData } from "@/modules/spp/presentation/components/PaymentReceiptModal";
+import {
+  formatIDR,
+  generateReceiptNumber,
+  type StudentRecord
+} from "@/modules/students/domain/entities/student";
 import { buildCsvContent } from "@/shared/utils/csv";
+import {
+  buildSppReminderWaLink,
+  formatPeriodIndonesian
+} from "@/shared/utils/whatsapp-templates";
 
 interface SppLedgerPanelProps {
   readonly initialPeriod: string;
@@ -18,18 +27,10 @@ interface SppLedgerPanelProps {
   readonly canManageFinance: boolean;
   readonly onUnauthorized: () => void;
   readonly onToast: (message: string, variant?: "info" | "error") => void;
+  readonly onOpenReceipt: (receipt: ReceiptModalData) => void;
+  readonly onSelectStudent?: (student: StudentRecord) => void;
+  readonly onSummaryChange?: (summary: MonthlySppSummary) => void;
   readonly onAuditMutated?: () => void;
-}
-
-function formatPeriodLabel(period: string): string {
-  const [yStr, mStr] = period.split("-");
-  const y = Number(yStr);
-  const m = Number(mStr);
-  if (!y || !m) return period;
-  return new Intl.DateTimeFormat("id-ID", {
-    month: "long",
-    year: "numeric"
-  }).format(new Date(y, m - 1, 1));
 }
 
 function shiftPeriod(period: string, deltaMonths: number): string {
@@ -38,15 +39,26 @@ function shiftPeriod(period: string, deltaMonths: number): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}`;
 }
 
-function getSppBadge(status: SppStatus): { label: string; className: string } {
+function getSppBadge(
+  status: SppStatus,
+  isOverdue: boolean
+): { label: string; className: string } {
   if (status === "PAID") {
     return { label: "Lunas", className: "bg-emerald-50 text-emerald-700 border-emerald-200" };
   }
   if (status === "PARTIAL") {
-    return { label: "Cicilan", className: "bg-amber-50 text-amber-800 border-amber-200" };
+    return {
+      label: isOverdue ? "Cicilan (Jatuh Tempo)" : "Cicilan",
+      className: isOverdue
+        ? "bg-red-50 text-red-700 border-red-300"
+        : "bg-amber-50 text-amber-800 border-amber-200"
+    };
   }
   if (status === "WAIVED") {
     return { label: "Beasiswa 100%", className: "bg-sky-50 text-sky-700 border-sky-200" };
+  }
+  if (isOverdue) {
+    return { label: "Jatuh Tempo", className: "bg-red-600 text-white border-red-600" };
   }
   return { label: "Belum Bayar", className: "bg-red-50 text-red-700 border-red-200" };
 }
@@ -59,6 +71,9 @@ export function SppLedgerPanel({
   canManageFinance,
   onUnauthorized,
   onToast,
+  onOpenReceipt,
+  onSelectStudent,
+  onSummaryChange,
   onAuditMutated
 }: SppLedgerPanelProps) {
   const [period, setPeriod] = useState(initialPeriod);
@@ -67,7 +82,7 @@ export function SppLedgerPanel({
   const [loading, setLoading] = useState(false);
   const [busyStudentId, setBusyStudentId] = useState<string | null>(null);
   const [classFilter, setClassFilter] = useState("ALL");
-  const [statusFilter, setStatusFilter] = useState<"ALL" | SppStatus>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "OVERDUE" | SppStatus>("ALL");
 
   const programMap = useMemo(() => {
     const map = new Map<string, DanceProgram>();
@@ -98,13 +113,14 @@ export function SppLedgerPanel({
         setPeriod(targetPeriod);
         setRows(data.rows);
         setSummary(data.summary);
+        onSummaryChange?.(data.summary);
       } catch {
         onToast("Gangguan jaringan saat memuat buku SPP bulanan.", "error");
       } finally {
         setLoading(false);
       }
     },
-    [onUnauthorized, onToast]
+    [onUnauthorized, onToast, onSummaryChange]
   );
 
   const recordPayment = async (
@@ -139,8 +155,9 @@ export function SppLedgerPanel({
       }
       setRows(data.rows);
       setSummary(data.summary);
+      onSummaryChange?.(data.summary);
       onToast(
-        `SPP ${formatPeriodLabel(period)} — ${row.student.fullName} dicatat ${getSppBadge(status).label}.`
+        `SPP ${formatPeriodIndonesian(period)} — ${row.student.fullName} dicatat ${getSppBadge(status, false).label}.`
       );
       onAuditMutated?.();
     } catch {
@@ -152,7 +169,7 @@ export function SppLedgerPanel({
 
   const handlePartialPrompt = (row: SppLedgerRow) => {
     const raw = window.prompt(
-      `Masukkan nominal SPP yang dibayar ${row.student.fullName} untuk ${formatPeriodLabel(period)} (Tagihan: ${formatIDR(row.amountDueIDR)}):`,
+      `Masukkan nominal SPP yang dibayar ${row.student.fullName} untuk ${formatPeriodIndonesian(period)} (Tagihan: ${formatIDR(row.amountDueIDR)}):`,
       String(row.amountPaidIDR > 0 ? row.amountPaidIDR : Math.round(row.amountDueIDR / 2))
     );
     if (raw === null) return;
@@ -167,15 +184,50 @@ export function SppLedgerPanel({
   const filteredRows = useMemo(() => {
     return rows.filter((r) => {
       if (classFilter !== "ALL" && r.student.classSlug !== classFilter) return false;
-      if (statusFilter !== "ALL" && r.status !== statusFilter) return false;
+      if (statusFilter === "OVERDUE" && !r.isOverdue) return false;
+      if (statusFilter !== "ALL" && statusFilter !== "OVERDUE" && r.status !== statusFilter) {
+        return false;
+      }
       return true;
     });
   }, [rows, classFilter, statusFilter]);
+
+  const handleOpenRowReceipt = (row: SppLedgerRow) => {
+    const progName = programMap.get(row.student.classSlug)?.name ?? row.student.classSlug;
+    onOpenReceipt({
+      receiptNo:
+        row.receiptNo ?? generateReceiptNumber("SPP", period, row.student.studentCode),
+      issuedDate: row.paidAt ?? new Date().toISOString(),
+      studentName: row.student.fullName,
+      studentCode: row.student.studentCode,
+      programName: progName,
+      phone: row.student.phone,
+      guardianName: row.student.guardianName,
+      itemLabel: `SPP Bulan ${formatPeriodIndonesian(period)}`,
+      items: [
+        {
+          label: `Iuran SPP Bulanan — ${formatPeriodIndonesian(period)}`,
+          amountIDR: row.amountDueIDR
+        }
+      ],
+      totalDueIDR: row.amountDueIDR,
+      amountPaidIDR: row.amountPaidIDR,
+      statusLabel:
+        row.status === "PAID"
+          ? "LUNAS"
+          : row.status === "PARTIAL"
+            ? "CICILAN"
+            : "BELUM BAYAR",
+      recordedBy: row.recordedBy ?? "Bendahara NASW",
+      notes: row.notes
+    });
+  };
 
   const handleExportCsv = () => {
     const csv = buildCsvContent(
       [
         "Periode",
+        "No Kuitansi",
         "Kode Siswa",
         "Nama Siswa",
         "Kelas",
@@ -183,11 +235,13 @@ export function SppLedgerPanel({
         "Terbayar (IDR)",
         "Sisa (IDR)",
         "Status",
+        "Jatuh Tempo",
         "Dicatat Oleh",
         "Tanggal Bayar"
       ],
       filteredRows.map((r) => [
         period,
+        r.receiptNo ?? "-",
         r.student.studentCode,
         r.student.fullName,
         programMap.get(r.student.classSlug)?.name ?? r.student.classSlug,
@@ -195,6 +249,7 @@ export function SppLedgerPanel({
         r.amountPaidIDR,
         r.remainingDueIDR,
         r.status,
+        r.isOverdue ? "YA" : "TIDAK",
         r.recordedBy ?? "-",
         r.paidAt ? r.paidAt.slice(0, 10) : "-"
       ])
@@ -208,7 +263,7 @@ export function SppLedgerPanel({
     link.click();
     link.remove();
     URL.revokeObjectURL(url);
-    onToast(`Buku SPP ${formatPeriodLabel(period)} berhasil diunduh.`);
+    onToast(`Buku SPP ${formatPeriodIndonesian(period)} berhasil diunduh.`);
   };
 
   return (
@@ -217,11 +272,14 @@ export function SppLedgerPanel({
       <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#7F101D]">
-            PERIODE BUKU SPP
+            PERIODE BUKU SPP • JATUH TEMPO TGL {summary.dueDay}
           </p>
           <h2 className="text-lg sm:text-xl font-extrabold text-[#2D1216] mt-0.5">
-            {formatPeriodLabel(period)}
+            {formatPeriodIndonesian(period)}
           </h2>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Otomatis menampilkan siswa aktif sesuai bulan mulai SPP (bebas dobel hitung).
+          </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -281,11 +339,10 @@ export function SppLedgerPanel({
           </p>
         </div>
         <div className="rounded-xl bg-white p-4 border border-slate-100">
-          <p className="text-[11px] text-slate-600 font-semibold">Status Siswa</p>
+          <p className="text-[11px] text-slate-600 font-semibold">Jatuh Tempo &amp; Lunas</p>
           <p className="text-xs font-bold text-slate-700 mt-1 tabular-nums">
             <span className="text-emerald-700">{summary.paidCount} lunas</span> •{" "}
-            <span className="text-red-700">{summary.unpaidCount + summary.partialCount} belum</span>
-            {summary.waivedCount > 0 ? ` • ${summary.waivedCount} bebas` : ""}
+            <span className="text-red-700">{summary.overdueCount} jatuh tempo</span>
           </p>
         </div>
       </div>
@@ -309,10 +366,11 @@ export function SppLedgerPanel({
         <select
           aria-label="Filter status SPP"
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as "ALL" | SppStatus)}
+          onChange={(e) => setStatusFilter(e.target.value as "ALL" | "OVERDUE" | SppStatus)}
           className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 focus:outline-none focus:border-[#7F101D]"
         >
-          <option value="ALL">Semua Status</option>
+          <option value="ALL">Semua Status ({rows.length})</option>
+          <option value="OVERDUE">Jatuh Tempo ({summary.overdueCount})</option>
           <option value="UNPAID">Belum Bayar ({summary.unpaidCount})</option>
           <option value="PARTIAL">Cicilan ({summary.partialCount})</option>
           <option value="PAID">Lunas ({summary.paidCount})</option>
@@ -328,43 +386,58 @@ export function SppLedgerPanel({
 
       {/* Monthly SPP Table */}
       <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] overflow-x-auto">
-        <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[780px]">
+        <table className="w-full text-left border-collapse text-xs sm:text-sm min-w-[840px]">
           <thead>
             <tr className="text-slate-600 border-b border-slate-100 text-xs">
               <th className="py-3.5 pl-5 pr-3 font-semibold">Siswa &amp; Kelas</th>
               <th className="py-3.5 px-3 font-semibold text-right">SPP Bulan Ini</th>
               <th className="py-3.5 px-3 font-semibold">Status</th>
-              <th className="py-3.5 px-3 font-semibold">Pencatat &amp; Tanggal</th>
-              {canManageFinance && (
-                <th className="py-3.5 pl-3 pr-5 font-semibold text-right">Aksi Cepat</th>
-              )}
+              <th className="py-3.5 px-3 font-semibold">Pencatat &amp; Kuitansi</th>
+              <th className="py-3.5 pl-3 pr-5 font-semibold text-right">Layanan &amp; Aksi</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {loading ? (
               <tr>
-                <td colSpan={canManageFinance ? 5 : 4} className="py-10 text-center text-xs text-slate-500">
-                  Memuat buku SPP {formatPeriodLabel(period)}...
+                <td colSpan={5} className="py-10 text-center text-xs text-slate-500">
+                  Memuat buku SPP {formatPeriodIndonesian(period)}...
                 </td>
               </tr>
             ) : filteredRows.length === 0 ? (
               <tr>
-                <td colSpan={canManageFinance ? 5 : 4} className="py-12 px-6 text-center text-sm text-slate-600">
-                  Belum ada siswa aktif untuk ditampilkan pada periode ini.
+                <td colSpan={5} className="py-12 px-6 text-center text-sm text-slate-600">
+                  Belum ada tagihan SPP aktif untuk periode {formatPeriodIndonesian(period)}.
                 </td>
               </tr>
             ) : (
               filteredRows.map((row) => {
-                const badge = getSppBadge(row.status);
+                const badge = getSppBadge(row.status, row.isOverdue);
                 const prog = programMap.get(row.student.classSlug);
+                const progName = prog?.name ?? row.student.classSlug;
                 const isBusy = busyStudentId === row.student.id;
+                const reminderWa = buildSppReminderWaLink({
+                  student: row.student,
+                  programName: progName,
+                  period,
+                  remainingDueIDR: row.remainingDueIDR,
+                  isOverdue: row.isOverdue
+                });
+
                 return (
                   <tr key={row.student.id} className="hover:bg-slate-50/70 transition-colors">
                     <td className="py-3.5 pl-5 pr-3 align-top">
-                      <p className="font-bold text-[#2D1216]">{row.student.fullName}</p>
-                      <p className="text-[11px] text-slate-600 mt-0.5">
-                        {row.student.studentCode} • {prog?.name ?? row.student.classSlug}
-                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onSelectStudent?.(row.student)}
+                        className="text-left group"
+                      >
+                        <p className="font-bold text-[#2D1216] group-hover:text-[#7F101D] group-hover:underline">
+                          {row.student.fullName}
+                        </p>
+                        <p className="text-[11px] text-slate-600 mt-0.5">
+                          {row.student.studentCode} • {progName}
+                        </p>
+                      </button>
                     </td>
                     <td className="py-3.5 px-3 align-top text-right whitespace-nowrap tabular-nums">
                       <p className="font-extrabold text-[#2D1216]">{formatIDR(row.amountDueIDR)}</p>
@@ -380,39 +453,40 @@ export function SppLedgerPanel({
                       >
                         {badge.label}
                       </span>
+                      {row.includedInInitialBill && (
+                        <p className="text-[10px] text-emerald-700 mt-1">
+                          Termasuk di Tagihan Awal
+                        </p>
+                      )}
                     </td>
                     <td className="py-3.5 px-3 align-top text-xs text-slate-600">
                       {row.recordedBy ? (
                         <>
                           <p className="font-semibold text-slate-800">{row.recordedBy}</p>
-                          {row.paidAt && (
-                            <p className="text-[11px] text-slate-500">
-                              {new Intl.DateTimeFormat("id-ID", {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric"
-                              }).format(new Date(row.paidAt))}
-                            </p>
+                          {row.receiptNo && (
+                            <p className="text-[10px] font-mono text-slate-500">{row.receiptNo}</p>
                           )}
                         </>
                       ) : (
                         <span className="text-slate-400">Belum dicatat</span>
                       )}
                     </td>
-                    {canManageFinance && (
-                      <td className="py-3.5 pl-3 pr-5 align-top text-right whitespace-nowrap">
-                        <div className="inline-flex items-center gap-1.5">
-                          {row.amountDueIDR > 0 && row.status !== "PAID" && (
-                            <button
-                              type="button"
-                              disabled={isBusy}
-                              onClick={() => void recordPayment(row, "PAID")}
-                              className="px-2.5 py-1 rounded-lg bg-[#7F101D] hover:bg-[#5E0A14] text-white text-[11px] font-bold disabled:opacity-40 transition-colors"
-                            >
-                              Lunas
-                            </button>
-                          )}
-                          {row.amountDueIDR > 0 && row.status !== "WAIVED" && (
+                    <td className="py-3.5 pl-3 pr-5 align-top text-right whitespace-nowrap">
+                      <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
+                        {canManageFinance && row.amountDueIDR > 0 && row.status !== "PAID" && (
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => void recordPayment(row, "PAID")}
+                            className="px-2.5 py-1 rounded-lg bg-[#7F101D] hover:bg-[#5E0A14] text-white text-[11px] font-bold disabled:opacity-40 transition-colors"
+                          >
+                            Lunas
+                          </button>
+                        )}
+                        {canManageFinance &&
+                          row.amountDueIDR > 0 &&
+                          row.status !== "WAIVED" &&
+                          !row.includedInInitialBill && (
                             <button
                               type="button"
                               disabled={isBusy}
@@ -422,19 +496,41 @@ export function SppLedgerPanel({
                               Cicil
                             </button>
                           )}
-                          {row.status !== "UNPAID" && row.amountDueIDR > 0 && (
+                        {(row.status === "PAID" || row.status === "PARTIAL") && (
+                          <button
+                            type="button"
+                            onClick={() => handleOpenRowReceipt(row)}
+                            className="px-2.5 py-1 rounded-lg bg-[#FDF2F3] text-[#7F101D] hover:bg-[#7F101D] hover:text-white text-[11px] font-bold transition-colors"
+                          >
+                            Kuitansi
+                          </button>
+                        )}
+                        {(row.status === "UNPAID" || row.status === "PARTIAL") &&
+                          row.remainingDueIDR > 0 && (
+                            <a
+                              href={reminderWa}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition-colors"
+                            >
+                              Tagih WA ↗
+                            </a>
+                          )}
+                        {canManageFinance &&
+                          row.status !== "UNPAID" &&
+                          row.amountDueIDR > 0 &&
+                          !row.includedInInitialBill && (
                             <button
                               type="button"
                               disabled={isBusy}
                               onClick={() => void recordPayment(row, "UNPAID")}
-                              className="px-2.5 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-[11px] font-semibold disabled:opacity-40"
+                              className="px-2 py-1 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 text-[11px] font-semibold disabled:opacity-40"
                             >
                               Reset
                             </button>
                           )}
-                        </div>
-                      </td>
-                    )}
+                      </div>
+                    </td>
                   </tr>
                 );
               })
