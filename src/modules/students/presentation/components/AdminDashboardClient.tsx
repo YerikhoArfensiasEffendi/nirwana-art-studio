@@ -1857,38 +1857,15 @@ export function AdminDashboardClient({
             </h1>
 
             <div className="flex flex-wrap items-center gap-2 print:hidden">
-              <span
-                title={
-                  storageMode === "json-file"
-                    ? "Penyimpanan lokal (development)"
-                    : "Tersimpan otomatis ke Cloud & sinkron live tiap 15 detik"
-                }
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-semibold border ${
-                  storageMode === "json-file"
-                    ? "bg-amber-50 text-amber-800 border-amber-200"
-                    : "bg-emerald-50 text-emerald-700 border-emerald-200"
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    storageMode === "json-file" ? "bg-amber-500" : "bg-emerald-500 animate-pulse"
-                  }`}
-                />
-                <span>
-                  {storageMode === "postgresql"
-                    ? "Cloud Live (PostgreSQL)"
-                    : storageMode === "vercel-blob"
-                      ? "Cloud Live (Vercel Blob)"
-                      : "Mode Lokal"}
-                  {lastSyncedAt ? ` • ${lastSyncedAt}` : ""}
-                </span>
-              </span>
-
               <button
                 type="button"
                 onClick={() => void handleSyncFromServer()}
                 disabled={syncing}
+                title={
+                  lastSyncedAt
+                    ? `Sinkron terakhir ${lastSyncedAt} (otomatis tiap 15 detik)`
+                    : "Sinkronkan data live dari server"
+                }
                 className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 hover:text-[#7F101D] px-2.5 py-1.5 rounded-lg hover:bg-white transition-colors disabled:opacity-50"
               >
                 <span>{syncing ? "Menyinkronkan..." : "Sinkronkan"}</span>
@@ -3332,6 +3309,7 @@ export function AdminDashboardClient({
                   : storageMode === "vercel-blob"
                     ? "Vercel Blob Cloud"
                     : "JSON Lokal"}
+                {lastSyncedAt ? ` • ${lastSyncedAt}` : ""}
               </span>
             </div>
             <div className="flex items-center justify-between">
