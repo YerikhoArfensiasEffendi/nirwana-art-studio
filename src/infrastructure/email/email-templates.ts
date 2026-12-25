@@ -1,6 +1,9 @@
 import { SITE_CONFIG } from "@/config/site";
 
 const PRODUCTION_FALLBACK_URL = "https://nirwana-art-studio.vercel.app";
+const SERIF_FONT = "'Playfair Display', Georgia, 'Times New Roman', serif";
+const SANS_FONT =
+  "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
 export interface BuiltEmailMessage {
   readonly subject: string;
@@ -79,8 +82,8 @@ function renderDetailTable(title: string, rows: readonly EmailDetailRow[]): stri
       const safeLabel = escapeHtml(row.label);
       const safeValue = escapeHtml(row.value);
       const fontStack = row.mono
-        ? "font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;letter-spacing:0.03em;"
-        : "";
+        ? `font-family:${SANS_FONT};letter-spacing:0.06em;font-variant-numeric:tabular-nums;`
+        : `font-family:${SANS_FONT};`;
 
       let valueHtml: string;
       if (row.href) {
@@ -93,10 +96,10 @@ function renderDetailTable(title: string, rows: readonly EmailDetailRow[]): stri
 
       return `
         <tr style="background-color:${rowBg};">
-          <td width="38%" valign="top" style="padding:12px 16px;border-top:${borderTop};font-size:13px;line-height:1.5;color:#7A6F66;font-weight:500;">
+          <td width="38%" valign="top" style="padding:12px 16px;border-top:${borderTop};font-family:${SANS_FONT};font-size:13px;line-height:1.55;color:#7A6F66;font-weight:500;">
             ${safeLabel}
           </td>
-          <td width="62%" valign="top" style="padding:12px 16px;border-top:${borderTop};font-size:13.5px;line-height:1.55;color:#231F1D;">
+          <td width="62%" valign="top" style="padding:12px 16px;border-top:${borderTop};font-family:${SANS_FONT};font-size:13.5px;line-height:1.55;color:#231F1D;">
             ${valueHtml}
           </td>
         </tr>`;
@@ -106,7 +109,7 @@ function renderDetailTable(title: string, rows: readonly EmailDetailRow[]): stri
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0 0;">
       <tr>
-        <td style="padding:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#8D0E22;">
+        <td style="padding:0 0 10px 0;font-family:${SANS_FONT};font-size:11px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#8D0E22;">
           ${escapeHtml(title)}
         </td>
       </tr>
@@ -126,11 +129,11 @@ function renderFeeTable(title: string, rows: readonly EmailFeeRow[]): string {
       const rowBg = idx % 2 === 0 ? "#FFFFFF" : "#FCFBF8";
       return `
         <tr style="background-color:${rowBg};">
-          <td valign="top" style="padding:12px 16px;border-top:1px solid #EFEAE2;font-size:13px;line-height:1.45;color:#231F1D;font-weight:600;">
+          <td valign="top" style="padding:12px 16px;border-top:1px solid #EFEAE2;font-family:${SANS_FONT};font-size:13px;line-height:1.45;color:#231F1D;font-weight:600;">
             ${escapeHtml(row.item)}
             <div style="font-size:11.5px;font-weight:400;color:#7A6F66;margin-top:2px;">${escapeHtml(row.note)}</div>
           </td>
-          <td valign="top" align="right" style="padding:12px 16px;border-top:1px solid #EFEAE2;font-size:13.5px;line-height:1.45;color:#70091A;font-weight:700;white-space:nowrap;">
+          <td valign="top" align="right" style="padding:12px 16px;border-top:1px solid #EFEAE2;font-family:${SANS_FONT};font-size:13.5px;line-height:1.45;color:#70091A;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;">
             ${escapeHtml(row.amount)}
           </td>
         </tr>`;
@@ -140,7 +143,7 @@ function renderFeeTable(title: string, rows: readonly EmailFeeRow[]): string {
   return `
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:24px 0 0 0;">
       <tr>
-        <td style="padding:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.14em;text-transform:uppercase;color:#0B3B66;">
+        <td style="padding:0 0 10px 0;font-family:${SANS_FONT};font-size:11px;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:#0B3B66;">
           ${escapeHtml(title)}
         </td>
       </tr>
@@ -148,10 +151,10 @@ function renderFeeTable(title: string, rows: readonly EmailFeeRow[]): string {
         <td>
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#FFFFFF;border-top:1px solid #DFD7CC;border-bottom:1px solid #DFD7CC;">
             <tr style="background-color:#F5F0E8;">
-              <th align="left" style="padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#665B52;">
+              <th align="left" style="padding:10px 16px;font-family:${SANS_FONT};font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#665B52;">
                 Komponen Biaya
               </th>
-              <th align="right" style="padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#665B52;">
+              <th align="right" style="padding:10px 16px;font-family:${SANS_FONT};font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#665B52;">
                 Nominal
               </th>
             </tr>
@@ -168,8 +171,8 @@ function renderButtons(buttons: readonly EmailCtaButton[]): string {
     .map((btn) => {
       const style =
         btn.variant === "primary"
-          ? "display:inline-block;padding:12px 22px;border-radius:6px;background-color:#8D0E22;color:#FFFFFF;font-size:13.5px;font-weight:700;text-decoration:none;letter-spacing:0.01em;"
-          : "display:inline-block;padding:11px 20px;border-radius:6px;background-color:transparent;color:#0B3B66;border:1px solid #BFCBD8;font-size:13px;font-weight:700;text-decoration:none;";
+          ? `display:inline-block;padding:12px 22px;border-radius:6px;background-color:#8D0E22;color:#FFFFFF;font-family:${SANS_FONT};font-size:13.5px;font-weight:700;text-decoration:none;letter-spacing:0.02em;`
+          : `display:inline-block;padding:11px 20px;border-radius:6px;background-color:transparent;color:#0B3B66;border:1px solid #BFCBD8;font-family:${SANS_FONT};font-size:13px;font-weight:700;text-decoration:none;letter-spacing:0.01em;`;
       return `<td style="padding:0 10px 10px 0;"><a href="${escapeHtml(btn.href)}" target="_blank" rel="noopener noreferrer" style="${style}">${escapeHtml(btn.label)}</a></td>`;
     })
     .join("");
@@ -199,23 +202,23 @@ interface EditorialShellOptions {
 }
 
 function renderEditorialShell(opts: EditorialShellOptions): string {
-  const heroUrl = `${opts.baseUrl}/images/email/${opts.heroImageFile}`;
+  const heroUrl = `${opts.baseUrl}/images/email/${opts.heroImageFile}?v=2`;
   const safeHeroUrl = escapeHtml(heroUrl);
   const paragraphsHtml = opts.leadParagraphs
     .map(
       (p) =>
-        `<p style="margin:0 0 14px 0;font-size:15px;line-height:1.72;color:#554E48;">${p}</p>`
+        `<p style="margin:0 0 14px 0;font-family:${SANS_FONT};font-size:14.5px;line-height:1.78;color:#554E48;">${p}</p>`
     )
     .join("");
 
   const noteHtml = opts.noteBox
-    ? `<p style="margin:22px 0 0 0;padding:14px 0 0 0;border-top:1px solid #E4DDD3;font-size:13px;line-height:1.65;color:#6A6058;">
+    ? `<p style="margin:22px 0 0 0;padding:14px 0 0 0;border-top:1px solid #E4DDD3;font-family:${SANS_FONT};font-size:13px;line-height:1.68;color:#6A6058;">
          ${escapeHtml(opts.noteBox)}
        </p>`
     : "";
 
   const eyebrowHtml = opts.eyebrow
-    ? `<p style="margin:0 0 10px 0;font-size:11px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:${opts.eyebrowColor ?? "#8D0E22"};">${escapeHtml(opts.eyebrow)}</p>`
+    ? `<p style="margin:0 0 10px 0;font-family:${SANS_FONT};font-size:11px;font-weight:700;letter-spacing:0.18em;text-transform:uppercase;color:${opts.eyebrowColor ?? "#8D0E22"};">${escapeHtml(opts.eyebrow)}</p>`
     : "";
 
   return `<!DOCTYPE html>
@@ -225,17 +228,20 @@ function renderEditorialShell(opts: EditorialShellOptions): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="X-UA-Compatible" content="IE=edge" />
   <title>${escapeHtml(opts.heading)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     @media only screen and (max-width: 620px) {
       .email-shell { width: 100% !important; }
       .email-hero-td, .email-hero-spacer { height: 215px !important; line-height: 215px !important; }
       .email-body { padding: 10px 22px 30px 22px !important; }
       .email-footer { padding: 20px 22px 28px 22px !important; }
-      .email-h1 { font-size: 23px !important; line-height: 1.3 !important; }
+      .email-h1 { font-size: 24px !important; line-height: 1.3 !important; }
     }
   </style>
 </head>
-<body style="margin:0;padding:0;background-color:#E4E9F0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;-webkit-font-smoothing:antialiased;color:#231F1D;">
+<body style="margin:0;padding:0;background-color:#E4E9F0;font-family:${SANS_FONT};-webkit-font-smoothing:antialiased;color:#231F1D;">
   <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#E4E9F0;opacity:0;">
     ${escapeHtml(opts.preheader)}
   </div>
@@ -272,7 +278,7 @@ function renderEditorialShell(opts: EditorialShellOptions): string {
           <tr>
             <td class="email-body" style="padding:12px 42px 36px 42px;background-color:#FAF8F4;">
               ${eyebrowHtml}
-              <h1 class="email-h1" style="margin:0 0 18px 0;font-size:27px;line-height:1.28;font-weight:700;letter-spacing:-0.015em;color:#2A2421;">
+              <h1 class="email-h1" style="margin:0 0 18px 0;font-family:${SERIF_FONT};font-size:28px;line-height:1.28;font-weight:600;letter-spacing:-0.01em;color:#2B1B1A;">
                 ${escapeHtml(opts.heading)}
               </h1>
 
@@ -293,15 +299,18 @@ function renderEditorialShell(opts: EditorialShellOptions): string {
 
           <!-- Quiet Editorial Footer -->
           <tr>
-            <td class="email-footer" style="padding:22px 42px 30px 42px;background-color:#F3EFE7;border-top:1px solid #E6DFD5;">
-              <p style="margin:0 0 6px 0;font-size:13px;font-weight:700;color:#2A2421;">
+            <td class="email-footer" style="padding:24px 42px 30px 42px;background-color:#F3EFE7;border-top:1px solid #E6DFD5;">
+              <p style="margin:0 0 4px 0;font-family:${SERIF_FONT};font-size:16px;font-weight:600;color:#2B1B1A;">
                 ${escapeHtml(SITE_CONFIG.name)}
               </p>
-              <p style="margin:0 0 10px 0;font-size:12px;line-height:1.6;color:#746A62;">
-                ${escapeHtml(SITE_CONFIG.tagline)} &bull; ${escapeHtml(SITE_CONFIG.locations.trainingCenter.name)}<br />
+              <p style="margin:0 0 10px 0;font-family:${SERIF_FONT};font-style:italic;font-size:12.5px;color:#8D0E22;">
+                ${escapeHtml(SITE_CONFIG.tagline)}
+              </p>
+              <p style="margin:0 0 12px 0;font-family:${SANS_FONT};font-size:12px;line-height:1.6;color:#746A62;">
+                ${escapeHtml(SITE_CONFIG.locations.trainingCenter.name)}<br />
                 ${escapeHtml(SITE_CONFIG.locations.trainingCenter.address)}
               </p>
-              <p style="margin:0;font-size:11.5px;line-height:1.6;color:#8A8077;">
+              <p style="margin:0;font-family:${SANS_FONT};font-size:11.5px;line-height:1.6;color:#8A8077;">
                 <a href="${escapeHtml(opts.baseUrl)}" target="_blank" rel="noopener noreferrer" style="color:#0B3B66;text-decoration:none;font-weight:600;">Website Resmi</a>
                 &nbsp;&bull;&nbsp;
                 <a href="${escapeHtml(`${opts.baseUrl}/schedule`)}" target="_blank" rel="noopener noreferrer" style="color:#0B3B66;text-decoration:none;font-weight:600;">Jadwal &amp; Biaya</a>

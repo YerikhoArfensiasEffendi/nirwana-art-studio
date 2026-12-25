@@ -34,8 +34,10 @@ describe("Editorial HTML Email Templates", () => {
 
     expect(email.subject).toContain("NASW-20261225-ABC123");
     expect(email.html).toContain(
-      "background-image:url('https://nirwana-art-studio.vercel.app/images/email/hero-pendaftaran.jpg')"
+      "background-image:url('https://nirwana-art-studio.vercel.app/images/email/hero-pendaftaran.jpg?v=2')"
     );
+    expect(email.html).toContain("'Playfair Display', Georgia");
+    expect(email.html).toContain("'Plus Jakarta Sans'");
     expect(email.html).not.toContain("<img ");
     expect(email.html).not.toContain("border-radius:999px");
     expect(email.html).toContain("Rincian Pendaftaran Anda");
