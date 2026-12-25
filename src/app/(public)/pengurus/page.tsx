@@ -71,7 +71,7 @@ function OrgTreeCard({ node, member, tier }: OrgTreeCardProps) {
 
       {/* Identity & Role Info */}
       <div className="flex-1 flex flex-col justify-between p-3 sm:p-5 text-center">
-        <div>
+        <div className="min-w-0">
           <p
             className={`text-[9.5px] sm:text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.16em] ${roleTextColor}`}
           >
@@ -84,28 +84,39 @@ function OrgTreeCard({ node, member, tier }: OrgTreeCardProps) {
           >
             {node.name}
           </h3>
+          {member?.socialUrl && member?.socialLabel && (
+            <a
+              href={member.socialUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label={`Instagram ${node.name} (${member.socialLabel})`}
+              className="mt-2 inline-flex max-w-full items-center justify-center gap-1.5 text-[11px] sm:text-xs font-medium text-slate-500 hover:text-[#960E23] transition-colors"
+            >
+              <svg
+                className="w-3.5 h-3.5 shrink-0 text-[#960E23]/80"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth={1.85}
+                aria-hidden="true"
+              >
+                <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+                <circle cx="12" cy="12" r="4.25" />
+                <circle cx="17.4" cy="6.6" r="1.05" fill="currentColor" stroke="none" />
+              </svg>
+              <span className="truncate">{member.socialLabel}</span>
+            </a>
+          )}
         </div>
 
-        {(member?.socialUrl || tier === 1) && (
-          <div className="mt-3.5 pt-3 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[11px]">
-            {member?.socialUrl && member?.socialLabel && (
-              <a
-                href={member.socialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-[#0B3B66] hover:text-[#960E23] hover:underline"
-              >
-                {member.socialLabel} ↗
-              </a>
-            )}
-            {tier === 1 && (
-              <Link
-                href="/about#pendiri"
-                className="font-semibold text-[#960E23] hover:underline"
-              >
-                Rekam jejak →
-              </Link>
-            )}
+        {tier === 1 && (
+          <div className="mt-3.5 pt-3 border-t border-slate-100 flex items-center justify-center text-[11px]">
+            <Link
+              href="/about#pendiri"
+              className="font-semibold text-[#960E23] hover:underline"
+            >
+              Rekam jejak →
+            </Link>
           </div>
         )}
       </div>
@@ -291,9 +302,21 @@ export default function PengurusPage() {
                       href={groupMember.socialUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="font-semibold text-[#0B3B66] hover:text-[#960E23] hover:underline"
+                      className="inline-flex items-center gap-1.5 font-semibold text-[#0B3B66] hover:text-[#960E23] transition-colors"
                     >
-                      {groupMember.socialLabel} ↗
+                      <svg
+                        className="w-3.5 h-3.5 shrink-0 text-[#960E23]"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth={1.85}
+                        aria-hidden="true"
+                      >
+                        <rect x="2.5" y="2.5" width="19" height="19" rx="5" />
+                        <circle cx="12" cy="12" r="4.25" />
+                        <circle cx="17.4" cy="6.6" r="1.05" fill="currentColor" stroke="none" />
+                      </svg>
+                      <span>{groupMember.socialLabel}</span>
                     </a>
                   )}
                 </div>
