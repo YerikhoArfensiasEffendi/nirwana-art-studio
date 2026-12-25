@@ -48,9 +48,9 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
   return (
     <div>
       {/* Video YouTube Resmi */}
-      <section id="video" className="w-full py-16 lg:py-20 bg-white">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
-          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10">
+      <section id="video" className="w-full py-12 sm:py-16 lg:py-20 bg-white">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8 sm:mb-10">
             <div>
               <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
                 YOUTUBE RESMI @NIRWANASTUDIO-U5Y
@@ -66,7 +66,7 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
                   key={cat}
                   type="button"
                   onClick={() => setSelectedCategory(cat)}
-                  className={`px-3.5 py-1.5 rounded-full text-xs font-semibold border transition-colors ${
+                  className={`min-h-[44px] px-4 py-2 rounded-full text-xs font-semibold border transition-colors ${
                     selectedCategory === cat
                       ? "bg-[#960E23] border-[#960E23] text-white"
                       : "bg-slate-100 border-slate-200 text-slate-700 hover:bg-[#0B3B66] hover:text-white hover:border-[#0B3B66]"
@@ -152,8 +152,8 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
 
       {/* Poster & Dokumentasi Foto — Full-Bleed Edge-to-Edge Kotak Slider */}
       {photos.length > 0 && activePhoto && (
-        <section id="foto" className="w-full pt-14 bg-slate-50 border-t border-slate-200">
-          <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-8">
+        <section id="foto" className="w-full pt-12 sm:pt-14 bg-slate-50 border-t border-slate-200">
+          <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 sm:mb-8">
             <div>
               <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#0E3A5D]">
                 DOKUMENTASI VISUAL
@@ -192,7 +192,7 @@ export function GalleryExplorer({ videos, photos }: GalleryExplorerProps) {
             data-no-scroll-reveal="true"
             onMouseEnter={() => setIsPaused(true)}
             onMouseLeave={() => setIsPaused(false)}
-            className="relative w-full h-[460px] sm:h-[540px] lg:h-[620px] overflow-hidden bg-[#072645]"
+            className="relative w-full h-[320px] sm:h-[480px] lg:h-[600px] overflow-hidden bg-[#072645]"
           >
             {photos.map((photo, idx) => {
               const isCurrent = idx === photoIndex;

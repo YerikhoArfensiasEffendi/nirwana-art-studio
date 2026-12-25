@@ -30,8 +30,8 @@ export default async function RegistrationPage({ searchParams }: RegistrationPag
         image="/images/sanggar/poster-pendaftaran-baru.jpg"
       />
 
-      <section className="w-full py-16 bg-slate-50">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+      <section className="w-full pt-10 pb-24 sm:py-16 bg-slate-50">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start">
           <div className="lg:col-span-8">
             <RegistrationForm programs={programs} defaultProgramSlug={program} />
           </div>

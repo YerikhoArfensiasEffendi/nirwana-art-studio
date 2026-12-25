@@ -70,16 +70,16 @@ function OrgTreeCard({ node, member, tier }: OrgTreeCardProps) {
       </div>
 
       {/* Identity & Role Info */}
-      <div className="flex-1 flex flex-col justify-between p-4 sm:p-5 text-center">
+      <div className="flex-1 flex flex-col justify-between p-3 sm:p-5 text-center">
         <div>
           <p
-            className={`text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.16em] ${roleTextColor}`}
+            className={`text-[9.5px] sm:text-[11px] font-bold uppercase tracking-[0.14em] sm:tracking-[0.16em] ${roleTextColor}`}
           >
             {node.role}
           </p>
           <h3
             className={`mt-1 font-extrabold text-slate-900 leading-snug ${
-              tier === 1 ? "text-lg sm:text-xl" : "text-base"
+              tier === 1 ? "text-base sm:text-xl" : "text-sm sm:text-base"
             }`}
           >
             {node.name}
@@ -141,9 +141,9 @@ export default function PengurusPage() {
       />
 
       {/* POHON STRUKTUR PENGURUS TERPADU (Bagan Hierarki + Foto Resmi dalam Satu Pohon) */}
-      <section id="struktur" className="w-full py-16 lg:py-24 bg-gradient-to-b from-white to-slate-50/80">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
-          <div className="text-center max-w-2xl mx-auto mb-12 lg:mb-16">
+      <section id="struktur" className="w-full py-12 sm:py-16 lg:py-24 bg-gradient-to-b from-white to-slate-50/80">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12 lg:mb-16">
             <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23]">
               POHON STRUKTUR PENGURUS
             </p>
@@ -160,10 +160,10 @@ export default function PengurusPage() {
             {/* LEVEL 1: PIMPINAN & PENDIRI */}
             {topLevel && (
               <div className="w-full flex flex-col items-center">
-                <h3 className="text-base sm:text-lg font-extrabold uppercase tracking-[0.2em] text-[#960E23] mb-6">
+                <h3 className="text-sm sm:text-lg font-extrabold uppercase tracking-[0.18em] text-[#960E23] mb-5 sm:mb-6 text-center">
                   01 • {topLevel.title}
                 </h3>
-                <div className="w-full max-w-[290px]">
+                <div className="w-full max-w-[230px] sm:max-w-[290px]">
                   {topLevel.nodes.map((node) => (
                     <OrgTreeCard
                       key={node.role}
@@ -178,17 +178,17 @@ export default function PengurusPage() {
 
             {/* Vertical Trunk 1 -> 2 */}
             <div className="flex flex-col items-center">
-              <div aria-hidden="true" className="w-[2px] h-8 sm:h-10 bg-slate-300" />
-              <h3 className="py-2 text-base sm:text-lg font-extrabold uppercase tracking-[0.2em] text-[#0B3B66] text-center">
+              <div aria-hidden="true" className="w-[2px] h-7 sm:h-10 bg-slate-300" />
+              <h3 className="py-2 text-sm sm:text-lg font-extrabold uppercase tracking-[0.18em] text-[#0B3B66] text-center">
                 02 • {midLevel?.title ?? "Pengurus Harian"}
               </h3>
               <div aria-hidden="true" className="hidden sm:block w-[2px] h-6 bg-slate-300" />
             </div>
 
-            {/* LEVEL 2: PENGURUS HARIAN (2 Branches) */}
+            {/* LEVEL 2: PENGURUS HARIAN (2 Branches — 2 columns from phone upwards) */}
             {midLevel && (
-              <div className="w-full max-w-2xl mt-5 sm:mt-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="w-full max-w-2xl mt-4 sm:mt-0">
+                <div className="grid grid-cols-2 gap-3.5 sm:gap-6">
                   {midLevel.nodes.map((node, idx) => (
                     <div key={node.role} className="relative sm:pt-7 flex flex-col">
                       {/* Horizontal branch connector across columns */}
@@ -219,18 +219,18 @@ export default function PengurusPage() {
             )}
 
             {/* Vertical Trunk 2 -> 3 */}
-            <div className="flex flex-col items-center mt-6 sm:mt-0">
-              <div aria-hidden="true" className="hidden sm:block w-[2px] h-8 bg-slate-300" />
-              <h3 className="py-2 text-base sm:text-lg font-extrabold uppercase tracking-[0.2em] text-[#0B3B66] text-center">
+            <div className="flex flex-col items-center mt-5 sm:mt-0">
+              <div aria-hidden="true" className="w-[2px] h-6 sm:h-8 bg-slate-300" />
+              <h3 className="py-2 text-sm sm:text-lg font-extrabold uppercase tracking-[0.18em] text-[#0B3B66] text-center">
                 03 • {divLevel?.title ?? "Divisi & Biro Sanggar"}
               </h3>
               <div aria-hidden="true" className="hidden lg:block w-[2px] h-6 bg-slate-300" />
             </div>
 
-            {/* LEVEL 3: DIVISI & BIRO SANGGAR (5 Branches) */}
+            {/* LEVEL 3: DIVISI & BIRO SANGGAR (5 Branches — 2 cols mobile, 3 cols tablet, 5 cols desktop) */}
             {divLevel && (
-              <div className="w-full mt-5 lg:mt-0">
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5">
+              <div className="w-full mt-4 lg:mt-0">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3.5 sm:gap-5">
                   {divLevel.nodes.map((node, idx) => (
                     <div key={node.role} className="relative lg:pt-7 flex flex-col">
                       {/* Horizontal branch connector across all 5 columns on lg+ */}

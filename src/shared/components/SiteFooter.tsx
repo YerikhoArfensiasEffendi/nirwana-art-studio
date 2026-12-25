@@ -60,7 +60,7 @@ export function SiteFooter() {
             "linear-gradient(180deg, #0B3B66 0%, #093055 58%, #072442 100%)"
         }}
       >
-        <div className="w-full px-6 sm:px-10 lg:px-14 xl:px-16 pt-10 pb-12 space-y-12">
+        <div className="w-full px-4 sm:px-8 lg:px-14 xl:px-16 pt-10 pb-20 sm:pb-16 space-y-10 sm:space-y-12">
           {/* Top Editorial Invitation Strip (Distinct from standard corporate sitemap footer) */}
           <div className="pb-10 border-b border-white/10 flex flex-col lg:flex-row lg:items-end justify-between gap-8">
             <div className="max-w-2xl">

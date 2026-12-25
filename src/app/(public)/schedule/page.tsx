@@ -24,14 +24,14 @@ export default function SchedulePage() {
       />
 
       {/* Jadwal Rutin & Tabel Sesi */}
-      <section id="jadwal" className="w-full py-16 bg-white">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-8">
-          <div className="pb-8 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+      <section id="jadwal" className="w-full py-12 sm:py-16 bg-white">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-6 sm:space-y-8">
+          <div className="pb-6 sm:pb-8 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-5 sm:gap-6">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#960E23]">
                 JADWAL LATIHAN REGULER
               </p>
-              <h2 className="mt-1.5 text-2xl sm:text-3xl font-extrabold text-[#0B3B66]">
+              <h2 className="mt-1.5 text-xl sm:text-3xl font-extrabold text-[#0B3B66]">
                 {schedule.regularSchedule.day} • {schedule.regularSchedule.time}
               </h2>
               <p className="mt-2 text-sm sm:text-base text-slate-600">
@@ -40,13 +40,59 @@ export default function SchedulePage() {
             </div>
             <Link
               href="/registration"
-              className="shrink-0 inline-flex items-center justify-center rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white font-bold px-6 py-3 text-sm transition-colors"
+              className="shrink-0 w-full sm:w-auto min-h-[44px] inline-flex items-center justify-center rounded-full bg-[#960E23] hover:bg-[#0B3B66] text-white font-bold px-6 py-3 text-sm transition-colors"
             >
               Daftar Siswa Baru →
             </Link>
           </div>
 
-          <div className="overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
+          {/* Mobile Card List (< md) — Zero Horizontal Table Scroll */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 md:hidden">
+            {schedule.classSessions.map((session) => {
+              const isClosed = /tutup|penuh|tidak tersedia/i.test(session.availability);
+              return (
+                <article
+                  key={session.programSlug}
+                  className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs flex flex-col justify-between gap-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Link
+                        href={`/programs/${session.programSlug}`}
+                        className="text-base font-extrabold text-[#0E3A5D] hover:underline"
+                      >
+                        {session.className}
+                      </Link>
+                      <p className="text-xs font-semibold text-[#960E23] mt-0.5">
+                        {session.level}
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
+                        isClosed
+                          ? "bg-red-50 text-red-700 border-red-200"
+                          : "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      }`}
+                    >
+                      {isClosed ? "Penuh" : "Terbuka"}
+                    </span>
+                  </div>
+                  <div className="text-xs text-slate-600 space-y-1 pt-2 border-t border-slate-100">
+                    <p>
+                      <strong className="text-slate-800">Waktu:</strong> {session.day},{" "}
+                      {session.time}
+                    </p>
+                    <p>
+                      <strong className="text-slate-800">Lokasi:</strong> {session.location}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+
+          {/* Desktop & Tablet Table (md+) */}
+          <div className="hidden md:block overflow-x-auto rounded-2xl border border-slate-200 shadow-sm">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-100 text-slate-800 border-b border-slate-200">
@@ -117,8 +163,8 @@ export default function SchedulePage() {
       </section>
 
       {/* Rincian Biaya Resmi */}
-      <section id="biaya" className="w-full py-16 bg-slate-50 border-y border-slate-200">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+      <section id="biaya" className="w-full py-12 sm:py-16 bg-slate-50 border-y border-slate-200">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
             TRANSPARANSI BIAYA
           </p>
@@ -158,8 +204,8 @@ export default function SchedulePage() {
       </section>
 
       {/* Lokasi Training Center & Sekretariat (Seamless Editorial — Tanpa Card) */}
-      <section id="lokasi" className="w-full py-16 bg-white">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 lg:divide-x lg:divide-slate-200">
+      <section id="lokasi" className="w-full py-12 sm:py-16 bg-white">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14 lg:divide-x lg:divide-slate-200">
           <div data-reveal="left" className="flex flex-col justify-between gap-5">
             <div>
               <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#0E3A5D]">

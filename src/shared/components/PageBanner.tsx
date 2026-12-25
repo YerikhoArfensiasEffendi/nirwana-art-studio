@@ -21,7 +21,7 @@ export function PageBanner({
   image = "/images/gallery/peresmian-allure.jpg"
 }: PageBannerProps) {
   return (
-    <section className="relative w-full pt-28 pb-14 lg:pt-36 lg:pb-20 overflow-hidden bg-[#70091A] text-white border-b-[4px] border-[#D4AF37]">
+    <section className="relative w-full pt-24 pb-10 sm:pt-28 sm:pb-14 lg:pt-36 lg:pb-20 overflow-hidden bg-[#70091A] text-white border-b-[4px] border-[#D4AF37]">
       <img
         src={image}
         alt=""
@@ -41,8 +41,8 @@ export function PageBanner({
         color="rgba(212, 175, 55, 0.14)"
         className="absolute -right-16 -top-12 w-72 h-72"
       />
-      <div className="relative z-10 w-full max-w-[1280px] mx-auto px-6 lg:px-8">
-        <nav aria-label="Breadcrumb" className="text-xs text-rose-100/85 mb-4 flex items-center gap-2">
+      <div className="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+        <nav aria-label="Breadcrumb" className="text-xs text-rose-100/85 mb-3 sm:mb-4 flex items-center gap-2">
           <Link href="/" className="hover:text-white hover:underline">
             Beranda
           </Link>
@@ -58,7 +58,7 @@ export function PageBanner({
           text={title}
           immediate
           staggerMs={45}
-          className="text-3xl sm:text-4xl lg:text-5xl font-extrabold leading-tight max-w-3xl"
+          className="text-2xl sm:text-4xl lg:text-5xl font-extrabold leading-tight max-w-3xl"
         />
         <p data-reveal="true" className="mt-4 text-sm sm:text-base text-rose-50/90 leading-relaxed max-w-2xl">
           {subtitle}

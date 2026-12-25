@@ -117,7 +117,7 @@ export default function HomePage() {
           data-reveal="left"
           data-blur-reveal="true"
           data-tilt="3"
-          className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#0B3B66]"
+          className="group relative min-h-[240px] sm:min-h-[320px] lg:min-h-[340px] flex items-end p-6 sm:p-10 lg:p-12 overflow-hidden bg-[#0B3B66]"
         >
           <img
             src="/images/gallery/peresmian-allure.jpg"
@@ -149,7 +149,7 @@ export default function HomePage() {
           data-reveal="right"
           data-blur-reveal="true"
           data-tilt="3"
-          className="group relative min-h-[300px] sm:min-h-[340px] flex items-end p-8 sm:p-12 overflow-hidden bg-[#8D0E22]"
+          className="group relative min-h-[240px] sm:min-h-[320px] lg:min-h-[340px] flex items-end p-6 sm:p-10 lg:p-12 overflow-hidden bg-[#8D0E22]"
         >
           <img
             src="/images/sanggar/poster-pendaftaran-baru.jpg"
@@ -193,8 +193,8 @@ export default function HomePage() {
       <ProgramsAndServicesTabs programs={programs} services={services} />
 
       {/* 7. Program Kemitraan Sekolah, Sanggar & Dukungan Tokoh */}
-      <section className="w-full bg-white border-t border-slate-100 py-16">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-10">
+      <section className="w-full bg-white border-t border-slate-100 py-12 sm:py-16">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-8 sm:space-y-10">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               <ScrambleText

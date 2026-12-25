@@ -136,7 +136,7 @@ export function SiteHeader() {
             />
             <div className="flex flex-col leading-tight">
               <span
-                className={`text-sm sm:text-[15px] font-extrabold tracking-wide ${
+                className={`text-[13px] sm:text-[15px] font-extrabold tracking-wide ${
                   isTransparentTop ? "text-white" : "text-[#0B3B66]"
                 }`}
               >
@@ -265,15 +265,16 @@ export function SiteHeader() {
               onClick={openMobileDrawer}
               aria-label="Buka menu navigasi"
               aria-controls="mobile-nav-dialog"
-              className={`w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${
+              className={`min-w-[44px] min-h-[44px] px-3 sm:px-3.5 rounded-full border inline-flex items-center justify-center gap-1.5 text-xs font-bold transition-colors ${
                 isTransparentTop
-                  ? "border-white/35 bg-slate-950/30 text-white"
+                  ? "border-white/35 bg-slate-950/35 text-white"
                   : "border-slate-300 bg-slate-50 text-slate-900"
               }`}
             >
-              <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
+              <svg className="w-5 h-5 shrink-0" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
               </svg>
+              <span className="hidden min-[380px]:inline">Menu</span>
             </button>
           </div>
         </div>
@@ -444,13 +445,13 @@ export function SiteHeader() {
                     )}
                   </div>
                   {item.children && isExpanded && (
-                    <div className="pl-3 pb-2 flex flex-col gap-1">
+                    <div className="pl-3 pb-2 flex flex-col gap-0.5">
                       {item.children.map((sub) => (
                         <Link
                           key={sub.href}
                           href={sub.href}
                           onClick={closeMobileDrawer}
-                          className="py-1.5 pl-3 text-sm text-slate-600 border-l-2 border-slate-200 hover:border-[#8B0000] hover:text-[#0E3A5D]"
+                          className="min-h-[44px] flex items-center py-2 pl-3 text-sm text-slate-600 border-l-2 border-slate-200 hover:border-[#8B0000] hover:text-[#0E3A5D]"
                         >
                           {sub.label}
                         </Link>

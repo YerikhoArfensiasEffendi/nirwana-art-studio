@@ -29,8 +29,8 @@ export default function ProgramsPage() {
       />
 
       {/* 3 Bidang Seni (Editorial Open Columns — Tanpa Card) */}
-      <section className="w-full py-16 lg:py-20 bg-white border-b border-slate-200">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+      <section className="w-full py-12 sm:py-16 lg:py-20 bg-white border-b border-slate-200">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
             BIDANG SENI YANG DIKEMBANGKAN
           </p>
@@ -67,8 +67,8 @@ export default function ProgramsPage() {
       </section>
 
       {/* Daftar Kelas Reguler & Privat (Editorial Clean Rows — Tanpa Card Box) */}
-      <section className="w-full py-16 lg:py-20 bg-slate-50/70">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+      <section className="w-full py-12 sm:py-16 lg:py-20 bg-slate-50/70">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
             <div>
               <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#0E3A5D]">
@@ -132,8 +132,8 @@ export default function ProgramsPage() {
       </section>
 
       {/* 6 Layanan Profesional Studio (Full-Bleed Edge-to-Edge Kotak Besar — Tanpa Card Mengambang) */}
-      <section id="layanan" className="w-full pt-16 lg:pt-20 bg-white">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 mb-10">
+      <section id="layanan" className="w-full pt-12 sm:pt-16 lg:pt-20 bg-white">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-10">
           <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
             KARYA &amp; PELAYANAN SANGGAR
           </p>

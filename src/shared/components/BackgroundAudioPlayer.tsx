@@ -275,6 +275,7 @@ export function BackgroundAudioPlayer() {
 
     // Wait until splash finishes (or 1800ms cap) so the 2.1MB MP3 download & decode
     // never competes with initial page render and splash animations.
+    const audioEl = audioRef.current;
     const onSplashDone = () => kickOffAudio();
     if (document.documentElement.dataset.splashActive === "true") {
       window.addEventListener("nasw:splash-done", onSplashDone, { once: true });
@@ -290,7 +291,7 @@ export function BackgroundAudioPlayer() {
       window.clearTimeout(initTimer);
       removeGestureListeners();
       cancelFade();
-      audioRef.current?.pause();
+      audioEl?.pause();
       if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
         void audioCtxRef.current.close();
       }
@@ -333,8 +334,11 @@ export function BackgroundAudioPlayer() {
         aria-hidden="true"
       />
 
-      {/* Minimalist Floating Sound Control — Bottom Left Corner */}
-      <div className="fixed bottom-5 left-4 sm:bottom-6 sm:left-6 z-[80]">
+      {/* Minimalist Floating Sound Control — Bottom Right Corner with Safe-Area Clearance */}
+      <div
+        className="fixed right-3.5 sm:right-5 z-[80]"
+        style={{ bottom: "max(0.875rem, env(safe-area-inset-bottom))" }}
+      >
         <button
           type="button"
           data-audio-toggle="true"
@@ -347,7 +351,7 @@ export function BackgroundAudioPlayer() {
               : "Nyalakan musik latar Nirwana Art Studio"
           }
           title={isOn ? "Matikan Musik Latar" : "Nyalakan Musik Latar"}
-          className={`group inline-flex items-center gap-2.5 rounded-full px-3.5 py-2.5 text-xs font-bold border shadow-[0_10px_28px_rgba(11,59,102,0.28)] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
+          className={`group inline-flex items-center justify-center gap-2 rounded-full min-w-[44px] min-h-[44px] px-3 sm:px-3.5 py-2 text-xs font-bold border shadow-[0_10px_28px_rgba(11,59,102,0.28)] transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
             isOn
               ? "bg-[#960E23] hover:bg-[#0B3B66] border-[#F5C542]/65 text-white"
               : "bg-white/95 border-slate-300 text-slate-700 hover:border-[#960E23] hover:text-[#960E23]"
@@ -413,7 +417,7 @@ export function BackgroundAudioPlayer() {
             </span>
           </span>
 
-          <span className="tracking-wide whitespace-nowrap">
+          <span className="hidden sm:inline tracking-wide whitespace-nowrap">
             {isOn ? "Sound On" : isFadingOut ? "Muting..." : "Muted"}
           </span>
         </button>

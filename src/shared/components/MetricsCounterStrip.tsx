@@ -18,9 +18,9 @@ function parseMetricValue(raw: string): { target: number; suffix: string } {
 
 export function MetricsCounterStrip({ metrics }: MetricsCounterStripProps) {
   return (
-    <section className="w-full bg-white py-14 sm:py-16">
-      <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-y-10 lg:gap-y-0 lg:divide-x lg:divide-slate-200">
+    <section className="w-full bg-white py-10 sm:py-14 lg:py-16">
+      <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-4 gap-y-8 sm:gap-y-10 lg:gap-x-0 lg:gap-y-0 lg:divide-x lg:divide-slate-200">
           {metrics.map((metric, idx) => {
             const { target, suffix } = parseMetricValue(metric.value);
 
@@ -28,9 +28,9 @@ export function MetricsCounterStrip({ metrics }: MetricsCounterStripProps) {
               <div
                 key={metric.label}
                 data-reveal="true"
-                className="group flex flex-col pr-4 lg:px-8 first:lg:pl-0 last:lg:pr-0 transition-transform duration-300 ease-out hover:-translate-y-1"
+                className="group flex flex-col pr-2 sm:pr-4 lg:px-8 first:lg:pl-0 last:lg:pr-0 transition-transform duration-300 ease-out hover:-translate-y-1"
               >
-                <p className="text-4xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-none text-[#0B3B66] transition-colors duration-300 group-hover:text-[#960E23]">
+                <p className="text-3xl sm:text-5xl lg:text-[56px] font-extrabold tracking-tight leading-none text-[#0B3B66] transition-colors duration-300 group-hover:text-[#960E23]">
                   <CountUpNumber
                     target={target}
                     suffix={suffix}

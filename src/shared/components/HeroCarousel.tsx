@@ -55,7 +55,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       data-in-view={inView ? "true" : "false"}
       aria-label="Sorotan Utama Nirwana Art Studio Wonosobo"
       style={{ contain: "layout paint" }}
-      className="relative w-full h-[100vh] min-h-[620px] max-h-[960px] overflow-hidden bg-[#0B3B66]"
+      className="relative w-full h-[76svh] min-h-[460px] sm:h-[85svh] sm:min-h-[560px] lg:h-[100svh] lg:min-h-[640px] max-h-[940px] overflow-hidden bg-[#0B3B66]"
     >
       <h1 className="sr-only">
         Nirwana Art Studio Wonosobo — Meraih Prestasi, Budaya Lestari
@@ -93,15 +93,15 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
         );
       })}
 
-      {/* Bottom 5-tab Progress Pagination Bar */}
+      {/* Bottom 5-tab Progress Pagination Bar (with right clearance for floating Sound control) */}
       <div
-        className="absolute bottom-0 left-0 right-0 z-20 pt-8 pb-5"
+        className="absolute bottom-0 left-0 right-0 z-20 pt-8 pb-4 sm:pb-5"
         style={{
           background:
             "linear-gradient(to top, rgba(7, 18, 32, 0.88) 0%, rgba(7, 18, 32, 0.42) 56%, rgba(7, 18, 32, 0) 100%)"
         }}
       >
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+        <div className="w-full max-w-[1280px] mx-auto pl-4 pr-16 sm:pl-6 sm:pr-36 lg:pl-8 lg:pr-40 2xl:px-8">
           <div
             role="tablist"
             aria-label="Slide hero"
@@ -125,7 +125,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => goToSlide(idx)}
-                  className={`relative flex-1 min-w-[130px] text-left py-2.5 border-b-[3px] border-white/25 transition-colors group ${
+                  className={`relative flex-1 min-w-[118px] sm:min-w-[130px] min-h-[44px] text-left py-2.5 border-b-[3px] border-white/25 transition-colors group ${
                     isActive ? "text-white" : "text-white/55 hover:text-white/85"
                   }`}
                 >

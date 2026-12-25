@@ -55,27 +55,26 @@ export function ProgramsAndServicesTabs({
   ];
 
   return (
-    <section className="relative w-full bg-gradient-to-b from-white to-slate-50 pt-16 lg:pt-24 pb-0">
+    <section className="relative w-full bg-gradient-to-b from-white to-slate-50 pt-12 sm:pt-16 lg:pt-24 pb-0">
       {/* Header Row with Vertical Hover-Expand Icon Dock Pinned to Far Left beside "Jenjang" */}
-      <div className="relative w-full mb-10">
-        {/* Vertical Icon Dock pinned flush-left beside the heading on desktop */}
+      <div className="relative w-full mb-7 sm:mb-10">
+        {/* Horizontal readable pills on < lg, vertical hover-expand icon dock on lg+ */}
         <div
           role="tablist"
           aria-label="Kategori Program dan Layanan"
-          aria-orientation="vertical"
-          className="flex flex-row lg:flex-col items-start gap-2.5 px-6 lg:px-0 mb-6 lg:mb-0 lg:absolute lg:left-4 xl:left-5 lg:top-1 z-30"
+          className="flex flex-row flex-wrap lg:flex-col items-start gap-2.5 px-4 sm:px-6 lg:px-0 mb-5 lg:mb-0 lg:absolute lg:left-4 xl:left-5 lg:top-1 z-30"
         >
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
-              <div key={tab.id} className="relative h-12 lg:w-12 flex items-center">
+              <div key={tab.id} className="relative min-h-[44px] lg:h-12 lg:w-12 flex items-center">
                 <button
                   type="button"
                   role="tab"
                   aria-selected={isActive}
                   aria-label={`${tab.label} (${tab.count})`}
                   onClick={() => selectTab(tab.id)}
-                  className={`group/dock lg:absolute lg:left-0 lg:top-0 h-12 rounded-full border shadow-sm inline-flex items-center overflow-hidden transition-all duration-300 ease-out px-3.5 focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
+                  className={`group/dock lg:absolute lg:left-0 lg:top-0 min-h-[44px] lg:h-12 rounded-full border shadow-sm inline-flex items-center overflow-hidden transition-all duration-300 ease-out px-4 lg:px-3.5 focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                     isActive
                       ? tab.id === "classes"
                         ? "bg-[#0B3B66] text-white border-[#0B3B66] shadow-md"
@@ -85,11 +84,7 @@ export function ProgramsAndServicesTabs({
                 >
                   {tab.icon}
                   <span
-                    className={`whitespace-nowrap text-xs sm:text-sm font-semibold overflow-hidden transition-all duration-300 ease-out ${
-                      isActive
-                        ? "max-w-[200px] opacity-100 ml-2.5 lg:max-w-0 lg:opacity-0 lg:ml-0 lg:group-hover/dock:max-w-[200px] lg:group-hover/dock:opacity-100 lg:group-hover/dock:ml-2.5 lg:group-focus-visible/dock:max-w-[200px] lg:group-focus-visible/dock:opacity-100 lg:group-focus-visible/dock:ml-2.5"
-                        : "max-w-0 opacity-0 ml-0 group-hover/dock:max-w-[200px] group-hover/dock:opacity-100 group-hover/dock:ml-2.5 group-focus-visible/dock:max-w-[200px] group-focus-visible/dock:opacity-100 group-focus-visible/dock:ml-2.5"
-                    }`}
+                    className="whitespace-nowrap text-xs sm:text-sm font-semibold overflow-hidden transition-all duration-300 ease-out max-w-[200px] opacity-100 ml-2 lg:max-w-0 lg:opacity-0 lg:ml-0 lg:group-hover/dock:max-w-[200px] lg:group-hover/dock:opacity-100 lg:group-hover/dock:ml-2.5 lg:group-focus-visible/dock:max-w-[200px] lg:group-focus-visible/dock:opacity-100 lg:group-focus-visible/dock:ml-2.5"
                   >
                     {tab.label} ({tab.count})
                   </span>
@@ -99,7 +94,7 @@ export function ProgramsAndServicesTabs({
           })}
         </div>
 
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:pl-20 lg:pr-8 xl:px-8">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:pl-20 lg:pr-8 xl:pl-24 xl:pr-8 2xl:px-8">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
             <div className="max-w-2xl">
               <ScrambleText

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ScrambleText, SplitRevealText } from "@/shared/components/KineticMotion";
 
 export interface SpotlightCard {
@@ -34,16 +34,36 @@ export function SpotlightCardCarousel({
   cards
 }: SpotlightCardCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
+  const mobileTrackRef = useRef<HTMLDivElement | null>(null);
+  const touchStartXRef = useRef<number | null>(null);
   const maxIndex = Math.max(0, cards.length - 1);
+  const effectiveShiftIndex = Math.min(activeIndex, Math.max(0, cards.length - 2));
 
-  const handlePrev = () => setActiveIndex((prev) => Math.max(0, prev - 1));
-  const handleNext = () => setActiveIndex((prev) => Math.min(maxIndex, prev + 1));
+  const scrollMobileTo = (nextIdx: number) => {
+    const track = mobileTrackRef.current;
+    if (!track) return;
+    const child = track.children.item(nextIdx) as HTMLElement | null;
+    if (child) {
+      child.scrollIntoView({ behavior: "smooth", inline: "start", block: "nearest" });
+    }
+  };
+
+  const handlePrev = () => {
+    const next = Math.max(0, activeIndex - 1);
+    setActiveIndex(next);
+    scrollMobileTo(next);
+  };
+  const handleNext = () => {
+    const next = Math.min(maxIndex, activeIndex + 1);
+    setActiveIndex(next);
+    scrollMobileTo(next);
+  };
 
   return (
-    <section className="w-full bg-white py-16 lg:py-24">
-      <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+    <section className="w-full bg-white py-12 sm:py-16 lg:py-24">
+      <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top split heading */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-12">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start mb-8 sm:mb-12">
           <div className="lg:col-span-5">
             <ScrambleText
               text={eyebrow}
@@ -71,12 +91,12 @@ export function SpotlightCardCarousel({
           </div>
         </div>
 
-        {/* Left Backdrop Image + Overlapping Sliding Card Carousel */}
-        <div className="relative grid grid-cols-1 md:grid-cols-12 items-center gap-6">
+        {/* Left Backdrop Image + Responsive Sliding Card Carousel */}
+        <div className="relative grid grid-cols-1 md:grid-cols-12 items-center gap-5 md:gap-6">
           <div
             data-reveal="left"
             data-blur-reveal="true"
-            className="md:col-span-6 lg:col-span-5 h-[360px] sm:h-[440px] lg:h-[480px] rounded-xl overflow-hidden shadow-lg bg-slate-900"
+            className="md:col-span-6 lg:col-span-5 h-[240px] sm:h-[340px] md:h-[420px] lg:h-[480px] rounded-xl overflow-hidden shadow-lg bg-slate-900"
           >
             <img
               src={backdropImage}
@@ -88,15 +108,79 @@ export function SpotlightCardCarousel({
             />
           </div>
 
+          {/* Mobile (< md): Native smooth horizontal snap-scroll carousel */}
+          <div className="md:hidden">
+            <div
+              ref={mobileTrackRef}
+              data-no-scroll-reveal="true"
+              className="flex items-stretch gap-4 overflow-x-auto snap-x snap-mandatory pb-3 -mx-4 px-4 sm:-mx-6 sm:px-6"
+            >
+              {cards.map((card, index) => {
+                const isActive = index === activeIndex;
+                return (
+                  <article
+                    key={card.id}
+                    onClick={() => setActiveIndex(index)}
+                    className={`relative shrink-0 snap-start w-[82vw] max-w-[310px] min-h-[290px] rounded-xl p-6 shadow-md border transition-colors duration-300 flex flex-col justify-between ${
+                      isActive
+                        ? "bg-[#0B3B66] text-white border-[#0B3B66] border-t-[4px] border-t-[#960E23]"
+                        : "bg-white text-slate-900 border-slate-200"
+                    }`}
+                  >
+                    <div>
+                      <h3 className="text-lg font-bold leading-snug">{card.title}</h3>
+                      <div
+                        className={`w-10 h-1 rounded mt-3.5 ${
+                          isActive ? "bg-[#F5C542]" : "bg-[#960E23]"
+                        }`}
+                      />
+                      <p
+                        className={`mt-4 text-sm leading-relaxed ${
+                          isActive ? "text-slate-100" : "text-slate-600"
+                        }`}
+                      >
+                        {card.description}
+                      </p>
+                    </div>
+                    <div className="pt-4">
+                      <Link
+                        href={card.href}
+                        className={`inline-flex items-center gap-2 min-h-[44px] text-xs font-bold uppercase tracking-wider ${
+                          isActive ? "text-[#F5C542]" : "text-[#0B3B66]"
+                        }`}
+                      >
+                        <span>{card.ctaLabel}</span>
+                        <span aria-hidden="true">↗</span>
+                      </Link>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Tablet & Desktop (md+): Overlapping sliding carousel */}
           <div
             data-reveal="right"
-            className="md:col-span-6 lg:col-span-7 md:-ml-20 lg:-ml-24 z-10 overflow-hidden"
+            className="hidden md:block md:col-span-6 lg:col-span-7 md:-ml-16 lg:-ml-24 z-10 overflow-hidden"
+            onTouchStart={(e) => {
+              touchStartXRef.current = e.touches[0]?.clientX ?? null;
+            }}
+            onTouchEnd={(e) => {
+              const startX = touchStartXRef.current;
+              touchStartXRef.current = null;
+              const endX = e.changedTouches[0]?.clientX;
+              if (startX === null || endX === undefined) return;
+              const delta = startX - endX;
+              if (delta > 40) handleNext();
+              else if (delta < -40) handlePrev();
+            }}
           >
             <div
               data-no-scroll-reveal="true"
               className="flex items-stretch gap-5 transition-transform duration-500 ease-out py-4 px-1"
               style={{
-                transform: `translate3d(-${activeIndex * 308}px, 0, 0)`
+                transform: `translate3d(-${effectiveShiftIndex * 308}px, 0, 0)`
               }}
             >
               {cards.map((card, index) => {

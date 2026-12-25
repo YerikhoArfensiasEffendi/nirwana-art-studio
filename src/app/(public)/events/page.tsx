@@ -51,8 +51,8 @@ export default function EventsPage() {
       />
 
       {/* 1. Agenda Rutin */}
-      <section id="agenda-rutin" className="w-full py-16 bg-white border-b border-slate-200">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+      <section id="agenda-rutin" className="w-full py-12 sm:py-16 bg-white border-b border-slate-200">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#960E23]">
             KALENDER PEMBINAAN
           </p>
@@ -83,8 +83,8 @@ export default function EventsPage() {
       </section>
 
       {/* 2. Extravaganza (Event-Event & Pementasan) */}
-      <section id="extravaganza" className="w-full py-16 bg-white">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+      <section id="extravaganza" className="w-full py-12 sm:py-16 bg-white">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#0E3A5D]">
             EXTRAVAGANZA &amp; EVENT PEMENTASAN
           </p>
@@ -136,8 +136,8 @@ export default function EventsPage() {
       </section>
 
       {/* 3. Prestasi */}
-      <section id="prestasi" className="w-full py-16 bg-slate-50 border-t border-slate-200">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+      <section id="prestasi" className="w-full py-12 sm:py-16 bg-slate-50 border-t border-slate-200">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
             PRESTASI 2026
           </p>

@@ -1153,7 +1153,7 @@ export function AdminDashboardClient({
             type="button"
             onClick={() => setMobileMenuOpen((v) => !v)}
             aria-label="Buka menu navigasi admin"
-            className="lg:hidden w-9 h-9 rounded-lg border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50"
+            className="lg:hidden min-w-[44px] min-h-[44px] rounded-xl border border-slate-200 flex items-center justify-center text-slate-700 hover:bg-slate-50"
           >
             <svg className="w-5 h-5" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />

@@ -24,8 +24,8 @@ export default function AboutPage() {
       />
 
       {/* Filosofi & Logo di Kiri (Seamless Editorial — Tanpa Card) */}
-      <section id="profil" className="w-full py-16 lg:py-24 bg-white">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-20">
+      <section id="profil" className="w-full py-12 sm:py-16 lg:py-24 bg-white">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-14 sm:space-y-20">
           {/* Row 1: Logo di Kiri (animasi masuk dari kiri) + Makna Nirwana di Kanan */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
             <div
@@ -172,8 +172,8 @@ export default function AboutPage() {
       </section>
 
       {/* Profil Pendiri (Editorial Seamless — Tanpa Card) */}
-      <section id="pendiri" className="w-full py-16 lg:py-24 bg-slate-50/70 border-y border-slate-200">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+      <section id="pendiri" className="w-full py-12 sm:py-16 lg:py-24 bg-slate-50/70 border-y border-slate-200">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
             <div data-reveal="left" data-blur-reveal="true" className="lg:col-span-4 space-y-5">
               <div className="overflow-hidden aspect-[4/3] bg-slate-900 rounded-xl">
@@ -261,8 +261,8 @@ export default function AboutPage() {
       </section>
 
       {/* Sekolah Mitra & Dukungan Tokoh (Editorial Open Grid — Tanpa Card) */}
-      <section id="mitra" className="w-full py-16 lg:py-24 bg-white">
-        <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8 space-y-16">
+      <section id="mitra" className="w-full py-12 sm:py-16 lg:py-24 bg-white">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-12 sm:space-y-16">
           <div>
             <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
               SINERGI &amp; DUKUNGAN

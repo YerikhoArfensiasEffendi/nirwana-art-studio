@@ -149,7 +149,7 @@ export function RegistrationForm({
     <form
       onSubmit={handleSubmit(onSubmit)}
       noValidate
-      className="rounded-2xl bg-white border border-slate-200 shadow-sm p-6 sm:p-8 space-y-6"
+      className="rounded-2xl bg-white border border-slate-200 shadow-sm p-5 sm:p-8 space-y-5 sm:space-y-6"
     >
       <div>
         <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
@@ -187,7 +187,7 @@ export function RegistrationForm({
             autoComplete="name"
             placeholder="Contoh: Kirana Putri"
             {...register("fullName")}
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
+            className="w-full rounded-xl border border-slate-300 px-4 py-3 sm:py-2.5 text-base sm:text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
           />
           {errors.fullName && (
             <p className="mt-1 text-xs text-red-700">{errors.fullName.message}</p>
@@ -204,7 +204,7 @@ export function RegistrationForm({
             autoComplete="email"
             placeholder="nama@email.com"
             {...register("email")}
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
+            className="w-full rounded-xl border border-slate-300 px-4 py-3 sm:py-2.5 text-base sm:text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
           />
           {errors.email && (
             <p className="mt-1 text-xs text-red-700">{errors.email.message}</p>
@@ -221,7 +221,7 @@ export function RegistrationForm({
             autoComplete="tel"
             placeholder="0812-xxxx-xxxx"
             {...register("phone")}
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
+            className="w-full rounded-xl border border-slate-300 px-4 py-3 sm:py-2.5 text-base sm:text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
           />
           {errors.phone && (
             <p className="mt-1 text-xs text-red-700">{errors.phone.message}</p>
@@ -241,7 +241,7 @@ export function RegistrationForm({
             {...register("age", {
               setValueAs: (v) => (v === "" || v === null || v === undefined ? null : Number(v))
             })}
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
+            className="w-full rounded-xl border border-slate-300 px-4 py-3 sm:py-2.5 text-base sm:text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
           />
           {errors.age && (
             <p className="mt-1 text-xs text-red-700">{errors.age.message}</p>
@@ -255,7 +255,7 @@ export function RegistrationForm({
           <select
             id="programSlug"
             {...register("programSlug")}
-            className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 bg-white focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
+            className="w-full rounded-xl border border-slate-300 px-4 py-3 sm:py-2.5 text-base sm:text-sm text-slate-900 bg-white focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
           >
             {programs.map((prog) => (
               <option key={prog.slug} value={prog.slug}>
@@ -317,7 +317,7 @@ export function RegistrationForm({
           rows={3}
           placeholder="Asal sekolah, pengalaman tari sebelumnya, atau pertanyaan seputar ukuran seragam..."
           {...register("message")}
-          className="w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
+          className="w-full rounded-xl border border-slate-300 px-4 py-3 sm:py-2.5 text-base sm:text-sm text-slate-900 focus:border-[#0E3A5D] focus:ring-2 focus:ring-[#0E3A5D]/20 outline-none"
         />
         {errors.message && (
           <p className="mt-1 text-xs text-red-700">{errors.message.message}</p>
@@ -326,11 +326,11 @@ export function RegistrationForm({
 
       {/* Privacy notice & consent checkbox per Section 6.2 & 8 */}
       <div className="rounded-xl bg-slate-50 border border-slate-200 p-4 space-y-2">
-        <label className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-700 cursor-pointer">
+        <label className="flex items-start gap-3 min-h-[44px] py-1 text-xs sm:text-sm text-slate-700 cursor-pointer">
           <input
             type="checkbox"
             {...register("consentAccepted")}
-            className="mt-1 h-4 w-4 rounded border-slate-300 accent-[#960E23]"
+            className="mt-0.5 h-5 w-5 rounded border-slate-300 accent-[#960E23] shrink-0"
           />
           <span>
             Saya menyetujui pengolahan data pendaftaran sesuai{" "}

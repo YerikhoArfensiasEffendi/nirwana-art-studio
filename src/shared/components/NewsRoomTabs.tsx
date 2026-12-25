@@ -80,10 +80,10 @@ export function NewsRoomTabs({
   const activeDock = dockTabs.find((t) => t.id === activeTab) ?? dockTabs[0];
 
   return (
-    <section className="w-full bg-gradient-to-b from-white to-slate-50 py-16 lg:py-24">
-      <div className="w-full max-w-[1280px] mx-auto px-6 lg:px-8">
+    <section className="w-full bg-gradient-to-b from-white to-slate-50 py-12 sm:py-16 lg:py-24">
+      <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Header Row */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-10">
           <div className="max-w-2xl">
             <ScrambleText
               text="KABAR SANGGAR & DOKUMENTASI"
@@ -109,25 +109,24 @@ export function NewsRoomTabs({
         </div>
 
         {/* Left Vertical Hover-Expand Icon Dock + Right Content Grid (Original Nirwana UI) */}
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-start gap-6 lg:gap-8">
-          {/* Vertical Icon Rail on Left (hovers smoothly into full label without layout shift) */}
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-start gap-5 lg:gap-8">
+          {/* Horizontal scrollable pills on < lg, vertical hover-expand dock on lg+ */}
           <div
             role="tablist"
             aria-label="Navigasi Ruang Kabar Nirwana"
-            aria-orientation="vertical"
-            className="relative z-30 flex flex-row lg:flex-col items-start gap-3 lg:w-14 shrink-0 lg:sticky lg:top-28"
+            className="relative z-30 flex flex-row lg:flex-col items-center lg:items-start gap-2.5 lg:gap-3 overflow-x-auto lg:overflow-visible pb-1 lg:pb-0 -mx-4 px-4 sm:mx-0 sm:px-0 lg:w-14 shrink-0 lg:sticky lg:top-28"
           >
             {dockTabs.map((tab) => {
               const isActive = tab.id === activeTab;
               return (
-                <div key={tab.id} className="relative h-12 lg:w-12 flex items-center">
+                <div key={tab.id} className="relative shrink-0 min-h-[44px] lg:h-12 lg:w-12 flex items-center">
                   <button
                     type="button"
                     role="tab"
                     aria-selected={isActive}
                     aria-label={`${tab.label} (${tab.count})`}
                     onClick={() => selectTab(tab.id)}
-                    className={`group/dock lg:absolute lg:left-0 lg:top-0 h-12 rounded-full border shadow-sm inline-flex items-center overflow-hidden transition-all duration-300 ease-out px-3.5 focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
+                    className={`group/dock lg:absolute lg:left-0 lg:top-0 min-h-[44px] lg:h-12 rounded-full border shadow-sm inline-flex items-center overflow-hidden transition-all duration-300 ease-out px-4 lg:px-3.5 focus-visible:ring-2 focus-visible:ring-[#D4AF37] ${
                       isActive
                         ? `${tab.activeAccent} shadow-md`
                         : "bg-white text-slate-700 border-slate-200 hover:bg-[#960E23] hover:text-white hover:border-[#960E23] hover:shadow-lg"
@@ -135,11 +134,7 @@ export function NewsRoomTabs({
                   >
                     {tab.icon}
                     <span
-                      className={`whitespace-nowrap text-xs sm:text-sm font-semibold overflow-hidden transition-all duration-300 ease-out ${
-                        isActive
-                          ? "max-w-[220px] opacity-100 ml-2.5 lg:max-w-0 lg:opacity-0 lg:ml-0 lg:group-hover/dock:max-w-[240px] lg:group-hover/dock:opacity-100 lg:group-hover/dock:ml-2.5 lg:group-focus-visible/dock:max-w-[240px] lg:group-focus-visible/dock:opacity-100 lg:group-focus-visible/dock:ml-2.5"
-                          : "max-w-0 opacity-0 ml-0 group-hover/dock:max-w-[240px] group-hover/dock:opacity-100 group-hover/dock:ml-2.5 group-focus-visible/dock:max-w-[240px] group-focus-visible/dock:opacity-100 group-focus-visible/dock:ml-2.5"
-                      }`}
+                      className="whitespace-nowrap text-xs sm:text-sm font-semibold overflow-hidden transition-all duration-300 ease-out max-w-[240px] opacity-100 ml-2 lg:max-w-0 lg:opacity-0 lg:ml-0 lg:group-hover/dock:max-w-[240px] lg:group-hover/dock:opacity-100 lg:group-hover/dock:ml-2.5 lg:group-focus-visible/dock:max-w-[240px] lg:group-focus-visible/dock:opacity-100 lg:group-focus-visible/dock:ml-2.5"
                     >
                       {tab.label}
                       <span className="ml-1.5 text-[11px] opacity-75">({tab.count})</span>
@@ -170,7 +165,7 @@ export function NewsRoomTabs({
                 <article
                   data-tilt="4"
                   data-blur-reveal="true"
-                  className="relative rounded-xl overflow-hidden min-h-[380px] lg:min-h-[460px] group bg-[#0B3B66] shadow-md"
+                  className="relative rounded-xl overflow-hidden min-h-[280px] sm:min-h-[360px] lg:min-h-[460px] group bg-[#0B3B66] shadow-md"
                 >
                   <img
                     src={leadEvent.image}
