@@ -138,6 +138,15 @@ function toIsoDate(dt: Date): string {
   return `${y}-${m}-${d}`;
 }
 
+export function findLinkedStudentByRegistrationNo(
+  students: readonly StudentRecord[],
+  registrationNo: string
+): StudentRecord | null {
+  const token = registrationNo.trim();
+  if (!token) return null;
+  return students.find((s) => (s.notes ?? "").includes(token)) ?? null;
+}
+
 export async function enrollRegistrationAsStudentUseCase(
   registrationRepo: RegistrationRepository,
   studentRepo: StudentRepository,
@@ -153,11 +162,20 @@ export async function enrollRegistrationAsStudentUseCase(
     };
   }
 
-  if (reg.status === "ACCEPTED") {
+  const existingStudents = await studentRepo.listAll();
+  const linkedStudent = findLinkedStudentByRegistrationNo(
+    existingStudents,
+    reg.registrationNo
+  );
+
+  if (linkedStudent) {
+    if (reg.status !== "ACCEPTED") {
+      await registrationRepo.updateStatus(reg.id, "ACCEPTED");
+    }
     return {
       ok: false,
       code: "ALREADY_ACCEPTED",
-      message: `Pendaftar ${reg.registrationNo} sudah pernah diterima sebagai siswa.`
+      message: `Pendaftar ${reg.registrationNo} sudah terdaftar di Semua Siswa (${linkedStudent.studentCode}).`
     };
   }
 

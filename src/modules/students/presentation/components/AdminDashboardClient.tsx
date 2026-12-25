@@ -763,46 +763,19 @@ export function AdminDashboardClient({
     }
   };
 
-  const handleRegistrationStatusChange = async (
-    reg: SerializedRegistration,
-    nextStatus: RegistrationStatus
-  ) => {
-    if (reg.status === nextStatus) return;
-    setBusyRecordId(reg.id);
-
-    try {
-      const res = await fetch(`/api/registrations/${reg.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: nextStatus })
-      });
-      if (res.status === 401) {
-        router.replace("/admin/login");
-        return;
-      }
-      const data = (await res.json()) as {
-        registration?: SerializedRegistration;
-        error?: string;
-      };
-      if (!res.ok || !data.registration) {
-        showToast(data.error ?? "Gagal memperbarui status pendaftaran.", "error");
-        return;
-      }
-
-      const updated = data.registration;
-      setRegistrations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-      showToast(`Status ${updated.registrationNo} diperbarui ke ${getRegistrationBadge(updated.status).label}.`);
-    } catch {
-      showToast("Gangguan jaringan saat memperbarui pendaftaran.", "error");
-    } finally {
-      setBusyRecordId(null);
-    }
-  };
+  const isRegistrationLinkedToStudent = useCallback(
+    (reg: SerializedRegistration) =>
+      students.some((s) => (s.notes ?? "").includes(reg.registrationNo)),
+    [students]
+  );
 
   const handleEnrollRegistration = async (reg: SerializedRegistration) => {
     const progName = programMap.get(reg.programSlug)?.name ?? reg.programSlug;
+    const isSyncOnly = reg.status === "ACCEPTED" && !isRegistrationLinkedToStudent(reg);
     const confirmed = window.confirm(
-      `Terima pendaftar "${reg.fullName}" (${reg.registrationNo}) dan masukkan langsung sebagai siswa aktif pada ${progName}?`
+      isSyncOnly
+        ? `Masukkan pendaftar "${reg.fullName}" (${reg.registrationNo}) yang sudah berstatus Diterima ke daftar Semua Siswa (${progName})?`
+        : `Terima pendaftar "${reg.fullName}" (${reg.registrationNo}) dan masukkan langsung sebagai siswa aktif pada ${progName}?`
     );
     if (!confirmed) return;
 
@@ -828,16 +801,73 @@ export function AdminDashboardClient({
 
       const createdStudent = data.student;
       const updatedReg = data.registration;
-      setStudents((prev) => [createdStudent, ...prev]);
+      setStudents((prev) => [
+        createdStudent,
+        ...prev.filter((s) => s.id !== createdStudent.id)
+      ]);
       setRegistrations((prev) =>
         prev.map((r) => (r.id === updatedReg.id ? updatedReg : r))
       );
       setSelectedStudentId(createdStudent.id);
       showToast(
-        `${createdStudent.fullName} resmi masuk sebagai siswa (${createdStudent.studentCode}).`
+        `${createdStudent.fullName} resmi masuk ke Semua Siswa (${createdStudent.studentCode}).`
       );
+      void handleSyncFromServer({ silent: true });
+      void handleRefreshAudit();
     } catch {
       showToast("Gangguan jaringan saat memproses penerimaan siswa.", "error");
+    } finally {
+      setBusyRecordId(null);
+    }
+  };
+
+  const handleRegistrationStatusChange = async (
+    reg: SerializedRegistration,
+    nextStatus: RegistrationStatus
+  ) => {
+    if (reg.status === nextStatus) return;
+
+    // Choosing "Diterima" from the dropdown must enroll the applicant directly into Semua Siswa
+    if (nextStatus === "ACCEPTED") {
+      await handleEnrollRegistration(reg);
+      return;
+    }
+
+    setBusyRecordId(reg.id);
+
+    try {
+      const res = await fetch(`/api/registrations/${reg.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: nextStatus })
+      });
+      if (res.status === 401) {
+        router.replace("/admin/login");
+        return;
+      }
+      const data = (await res.json()) as {
+        registration?: SerializedRegistration;
+        student?: StudentRecord | null;
+        error?: string;
+      };
+      if (!res.ok || !data.registration) {
+        showToast(data.error ?? "Gagal memperbarui status pendaftaran.", "error");
+        return;
+      }
+
+      const updated = data.registration;
+      setRegistrations((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+      if (data.student) {
+        const enrolledStudent = data.student;
+        setStudents((prev) => [
+          enrolledStudent,
+          ...prev.filter((s) => s.id !== enrolledStudent.id)
+        ]);
+      }
+      showToast(`Status ${updated.registrationNo} diperbarui ke ${getRegistrationBadge(updated.status).label}.`);
+      void handleRefreshAudit();
+    } catch {
+      showToast("Gangguan jaringan saat memperbarui pendaftaran.", "error");
     } finally {
       setBusyRecordId(null);
     }
@@ -1663,14 +1693,20 @@ export function AdminDashboardClient({
                             >
                               {badge.label}
                             </span>
-                            {reg.status !== "ACCEPTED" && (
+                            {(!isRegistrationLinkedToStudent(reg)) && (
                               <button
                                 type="button"
                                 disabled={busyRecordId === reg.id}
                                 onClick={() => void handleEnrollRegistration(reg)}
-                                className="px-2.5 py-1 rounded-lg bg-[#7F101D] hover:bg-[#5E0A14] text-white text-[11px] font-bold transition-colors disabled:opacity-50"
+                                className={`px-2.5 py-1 rounded-lg text-white text-[11px] font-bold transition-colors disabled:opacity-50 ${
+                                  reg.status === "ACCEPTED"
+                                    ? "bg-amber-600 hover:bg-amber-700"
+                                    : "bg-[#7F101D] hover:bg-[#5E0A14]"
+                                }`}
                               >
-                                Terima → Siswa
+                                {reg.status === "ACCEPTED"
+                                  ? "Sinkron → Siswa"
+                                  : "Terima → Siswa"}
                               </button>
                             )}
                           </div>
@@ -2120,14 +2156,20 @@ export function AdminDashboardClient({
 
                             <td className="py-3.5 pl-3 pr-5 align-top text-right whitespace-nowrap print:hidden">
                               <div className="inline-flex items-center gap-1.5">
-                                {reg.status !== "ACCEPTED" ? (
+                                {!isRegistrationLinkedToStudent(reg) ? (
                                   <button
                                     type="button"
                                     disabled={isBusy}
                                     onClick={() => void handleEnrollRegistration(reg)}
-                                    className="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-[#7F101D] bg-[#7F101D] text-white hover:bg-[#5E0A14] disabled:opacity-50 transition-colors"
+                                    className={`px-2.5 py-1 rounded-lg text-[11px] font-bold text-white disabled:opacity-50 transition-colors ${
+                                      reg.status === "ACCEPTED"
+                                        ? "border border-amber-600 bg-amber-600 hover:bg-amber-700"
+                                        : "border border-[#7F101D] bg-[#7F101D] hover:bg-[#5E0A14]"
+                                    }`}
                                   >
-                                    Terima → Siswa
+                                    {reg.status === "ACCEPTED"
+                                      ? "Sinkron → Siswa"
+                                      : "Terima → Siswa"}
                                   </button>
                                 ) : (
                                   <span className="px-2 py-1 text-[11px] font-semibold text-emerald-700">

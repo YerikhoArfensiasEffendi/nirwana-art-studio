@@ -99,4 +99,64 @@ describe("end-to-end registration to admin student enrollment integration", () =
       ]);
     }
   });
+
+  it("recovers an orphaned ACCEPTED registration that was not yet created in students, then blocks duplicates", async () => {
+    const suffix = `${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    const regFile = path.join(os.tmpdir(), `nasw-reg-orphan-${suffix}.json`);
+    const stuFile = path.join(os.tmpdir(), `nasw-stu-orphan-${suffix}.json`);
+
+    const regRepo = new FileRegistrationRepository(regFile);
+    const stuRepo = new FileStudentRepository(stuFile);
+
+    try {
+      const submitted = await submitRegistrationUseCase(
+        {
+          fullName: "Bagus Santoso",
+          email: "bagus@example.com",
+          phone: "0813-4455-6677",
+          age: 19,
+          guardianName: "",
+          guardianConsent: false,
+          programSlug: "kelas-nikelwarti",
+          message: "Siap latihan Sabtu",
+          consentAccepted: true,
+          website: ""
+        },
+        {
+          repository: regRepo,
+          notifier: { async notifyNewRegistration() {} },
+          isActiveProgramSlug,
+          consentVersion: "v1.0-2026-12",
+          deduplicationWindowMs: 600_000
+        }
+      );
+
+      expect(submitted.ok).toBe(true);
+      if (!submitted.ok) return;
+
+      const regId = submitted.registration.id;
+      // Simulate legacy bug: status set to ACCEPTED without student record
+      await updateRegistrationStatusUseCase(regRepo, regId, "ACCEPTED");
+      expect((await listStudentsUseCase(stuRepo)).students).toHaveLength(0);
+
+      // Recovery enroll must succeed and add student into Semua Siswa
+      const recovered = await enrollRegistrationAsStudentUseCase(regRepo, stuRepo, regId);
+      expect(recovered.ok).toBe(true);
+      if (!recovered.ok) return;
+      expect(recovered.student.fullName).toBe("Bagus Santoso");
+      expect((await listStudentsUseCase(stuRepo)).students).toHaveLength(1);
+
+      // Subsequent enroll must still be blocked to prevent duplicate student entries
+      const duplicate = await enrollRegistrationAsStudentUseCase(regRepo, stuRepo, regId);
+      expect(duplicate.ok).toBe(false);
+      if (!duplicate.ok) {
+        expect(duplicate.code).toBe("ALREADY_ACCEPTED");
+      }
+    } finally {
+      await Promise.all([
+        fs.rm(regFile, { force: true }),
+        fs.rm(stuFile, { force: true })
+      ]);
+    }
+  });
 });
