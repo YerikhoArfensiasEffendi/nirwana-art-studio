@@ -34,3 +34,13 @@ body {
 :is(header, main, footer) :is(a.rounded-full, button.rounded-full).fixed::before {
   content: none !important;
 }
+
+/* Public website splash/loading overlay in Nirwana Art Studio Maroon */
+.splash-overlay {
+  background: radial-gradient(
+    circle at 50% 45%,
+    rgba(138, 13, 32, 0.96) 0%,
+    rgba(92, 7, 21, 0.98) 54%,
+    rgba(48, 3, 11, 0.99) 100%
+  ) !important;
+}
