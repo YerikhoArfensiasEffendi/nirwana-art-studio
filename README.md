@@ -234,7 +234,10 @@ Produksi berjalan dengan kebijakan **Zero-Dummy Production**: seeding siswa cont
 | `/events/[slug]` | SSG (5 rute) | Detail liputan acara, tanggal, lokasi, dan dokumentasi |
 | `/gallery` | Static | 10 video YouTube resmi dengan filter kategori & slider poster/dokumentasi foto |
 | `/registration` | Dynamic | Formulir pendaftaran daring tervalidasi penuh dengan aturan persetujuan wali (< 18 tahun) |
-| `/privacy` | Static | Kebijakan privasi data pendaftar siswa dan orang tua/wali |
+| `/kebijakan-aplikasi` | Static | Pusat kebijakan aplikasi, transparansi cookie, keamanan portal admin, aksesibilitas, dan pelaporan |
+| `/privacy` | Static | Kebijakan privasi & perlindungan data pribadi sesuai prinsip UU PDP (termasuk data anak < 18 tahun) |
+| `/terms` | Static | Syarat & ketentuan penggunaan situs, tata tertib latihan, layanan sewa kostum/MUA/event, dan hak cipta |
+| `/kebijakan-pembayaran` | Static | Kebijakan biaya resmi, pemisahan tagihan awal vs SPP bulanan, jatuh tempo tgl 10, cuti, beasiswa, kuitansi & refund |
 | `/admin/login` | Dynamic | Halaman masuk portal pengurus sanggar |
 | `/admin` | Dynamic | Dashboard operasional: ringkasan keuangan, pendaftar online, semua siswa, buku SPP bulanan, kartu per kelas, beasiswa, belum bayar, log audit, akun & keamanan |
 | `/robots.txt` & `/sitemap.xml` | Static | Konfigurasi perayapan dan peta situs SEO otomatis |

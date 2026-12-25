@@ -201,14 +201,28 @@ export function AdminLoginForm() {
             </button>
           </form>
 
-          <div className="flex items-center justify-between text-xs text-slate-600">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
             <Link
               href="/"
               className="font-semibold text-[#7F101D] hover:text-[#5E0A14] hover:underline"
             >
               ← Kembali ke Website Publik
             </Link>
-            <span>Akses khusus pengurus NASW</span>
+            <div className="flex items-center gap-3">
+              <Link
+                href="/kebijakan-aplikasi#keamanan"
+                className="font-medium text-slate-600 hover:text-[#7F101D] hover:underline"
+              >
+                Kebijakan Keamanan
+              </Link>
+              <span aria-hidden="true" className="text-slate-300">•</span>
+              <Link
+                href="/privacy"
+                className="font-medium text-slate-600 hover:text-[#7F101D] hover:underline"
+              >
+                Privasi
+              </Link>
+            </div>
           </div>
         </div>
       </div>

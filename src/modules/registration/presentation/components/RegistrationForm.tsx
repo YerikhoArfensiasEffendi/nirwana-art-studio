@@ -336,8 +336,16 @@ export function RegistrationForm({
             Saya menyetujui pengolahan data pendaftaran sesuai{" "}
             <Link href="/privacy" className="font-semibold text-[#0B3B66] hover:text-[#960E23] underline">
               Kebijakan Privasi ({SITE_CONFIG.consentVersion})
+            </Link>
+            ,{" "}
+            <Link href="/terms" className="font-semibold text-[#0B3B66] hover:text-[#960E23] underline">
+              Syarat &amp; Ketentuan
+            </Link>
+            , serta{" "}
+            <Link href="/kebijakan-pembayaran" className="font-semibold text-[#0B3B66] hover:text-[#960E23] underline">
+              Kebijakan Biaya &amp; SPP
             </Link>{" "}
-            hanya untuk keperluan administrasi kelas Nirwana Art Studio Wonosobo.
+            Nirwana Art Studio Wonosobo.
           </span>
         </label>
         {errors.consentAccepted && (

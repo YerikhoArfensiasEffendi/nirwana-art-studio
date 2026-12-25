@@ -273,14 +273,34 @@ export function SiteFooter() {
                 <li><Link href="/schedule" className="hover:text-[#F5C542] transition-colors">Jadwal &amp; Biaya</Link></li>
                 <li><Link href="/gallery" className="hover:text-[#F5C542] transition-colors">Galeri Video</Link></li>
                 <li><Link href="/events" className="hover:text-[#F5C542] transition-colors">Agenda &amp; Prestasi</Link></li>
-                <li><Link href="/privacy" className="hover:text-[#F5C542] transition-colors">Kebijakan Privasi</Link></li>
+                <li><Link href="/kebijakan-aplikasi" className="hover:text-[#F5C542] transition-colors">Kebijakan Aplikasi</Link></li>
               </ul>
             </div>
           </div>
 
-          {/* Bottom Minimal Signature */}
-          <div className="pt-6 border-t border-white/10 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-400">
+          {/* Bottom Legal & Minimal Signature */}
+          <div className="pt-6 border-t border-white/10 flex flex-col md:flex-row items-center justify-between gap-4 text-xs text-slate-400">
             <p>© 2026 {SITE_CONFIG.name}. All Rights Reserved.</p>
+            <nav
+              aria-label="Tautan Kebijakan & Legal"
+              className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-slate-300"
+            >
+              <Link href="/privacy" className="hover:text-[#F5C542] transition-colors">
+                Kebijakan Privasi
+              </Link>
+              <span aria-hidden="true" className="text-white/25">•</span>
+              <Link href="/terms" className="hover:text-[#F5C542] transition-colors">
+                Syarat &amp; Ketentuan
+              </Link>
+              <span aria-hidden="true" className="text-white/25">•</span>
+              <Link href="/kebijakan-pembayaran" className="hover:text-[#F5C542] transition-colors">
+                Kebijakan Biaya &amp; SPP
+              </Link>
+              <span aria-hidden="true" className="text-white/25">•</span>
+              <Link href="/kebijakan-aplikasi#cookie" className="hover:text-[#F5C542] transition-colors">
+                Cookie &amp; Keamanan
+              </Link>
+            </nav>
             <a
               data-reveal="true"
               href={SITE_CONFIG.socials.officialNews}
@@ -288,7 +308,7 @@ export function SiteFooter() {
               rel="noopener noreferrer"
               className="hover:text-[#F5C542] transition-colors"
             >
-              Liputan Resmi Pemkab Wonosobo (Pesona FM) ↗
+              Liputan Pemkab Wonosobo ↗
             </a>
           </div>
         </div>

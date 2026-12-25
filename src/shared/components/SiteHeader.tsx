@@ -32,7 +32,10 @@ const SEARCH_INDEX: readonly SearchIndexItem[] = [
   { title: "Agenda Rutin (Pelatihan, Cawu & Wisuda)", href: "/events#agenda-rutin", keywords: "agenda rutin pelatihan tengah cawu akhir cawu wisuda", group: "Agenda" },
   { title: "Extravaganza & Event Pementasan", href: "/events#extravaganza", keywords: "extravaganza event pementasan exhibition launching lomba", group: "Agenda" },
   { title: "Formulir Pendaftaran Siswa Baru", href: "/registration", keywords: "daftar registrasi siswa baru online form", group: "Pendaftaran" },
-  { title: "Kebijakan Privasi & Data Pendaftaran", href: "/privacy", keywords: "privasi data retensi persetujuan wali", group: "Kebijakan" }
+  { title: "Pusat Kebijakan Aplikasi, Cookie & Keamanan", href: "/kebijakan-aplikasi", keywords: "kebijakan aplikasi cookie keamanan portal admin audit", group: "Kebijakan" },
+  { title: "Kebijakan Privasi & Perlindungan Data (UU PDP)", href: "/privacy", keywords: "privasi privacy policy data retensi penghapusan persetujuan wali pdp", group: "Kebijakan" },
+  { title: "Syarat & Ketentuan Penggunaan & Layanan", href: "/terms", keywords: "syarat ketentuan terms layanan kostum tata tertib hak cipta", group: "Kebijakan" },
+  { title: "Kebijakan Biaya, SPP Bulanan, Seragam & Kuitansi", href: "/kebijakan-pembayaran", keywords: "kebijakan biaya spp jatuh tempo cuti beasiswa seragam kuitansi refund", group: "Kebijakan" }
 ];
 
 export function SiteHeader() {

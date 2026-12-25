@@ -16,7 +16,10 @@ export default function sitemap(): MetadataRoute.Sitemap {
     "/gallery",
     "/events",
     "/registration",
-    "/privacy"
+    "/kebijakan-aplikasi",
+    "/privacy",
+    "/terms",
+    "/kebijakan-pembayaran"
   ].map((route) => ({
     url: `${baseUrl}${route}`,
     lastModified: now
