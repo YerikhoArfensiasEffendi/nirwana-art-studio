@@ -229,62 +229,8 @@ export function EmailRecipientsPanel({
     }
   };
 
-  const activeCount = recipients.filter((r) => r.active).length;
-
   return (
     <div className="space-y-6">
-      {/* Provider Status Header */}
-      <div className="rounded-2xl bg-white border border-slate-100 shadow-[0_4px_20px_rgba(15,23,42,0.04)] p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold border ${
-                providerStatus.configured
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-amber-50 text-amber-800 border-amber-200"
-              }`}
-            >
-              <span
-                aria-hidden="true"
-                className={`w-1.5 h-1.5 rounded-full ${
-                  providerStatus.configured ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-              {providerStatus.configured
-                ? providerStatus.provider === "smtp"
-                  ? "Gmail SMTP Aktif"
-                  : "Resend API Aktif"
-                : "Email Server Belum Dikonfigurasi"}
-            </span>
-            {providerStatus.senderEmail && (
-              <span className="text-xs font-mono text-slate-600">
-                Pengirim: {providerStatus.senderEmail}
-              </span>
-            )}
-          </div>
-          <h2 className="text-base sm:text-lg font-extrabold text-[#2D1216]">
-            Daftar Email Admin Penerima Notifikasi ({activeCount} Aktif)
-          </h2>
-          <p className="text-xs text-slate-600">
-            Atur, ubah, atau tambah alamat email pengurus yang menerima notifikasi otomatis sesuai
-            tugasnya. Balasan otomatis (auto-reply) ke pendaftar tetap terkirim otomatis.
-          </p>
-        </div>
-
-        {canManage && providerStatus.configured && activeCount > 0 && (
-          <button
-            type="button"
-            disabled={testingEmail !== null}
-            onClick={() => void handleSendTest()}
-            className="rounded-xl bg-[#7F101D] hover:bg-[#5E0A14] disabled:opacity-50 text-white text-xs font-bold px-4 py-2.5 transition-colors shadow-sm"
-          >
-            {testingEmail === "__ALL__"
-              ? "Mengirim Tes..."
-              : `Kirim Email Tes (${activeCount} Aktif)`}
-          </button>
-        )}
-      </div>
-
       {/* Add / Edit Recipient Form */}
       {canManage ? (
         <form
