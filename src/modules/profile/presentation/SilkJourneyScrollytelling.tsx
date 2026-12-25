@@ -1,12 +1,17 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
+import Lenis from "lenis";
 import {
   buildSilkJourneyChapters,
   type SilkJourneyChapter
 } from "@/modules/profile/silk-journey";
+import {
+  createSilkJourney3DScene,
+  type SilkJourney3DController
+} from "@/modules/profile/presentation/silk-journey-3d-scene";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -15,372 +20,273 @@ interface SilkJourneyScrollytellingProps {
   readonly summary: string;
 }
 
-interface ComputedSilkGeometry {
-  readonly width: number;
-  readonly height: number;
-  readonly mainPath: string;
-  readonly filamentPath: string;
-  readonly knots: readonly { readonly x: number; readonly y: number }[];
-}
-
-function buildSinuousPaths(
-  knots: readonly { readonly x: number; readonly y: number }[],
-  width: number,
-  height: number,
-  isDesktop: boolean
-): { readonly mainPath: string; readonly filamentPath: string } {
-  if (knots.length === 0) return { mainPath: "", filamentPath: "" };
-
-  const first = knots[0]!;
-  const last = knots[knots.length - 1]!;
-  const startY = Math.max(12, first.y - 54);
-  const endY = Math.min(height - 16, last.y + 64);
-
-  const swingMain = isDesktop ? Math.min(92, Math.max(52, width * 0.082)) : 12;
-  const swingAlt = isDesktop ? swingMain * 0.52 : 7;
-
-  // Main golden-maroon silk sash curving gracefully through every milestone knot
-  const mainParts: string[] = [];
-  const startOffsetX = isDesktop ? first.x + swingMain * 0.45 : first.x;
-  mainParts.push(`M ${startOffsetX.toFixed(1)} ${startY.toFixed(1)}`);
-  mainParts.push(
-    `C ${startOffsetX.toFixed(1)} ${(startY + 26).toFixed(1)}, ${first.x.toFixed(1)} ${(first.y - 26).toFixed(1)}, ${first.x.toFixed(1)} ${first.y.toFixed(1)}`
-  );
-
-  for (let i = 0; i < knots.length - 1; i++) {
-    const a = knots[i]!;
-    const b = knots[i + 1]!;
-    const dy = b.y - a.y;
-    const dir = i % 2 === 0 ? 1 : -1;
-    const cp1x = a.x + dir * swingMain;
-    const cp1y = a.y + dy * 0.36;
-    const cp2x = b.x - dir * swingMain;
-    const cp2y = a.y + dy * 0.66;
-    mainParts.push(
-      `C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
-    );
-  }
-
-  const endTargetX = isDesktop ? width * 0.5 : last.x;
-  mainParts.push(
-    `C ${last.x.toFixed(1)} ${(last.y + 34).toFixed(1)}, ${endTargetX.toFixed(1)} ${(endY - 24).toFixed(1)}, ${endTargetX.toFixed(1)} ${endY.toFixed(1)}`
-  );
-
-  // Companion ethereal golden silk filament weaving gently around the main sash
-  const filParts: string[] = [];
-  const filStartX = isDesktop ? first.x - swingAlt * 0.55 : first.x + 4;
-  filParts.push(`M ${filStartX.toFixed(1)} ${(startY + 6).toFixed(1)}`);
-  filParts.push(
-    `C ${(first.x - swingAlt).toFixed(1)} ${(startY + 32).toFixed(1)}, ${(first.x + swingAlt * 0.4).toFixed(1)} ${(first.y - 24).toFixed(1)}, ${first.x.toFixed(1)} ${first.y.toFixed(1)}`
-  );
-
-  for (let i = 0; i < knots.length - 1; i++) {
-    const a = knots[i]!;
-    const b = knots[i + 1]!;
-    const dy = b.y - a.y;
-    const dir = i % 2 === 0 ? -1 : 1;
-    const cp1x = a.x + dir * swingAlt;
-    const cp1y = a.y + dy * 0.32;
-    const cp2x = b.x - dir * swingAlt;
-    const cp2y = a.y + dy * 0.7;
-    filParts.push(
-      `C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${b.x.toFixed(1)} ${b.y.toFixed(1)}`
-    );
-  }
-
-  filParts.push(
-    `C ${(last.x + swingAlt * 0.4).toFixed(1)} ${(last.y + 32).toFixed(1)}, ${endTargetX.toFixed(1)} ${(endY - 22).toFixed(1)}, ${endTargetX.toFixed(1)} ${endY.toFixed(1)}`
-  );
-
-  return {
-    mainPath: mainParts.join(" "),
-    filamentPath: filParts.join(" ")
-  };
+interface StoryStop {
+  readonly id: string;
+  readonly bendNumber: string;
+  readonly yearLabel: string;
+  readonly shortYear: string;
+  readonly scope: string;
+  readonly title: string;
+  readonly storyLead: string;
+  readonly locationTag: string;
+  readonly isClimax?: boolean;
+  readonly isFinale?: boolean;
+  readonly items: readonly string[];
 }
 
 export function SilkJourneyScrollytelling({
   credentials,
   summary
 }: SilkJourneyScrollytellingProps) {
-  const chapters = useMemo(
+  const chapters: readonly SilkJourneyChapter[] = useMemo(
     () => buildSilkJourneyChapters(credentials),
     [credentials]
   );
 
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const stageRef = useRef<HTMLDivElement | null>(null);
-  const mainPathRef = useRef<SVGPathElement | null>(null);
-  const filamentPathRef = useRef<SVGPathElement | null>(null);
-  const orbRef = useRef<SVGGElement | null>(null);
+  // Combine the 8 historical chapters (2016–2025) + Epilog 2026 finale stop for the 3D flight
+  const stops: readonly StoryStop[] = useMemo(
+    () => [
+      ...chapters,
+      {
+        id: "epilog-2026",
+        bendNumber: "09",
+        yearLabel: "2026",
+        shortYear: "2026",
+        scope: "Muara Benang Sutra",
+        title: "Lahirnya Nirwana Art Studio Wonosobo",
+        storyLead:
+          "Dari sepuluh tahun jejak panggung Nusantara hingga Eropa, seluruh benang karya bermuara menjadi ruang tumbuh seni bagi generasi baru Wonosobo.",
+        locationTag: "Wonosobo, Jawa Tengah",
+        isFinale: true,
+        items: [
+          "Berdiri resmi pada 24 Agustus 2026 dan disahkan Disparbud Kabupaten Wonosobo Nomor 400.6.1/094/2026.",
+          "Grand Launching 13 November 2026 di Allure Square Wonosobo bersama 6 sekolah mitra dan 45+ peserta didik aktif lintas jenjang."
+        ]
+      }
+    ],
+    [chapters]
+  );
 
-  const knotRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const bendRefs = useRef<(HTMLElement | null)[]>([]);
-  const storyCardRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const watermarkRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const climaxIndex = useMemo(
+    () => Math.max(0, stops.findIndex((s) => s.isClimax)),
+    [stops]
+  );
+
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
+  const storyCardRef = useRef<HTMLDivElement | null>(null);
+  const sceneRef = useRef<SilkJourney3DController | null>(null);
+  const lenisRef = useRef<Lenis | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
-  const [geometry, setGeometry] = useState<ComputedSilkGeometry>({
-    width: 1000,
-    height: 1600,
-    mainPath: "",
-    filamentPath: "",
-    knots: []
-  });
+  const [hasScrolledIn, setHasScrolledIn] = useState(false);
+  const [viewMode, setViewMode] = useState<"3d" | "list">("3d");
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
 
-  // Measure real knot anchor coordinates whenever viewport resizes so the silk thread
-  // passes through the exact center of every milestone bend on phone, tablet, and desktop.
+  const is3DActive = viewMode === "3d" && !webglUnavailable;
+
+  // 1. Mount Lenis smooth scroll synchronized with GSAP ScrollTrigger while in 3D mode
   useEffect(() => {
-    const stageEl = stageRef.current;
-    if (!stageEl) return;
+    if (!is3DActive) return;
 
-    const measure = () => {
-      const stageRect = stageEl.getBoundingClientRect();
-      if (stageRect.width < 10 || stageRect.height < 10) return;
-      const isDesktop = window.innerWidth >= 1024;
-      const knots: { x: number; y: number }[] = [];
+    const prefersReducedMotion =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-      for (let i = 0; i < chapters.length; i++) {
-        const knotEl = knotRefs.current[i];
-        if (!knotEl) continue;
-        const r = knotEl.getBoundingClientRect();
-        knots.push({
-          x: r.left - stageRect.left + r.width / 2,
-          y: r.top - stageRect.top + r.height / 2
-        });
-      }
+    if (prefersReducedMotion) {
+      setViewMode("list");
+      return;
+    }
 
-      const { mainPath, filamentPath } = buildSinuousPaths(
-        knots,
-        stageRect.width,
-        stageRect.height,
-        isDesktop
-      );
+    const htmlEl = document.documentElement;
+    const prevScrollBehavior = htmlEl.style.scrollBehavior;
+    htmlEl.style.scrollBehavior = "auto";
 
-      setGeometry((prev) => {
-        if (
-          Math.abs(prev.width - stageRect.width) < 1 &&
-          Math.abs(prev.height - stageRect.height) < 1 &&
-          prev.mainPath === mainPath
-        ) {
-          return prev;
-        }
-        return {
-          width: stageRect.width,
-          height: stageRect.height,
-          mainPath,
-          filamentPath,
-          knots
-        };
-      });
-    };
-
-    const rafId = window.requestAnimationFrame(measure);
-    const observer = new ResizeObserver(() => {
-      window.requestAnimationFrame(measure);
+    const lenis = new Lenis({
+      duration: 1.15,
+      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      smoothWheel: true,
+      touchMultiplier: 1.35
     });
-    observer.observe(stageEl);
-    window.addEventListener("resize", measure, { passive: true });
+    lenisRef.current = lenis;
+
+    const onLenisScroll = () => {
+      ScrollTrigger.update();
+    };
+    lenis.on("scroll", onLenisScroll);
+
+    const tickerFn = (time: number) => {
+      lenis.raf(time * 1000);
+    };
+    gsap.ticker.add(tickerFn);
+    gsap.ticker.lagSmoothing(0);
 
     return () => {
-      window.cancelAnimationFrame(rafId);
-      observer.disconnect();
-      window.removeEventListener("resize", measure);
+      gsap.ticker.remove(tickerFn);
+      lenis.off("scroll", onLenisScroll);
+      lenis.destroy();
+      lenisRef.current = null;
+      htmlEl.style.scrollBehavior = prevScrollBehavior;
     };
-  }, [chapters.length]);
+  }, [is3DActive]);
 
-  // GSAP ScrollTrigger choreography: draws the twin silk threads & glides the golden
-  // shuttle orb smoothly along every curve, blooming each knot & story as the reader scrolls.
+  // 2. Mount Three.js 3D Silk-Thread Scene with IntersectionObserver pause/resume for battery efficiency
+  useEffect(() => {
+    if (!is3DActive) return;
+    const canvas = canvasRef.current;
+    const trackEl = trackRef.current;
+    if (!canvas || !trackEl) return;
+
+    const controller = createSilkJourney3DScene(canvas, stops.length, climaxIndex);
+    if (!controller) {
+      setWebglUnavailable(true);
+      return;
+    }
+    sceneRef.current = controller;
+    controller.start();
+
+    const handleResize = () => {
+      controller.resize();
+      ScrollTrigger.refresh();
+    };
+    window.addEventListener("resize", handleResize, { passive: true });
+
+    const intersectionObserver = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.some((entry) => entry.isIntersecting);
+        if (visible) controller.start();
+        else controller.pause();
+      },
+      { rootMargin: "200px 0px" }
+    );
+    intersectionObserver.observe(trackEl);
+
+    return () => {
+      intersectionObserver.disconnect();
+      window.removeEventListener("resize", handleResize);
+      controller.dispose();
+      sceneRef.current = null;
+    };
+  }, [is3DActive, stops.length, climaxIndex]);
+
+  // 3. GSAP ScrollTrigger master scrubber driving the 3D camera flight, ribbon draw, and chapter transitions
   useLayoutEffect(() => {
-    const rootEl = rootRef.current;
-    const stageEl = stageRef.current;
-    const mainPath = mainPathRef.current;
-    const filamentPath = filamentPathRef.current;
-    const orbEl = orbRef.current;
+    if (!is3DActive) return;
+    const trackEl = trackRef.current;
+    if (!trackEl) return;
 
-    if (!rootEl || !stageEl || !mainPath || !geometry.mainPath) return;
-
-    const mm = gsap.matchMedia();
+    let lastStopIdx = 0;
 
     const ctx = gsap.context(() => {
-      const mainLen = mainPath.getTotalLength();
-      const filLen = filamentPath ? filamentPath.getTotalLength() : 0;
+      ScrollTrigger.create({
+        trigger: trackEl,
+        start: () => (window.innerWidth >= 640 ? "top 76px" : "top 68px"),
+        end: "bottom bottom",
+        scrub: 0.45,
+        onUpdate: (self) => {
+          const p = Math.min(1, Math.max(0, self.progress));
+          sceneRef.current?.setProgress(p);
 
-      // Reduced-motion users see the complete silk path and all milestones calmly without motion
-      mm.add("(prefers-reduced-motion: reduce)", () => {
-        gsap.set(mainPath, { strokeDasharray: mainLen, strokeDashoffset: 0 });
-        if (filamentPath) {
-          gsap.set(filamentPath, { strokeDasharray: filLen, strokeDashoffset: 0 });
-        }
-        if (orbEl && mainLen > 0) {
-          const endPt = mainPath.getPointAtLength(mainLen);
-          gsap.set(orbEl, { x: endPt.x, y: endPt.y, opacity: 0.9 });
-        }
-        storyCardRefs.current.forEach((el) => {
-          if (el) gsap.set(el, { opacity: 1, x: 0, y: 0, scale: 1 });
-        });
-        knotRefs.current.forEach((el) => {
-          if (el) gsap.set(el, { scale: 1, opacity: 1 });
-        });
-      });
-
-      // Full GSAP ScrollTrigger silk scrollytelling experience
-      mm.add("(prefers-reduced-motion: no-preference)", () => {
-        const isDesktop = window.innerWidth >= 1024;
-
-        gsap.set(mainPath, {
-          strokeDasharray: mainLen,
-          strokeDashoffset: mainLen
-        });
-        if (filamentPath) {
-          gsap.set(filamentPath, {
-            strokeDasharray: filLen,
-            strokeDashoffset: filLen
-          });
-        }
-
-        if (orbEl && mainLen > 0) {
-          const startPt = mainPath.getPointAtLength(0);
-          gsap.set(orbEl, { x: startPt.x, y: startPt.y, opacity: 0 });
-        }
-
-        const silkTl = gsap.timeline({
-          scrollTrigger: {
-            trigger: stageEl,
-            start: "top 68%",
-            end: "bottom 72%",
-            scrub: 0.65,
-            onUpdate: (self) => {
-              if (!orbEl || mainLen <= 0) return;
-              const p = Math.min(1, Math.max(0, self.progress));
-              const pt = mainPath.getPointAtLength(p * mainLen);
-              const visibleOpacity = p <= 0.008 ? p * 125 : p >= 0.992 ? (1 - p) * 125 : 1;
-              gsap.set(orbEl, {
-                x: pt.x,
-                y: pt.y,
-                opacity: Math.max(0.18, Math.min(1, visibleOpacity))
-              });
-            }
+          if (progressBarRef.current) {
+            gsap.set(progressBarRef.current, { scaleX: Math.max(0.02, p) });
           }
-        });
+          if (p > 0.025) {
+            setHasScrolledIn(true);
+          }
 
-        silkTl.to(mainPath, { strokeDashoffset: 0, ease: "none", duration: 1 }, 0);
-        if (filamentPath) {
-          silkTl.to(filamentPath, { strokeDashoffset: 0, ease: "none", duration: 1 }, 0);
-        }
-
-        // Choreograph every bend ("Liku") independently as the silk reaches it
-        chapters.forEach((_, idx) => {
-          const bendEl = bendRefs.current[idx];
-          const cardEl = storyCardRefs.current[idx];
-          const knotEl = knotRefs.current[idx];
-          const wmEl = watermarkRefs.current[idx];
-          if (!bendEl || !cardEl) return;
-
-          const isLeftSide = idx % 2 === 0;
-          const xOffset = isDesktop ? (isLeftSide ? -28 : 28) : 0;
-          const listRows = cardEl.querySelectorAll<HTMLElement>("[data-silk-item]");
-
-          gsap.fromTo(
-            cardEl,
-            { opacity: 0, x: xOffset, y: 24 },
-            {
-              opacity: 1,
-              x: 0,
-              y: 0,
-              duration: 0.72,
-              ease: "power3.out",
-              scrollTrigger: {
-                trigger: bendEl,
-                start: "top 78%",
-                toggleActions: "play none none reverse"
-              }
-            }
+          const nextStop = Math.min(
+            stops.length - 1,
+            Math.max(0, Math.round(p * (stops.length - 1)))
           );
-
-          if (listRows.length > 0) {
-            gsap.fromTo(
-              listRows,
-              { opacity: 0, y: 12 },
-              {
-                opacity: 1,
-                y: 0,
-                duration: 0.48,
-                stagger: 0.06,
-                ease: "power2.out",
-                scrollTrigger: {
-                  trigger: bendEl,
-                  start: "top 74%",
-                  toggleActions: "play none none reverse"
-                }
-              }
-            );
+          if (nextStop !== lastStopIdx) {
+            lastStopIdx = nextStop;
+            setActiveIndex(nextStop);
           }
-
-          if (knotEl) {
-            gsap.fromTo(
-              knotEl,
-              { scale: 0.68, opacity: 0.5 },
-              {
-                scale: 1,
-                opacity: 1,
-                duration: 0.56,
-                ease: "back.out(2.1)",
-                scrollTrigger: {
-                  trigger: bendEl,
-                  start: "top 76%",
-                  toggleActions: "play none none reverse"
-                }
-              }
-            );
-          }
-
-          if (wmEl) {
-            gsap.fromTo(
-              wmEl,
-              { y: -16 },
-              {
-                y: 18,
-                ease: "none",
-                scrollTrigger: {
-                  trigger: bendEl,
-                  start: "top bottom",
-                  end: "bottom top",
-                  scrub: 1.1
-                }
-              }
-            );
-          }
-
-          ScrollTrigger.create({
-            trigger: bendEl,
-            start: "top 58%",
-            end: "bottom 42%",
-            onEnter: () => setActiveIndex(idx),
-            onEnterBack: () => setActiveIndex(idx)
-          });
-        });
+        }
       });
 
       ScrollTrigger.refresh();
-    }, rootRef);
+    }, trackRef);
 
     return () => {
-      mm.revert();
       ctx.revert();
     };
-  }, [chapters, geometry.mainPath, geometry.filamentPath]);
+  }, [is3DActive, stops.length]);
 
-  const scrollToBend = (idx: number) => {
-    const target = bendRefs.current[idx];
-    if (!target) return;
-    target.scrollIntoView({ behavior: "smooth", block: "center" });
-    setActiveIndex(idx);
+  // 4. GSAP cinematic transition on the floating editorial story card whenever active stop changes
+  useLayoutEffect(() => {
+    if (!is3DActive) return;
+    const cardEl = storyCardRef.current;
+    if (!cardEl) return;
+
+    const ctx = gsap.context(() => {
+      const items = cardEl.querySelectorAll<HTMLElement>("[data-story-line]");
+      gsap.fromTo(
+        cardEl,
+        { opacity: 0, y: 20, scale: 0.985 },
+        { opacity: 1, y: 0, scale: 1, duration: 0.52, ease: "power3.out" }
+      );
+      if (items.length > 0) {
+        gsap.fromTo(
+          items,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.4, stagger: 0.045, ease: "power2.out", delay: 0.06 }
+        );
+      }
+    }, cardEl);
+
+    return () => ctx.revert();
+  }, [activeIndex, is3DActive]);
+
+  // Fly smoothly to a chosen chapter stop via Lenis (or native smooth scroll fallback)
+  const flyToStop = useCallback(
+    (targetIdx: number) => {
+      const clamped = Math.min(stops.length - 1, Math.max(0, targetIdx));
+      const trackEl = trackRef.current;
+      if (!trackEl || !is3DActive) {
+        setActiveIndex(clamped);
+        return;
+      }
+
+      const topOffset = window.innerWidth >= 640 ? 76 : 68;
+      const trackTop = trackEl.getBoundingClientRect().top + window.scrollY;
+      const startY = trackTop - topOffset;
+      const endY = trackTop + trackEl.offsetHeight - window.innerHeight;
+      const scrollableSpan = Math.max(1, endY - startY);
+      const targetProgress = stops.length > 1 ? clamped / (stops.length - 1) : 0;
+      const targetY = startY + scrollableSpan * targetProgress;
+
+      if (lenisRef.current) {
+        lenisRef.current.scrollTo(targetY, { duration: 1.25 });
+      } else {
+        window.scrollTo({ top: targetY, behavior: "smooth" });
+      }
+      setActiveIndex(clamped);
+      setHasScrolledIn(true);
+    },
+    [is3DActive, stops.length]
+  );
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!sceneRef.current || !stageRef.current) return;
+    const r = stageRef.current.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width) * 2 - 1;
+    const ny = -(((e.clientY - r.top) / r.height) * 2 - 1);
+    sceneRef.current.setPointer(nx, ny);
   };
 
-  const activeChapter: SilkJourneyChapter | undefined = chapters[activeIndex];
+  const handlePointerLeave = () => {
+    sceneRef.current?.setPointer(0, 0);
+  };
+
+  const activeStop = stops[activeIndex] ?? stops[0]!;
+  const isLeftDesktop = activeIndex % 2 === 0 && !activeStop.isFinale;
+  const isRightDesktop = activeIndex % 2 === 1 && !activeStop.isFinale;
 
   return (
-    <div ref={rootRef} className="w-full">
+    <div className="w-full">
       {/* Section Header */}
       <div className="max-w-3xl mx-auto text-center">
         <p className="text-xs font-bold tracking-[0.22em] uppercase text-[#960E23]">
@@ -392,320 +298,292 @@ export function SilkJourneyScrollytelling({
         <p className="mt-3.5 text-sm sm:text-base text-slate-600 leading-relaxed">
           {summary}
         </p>
-        <p className="mt-3 text-xs font-medium text-[#8A6512] tracking-wide">
-          Gulir perlahan mengikuti alur benang sutra untuk membuka setiap liku cerita dan pencapaian.
-        </p>
-      </div>
 
-      {/* Sticky Story Chapter Compass (Allows effortless jumping across the 10-year silk arc) */}
-      <div className="sticky top-[74px] sm:top-[82px] z-30 mt-8 sm:mt-10 flex justify-center pointer-events-none">
-        <nav
-          aria-label="Navigasi babak perjalanan 2016 hingga 2025"
-          className="pointer-events-auto inline-flex max-w-full items-center gap-1.5 sm:gap-2 rounded-full bg-white/95 backdrop-blur-md border border-[#E5D7BF] shadow-[0_10px_28px_rgba(92,7,21,0.09)] px-3 py-1.5 overflow-x-auto"
-        >
-          <span className="hidden md:inline-block text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#960E23] pl-1.5 pr-2 border-r border-[#E5D7BF] whitespace-nowrap">
-            Liku {activeChapter?.bendNumber ?? "01"}
-          </span>
-          <div role="tablist" aria-label="Pilih tahun milestone" className="flex items-center gap-1">
-            {chapters.map((chapter, idx) => {
-              const isActive = idx === activeIndex;
-              const isPast = idx < activeIndex;
-              return (
-                <button
-                  key={chapter.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  onClick={() => scrollToBend(idx)}
-                  title={`Liku ${chapter.bendNumber} (${chapter.yearLabel}): ${chapter.title}`}
-                  className={`px-2.5 py-1 rounded-full text-[11px] font-bold tabular-nums whitespace-nowrap transition-colors ${
-                    isActive
-                      ? "bg-[#7F101D] text-white"
-                      : isPast
-                        ? "text-[#7F101D] bg-[#FDF2F3] hover:bg-rose-100"
-                        : "text-slate-600 hover:text-[#7F101D] hover:bg-slate-100"
-                  }`}
-                >
-                  {chapter.shortYear}
-                </button>
-              );
-            })}
-          </div>
-        </nav>
-      </div>
-
-      {/* WINDING SILK-THREAD SCROLLYTELLING STAGE */}
-      <div
-        ref={stageRef}
-        className="relative mt-8 sm:mt-12 rounded-3xl border border-[#E7DBC8] px-4 sm:px-8 lg:px-12 py-12 sm:py-16 lg:py-20 overflow-hidden"
-        style={{
-          background:
-            "linear-gradient(180deg, #FBF8F3 0%, #FFFFFF 34%, #FCF8F0 68%, #F7EFE2 100%)"
-        }}
-      >
-        {/* Subtle Javanese Kawung / Silk Paper Corner Filigree (4% opacity — zero visual noise) */}
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute top-0 right-0 w-64 h-64 text-[#D4AF37] opacity-[0.07]"
-          viewBox="0 0 200 200"
-          fill="none"
-        >
-          <path
-            d="M200 0C140 20 110 70 110 130C110 160 120 185 135 200M200 38C155 58 135 95 138 146M200 84C172 102 162 128 168 165"
-            stroke="currentColor"
-            strokeWidth="1.2"
-          />
-          <circle cx="156" cy="52" r="22" stroke="currentColor" strokeWidth="1" />
-        </svg>
-        <svg
-          aria-hidden="true"
-          className="pointer-events-none select-none absolute bottom-0 left-0 w-64 h-64 text-[#960E23] opacity-[0.05]"
-          viewBox="0 0 200 200"
-          fill="none"
-        >
-          <path
-            d="M0 200C60 180 90 130 90 70C90 40 80 15 65 0M0 162C45 142 65 105 62 54"
-            stroke="currentColor"
-            strokeWidth="1.2"
-          />
-          <circle cx="44" cy="148" r="24" stroke="currentColor" strokeWidth="1" />
-        </svg>
-
-        {/* DYNAMIC SVG SILK RIBBON OVERLAY (Scrubbed by GSAP ScrollTrigger) */}
-        {geometry.mainPath && (
-          <svg
-            aria-hidden="true"
-            width={geometry.width}
-            height={geometry.height}
-            viewBox={`0 0 ${geometry.width} ${geometry.height}`}
-            className="pointer-events-none absolute inset-0 z-10 w-full h-full overflow-visible"
-          >
-            <defs>
-              <linearGradient id="naswSilkMainGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#D4AF37" />
-                <stop offset="28%" stopColor="#960E23" />
-                <stop offset="58%" stopColor="#D4AF37" />
-                <stop offset="82%" stopColor="#7F101D" />
-                <stop offset="100%" stopColor="#5C0715" />
-              </linearGradient>
-              <linearGradient id="naswSilkGoldFilament" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#F5C542" stopOpacity="0.9" />
-                <stop offset="50%" stopColor="#D4AF37" stopOpacity="0.7" />
-                <stop offset="100%" stopColor="#960E23" stopOpacity="0.55" />
-              </linearGradient>
-              <radialGradient id="naswSilkOrbHalo" cx="50%" cy="50%" r="50%">
-                <stop offset="0%" stopColor="#FFF7D6" stopOpacity="1" />
-                <stop offset="35%" stopColor="#F5C542" stopOpacity="0.85" />
-                <stop offset="70%" stopColor="#960E23" stopOpacity="0.28" />
-                <stop offset="100%" stopColor="#960E23" stopOpacity="0" />
-              </radialGradient>
-            </defs>
-
-            {/* Layer 1: Soft dashed guide silk trace showing the winding path ahead */}
-            <path
-              d={geometry.mainPath}
-              fill="none"
-              stroke="rgba(127, 16, 29, 0.14)"
-              strokeWidth="2"
-              strokeDasharray="5 7"
-              strokeLinecap="round"
-            />
-
-            {/* Layer 2: Companion twin golden silk filament weaving around the main sash */}
-            <path
-              ref={filamentPathRef}
-              d={geometry.filamentPath}
-              fill="none"
-              stroke="url(#naswSilkGoldFilament)"
-              strokeWidth="1.45"
-              strokeLinecap="round"
-              opacity="0.78"
-            />
-
-            {/* Layer 3: Main luminous maroon-and-gold silk sash drawn on scroll */}
-            <path
-              ref={mainPathRef}
-              d={geometry.mainPath}
-              fill="none"
-              stroke="url(#naswSilkMainGrad)"
-              strokeWidth="3.4"
-              strokeLinecap="round"
-            />
-
-            {/* Leading Golden Light Shuttle gliding along the tip of the silk thread */}
-            <g ref={orbRef} style={{ opacity: 0 }}>
-              <circle cx="0" cy="0" r="18" fill="url(#naswSilkOrbHalo)" />
-              <circle cx="0" cy="0" r="5" fill="#7F101D" stroke="#F5C542" strokeWidth="2" />
-              <circle cx="0" cy="0" r="2" fill="#FFFDF5" />
-            </g>
-          </svg>
-        )}
-
-        {/* MILESTONE BENDS ("LIKU-LIKU CERITA") */}
-        <ol className="relative z-20 space-y-14 sm:space-y-20 lg:space-y-24">
-          {chapters.map((chapter, idx) => {
-            const isLeftDesktop = idx % 2 === 0;
-            const isActive = idx === activeIndex;
-            const isClimax = Boolean(chapter.isClimax);
-
-            return (
-              <li
-                key={chapter.id}
-                ref={(el) => {
-                  bendRefs.current[idx] = el;
-                }}
-                className="relative grid grid-cols-[44px_minmax(0,1fr)] lg:grid-cols-12 items-start lg:items-center gap-4 sm:gap-6 lg:gap-0"
+        <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
+          {!webglUnavailable && (
+            <div
+              role="group"
+              aria-label="Mode tampilan rekam jejak"
+              className="inline-flex items-center rounded-xl border border-[#E5D7BF] bg-white p-1 text-xs font-bold shadow-sm"
+            >
+              <button
+                type="button"
+                onClick={() => setViewMode("3d")}
+                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                  viewMode === "3d"
+                    ? "bg-[#7F101D] text-white"
+                    : "text-slate-600 hover:text-[#7F101D]"
+                }`}
               >
-                {/* MOBILE & TABLET LEFT KNOT ANCHOR + DESKTOP SINUOUS CENTER KNOT */}
-                <div
-                  className={`flex justify-center pt-5 lg:pt-0 lg:col-span-2 lg:row-start-1 ${
-                    isLeftDesktop ? "lg:col-start-6 lg:-translate-x-5" : "lg:col-start-6 lg:translate-x-5"
-                  }`}
-                >
-                  <div
-                    ref={(el) => {
-                      knotRefs.current[idx] = el;
-                    }}
-                    className={`relative w-10 h-10 sm:w-11 sm:h-11 flex items-center justify-center transition-colors duration-300 ${
-                      isClimax ? "w-12 h-12 sm:w-13 sm:h-13" : ""
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {/* Javanese Diamond-Lotus Silk Knot ("Simpul Sutra") */}
-                    <span
-                      className={`absolute inset-1 rotate-45 rounded-[7px] border-2 transition-all duration-500 ${
-                        isClimax
-                          ? "bg-[#7F101D] border-[#D4AF37] shadow-[0_6px_18px_rgba(127,16,29,0.34)]"
-                          : isActive
-                            ? "bg-[#7F101D] border-[#D4AF37] shadow-[0_4px_14px_rgba(127,16,29,0.26)]"
-                            : "bg-[#FFFDF9] border-[#C9A23F]"
-                      }`}
-                    />
-                    <span
-                      className={`relative z-10 text-[10px] font-extrabold tabular-nums transition-colors duration-300 ${
-                        isActive || isClimax ? "text-[#F5C542]" : "text-[#7F101D]"
-                      }`}
-                    >
-                      {chapter.bendNumber}
-                    </span>
-                  </div>
-                </div>
-
-                {/* OPPOSITE SIDE DECORATIVE YEAR WATERMARK ON DESKTOP (Creates Editorial Storybook Balance) */}
-                <div
-                  aria-hidden="true"
-                  className={`hidden lg:flex lg:col-span-5 lg:row-start-1 flex-col justify-center px-8 ${
-                    isLeftDesktop
-                      ? "lg:col-start-8 items-start text-left"
-                      : "lg:col-start-1 items-end text-right"
-                  }`}
-                >
-                  <span
-                    ref={(el) => {
-                      watermarkRefs.current[idx] = el;
-                    }}
-                    className={`font-serif font-extrabold tracking-tight leading-none select-none ${
-                      isClimax
-                        ? "text-6xl xl:text-7xl text-[#D4AF37]/45"
-                        : "text-5xl xl:text-6xl text-[#960E23]/15"
-                    }`}
-                  >
-                    {chapter.yearLabel}
-                  </span>
-                  <span className="mt-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-400">
-                    {chapter.locationTag}
-                  </span>
-                </div>
-
-                {/* STORY CONTENT AT THE BEND */}
-                <div
-                  ref={(el) => {
-                    storyCardRefs.current[idx] = el;
-                  }}
-                  className={`min-w-0 lg:col-span-5 lg:row-start-1 ${
-                    isLeftDesktop ? "lg:col-start-1 lg:pr-4" : "lg:col-start-8 lg:pl-4"
-                  }`}
-                >
-                  <article
-                    className={`relative rounded-2xl p-5 sm:p-7 transition-shadow duration-300 ${
-                      isClimax
-                        ? "bg-gradient-to-br from-[#FFFDF7] via-[#FDF7E8] to-[#FAF0D7] border border-[#D4AF37]/70 shadow-[0_14px_38px_rgba(127,16,29,0.1)]"
-                        : "bg-white/95 border border-[#E7DDD0] shadow-[0_8px_26px_rgba(15,23,42,0.04)]"
-                    }`}
-                  >
-                    {/* Top hairline golden silk thread accent on climax chapter */}
-                    {isClimax && (
-                      <div
-                        aria-hidden="true"
-                        className="absolute inset-x-6 top-0 h-[3px] rounded-b-full bg-gradient-to-r from-[#D4AF37] via-[#960E23] to-[#D4AF37]"
-                      />
-                    )}
-
-                    {/* Pure Typography Chapter Header (Zero cluttered pill capsules) */}
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 pb-3 border-b border-[#EFE6D8]">
-                      <div className="flex items-baseline gap-2.5">
-                        <span className="font-serif text-xl sm:text-2xl font-extrabold text-[#7F101D] tabular-nums">
-                          {chapter.yearLabel}
-                        </span>
-                        <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8A6512]">
-                          • {chapter.scope}
-                        </span>
-                      </div>
-                      <span className="lg:hidden text-[11px] font-medium text-slate-500">
-                        {chapter.locationTag}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-3.5 text-lg sm:text-xl font-extrabold text-slate-900 leading-snug">
-                      {chapter.title}
-                    </h3>
-
-                    <p className="mt-2 text-xs sm:text-sm italic text-[#6B4E2E] leading-relaxed">
-                      {chapter.storyLead}
-                    </p>
-
-                    <ul className="mt-4 space-y-2.5">
-                      {chapter.items.map((item) => (
-                        <li
-                          key={item}
-                          data-silk-item=""
-                          className="flex items-start gap-2.5 text-xs sm:text-[13.5px] text-slate-700 leading-relaxed"
-                        >
-                          <span
-                            aria-hidden="true"
-                            className={`mt-2 w-1.5 h-1.5 rotate-45 shrink-0 ${
-                              isClimax ? "bg-[#D4AF37]" : "bg-[#960E23]"
-                            }`}
-                          />
-                          <span>{item}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </article>
-                </div>
-              </li>
-            );
-          })}
-        </ol>
-
-        {/* SILK FINALE EPILOGUE (Connects the 10-year thread into the birth of Nirwana 2026) */}
-        <div className="relative z-20 mt-14 sm:mt-16 pt-8 flex flex-col items-center text-center max-w-xl mx-auto">
-          <div
-            aria-hidden="true"
-            className="w-10 h-10 rounded-full bg-[#7F101D] border-2 border-[#D4AF37] flex items-center justify-center shadow-[0_6px_18px_rgba(127,16,29,0.28)]"
-          >
-            <svg className="w-4 h-4 text-[#F5C542]" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M12 2L15.8 9.2L22 12L15.8 14.8L12 22L8.2 14.8L2 12L8.2 9.2L12 2Z" />
-            </svg>
-          </div>
-          <p className="mt-4 text-[11px] font-extrabold uppercase tracking-[0.22em] text-[#8A6512]">
-            MUARA BENANG SUTRA • 2026
-          </p>
-          <p className="mt-1.5 text-sm sm:text-base font-bold text-slate-900 leading-relaxed">
-            Dari sepuluh tahun jejak panggung Nusantara hingga Eropa, benang karya ini bermuara pada lahirnya Nirwana Art Studio Wonosobo.
-          </p>
+                Jelajah 3D Interaktif
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                className={`px-3 py-1.5 rounded-lg transition-colors ${
+                  viewMode === "list"
+                    ? "bg-[#7F101D] text-white"
+                    : "text-slate-600 hover:text-[#7F101D]"
+                }`}
+              >
+                Ringkasan Daftar (22)
+              </button>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* ===================================================================
+          MODE 1: 3D WEBGL SCROLLYTELLING (Three.js + GSAP ScrollTrigger + Lenis)
+         =================================================================== */}
+      {is3DActive ? (
+        <div
+          ref={trackRef}
+          className="relative mt-8 sm:mt-10 h-[560vh] lg:h-[620vh] overflow-x-clip"
+        >
+          {/* Sticky Full-Viewport 3D Sanctuary Stage */}
+          <div
+            ref={stageRef}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            className="sticky top-[68px] sm:top-[76px] h-[calc(100vh-84px)] min-h-[540px] max-h-[840px] w-full rounded-3xl overflow-hidden border border-[#5E1A26] shadow-[0_24px_64px_rgba(22,4,9,0.34)] bg-[#160409]"
+          >
+            {/* Three.js WebGL Canvas */}
+            <canvas
+              ref={canvasRef}
+              aria-hidden="true"
+              className="absolute inset-0 w-full h-full block"
+            />
+
+            {/* Soft Vignette Framing so Story Text Always Maintains Crisp WCAG Contrast */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0"
+              style={{
+                background:
+                  "radial-gradient(ellipse at 50% 48%, rgba(22,4,9,0) 38%, rgba(16,3,7,0.68) 100%)"
+              }}
+            />
+
+            {/* Top HUD: Interactive Year Compass + Silk Scroll Progress */}
+            <div className="absolute inset-x-0 top-0 z-20 px-3 sm:px-6 pt-3 sm:pt-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.18em] text-[#F5C542]">
+                  <span>Liku {activeStop.bendNumber} / {String(stops.length).padStart(2, "0")}</span>
+                  <span className="hidden sm:inline text-rose-200/50">•</span>
+                  <span className="hidden sm:inline text-rose-100/80 font-semibold tracking-normal normal-case">
+                    {activeStop.locationTag}
+                  </span>
+                </div>
+
+                {/* Clickable Year Navigation Rail */}
+                <div
+                  role="tablist"
+                  aria-label="Navigasi babak 3D 2016 hingga 2026"
+                  className="inline-flex max-w-full items-center gap-1 rounded-xl bg-[#260710]/85 backdrop-blur-md border border-[#D4AF37]/25 p-1 overflow-x-auto"
+                >
+                  {stops.map((stop, idx) => {
+                    const isActive = idx === activeIndex;
+                    const isPast = idx < activeIndex;
+                    return (
+                      <button
+                        key={stop.id}
+                        type="button"
+                        role="tab"
+                        aria-selected={isActive}
+                        onClick={() => flyToStop(idx)}
+                        title={`Terbang ke ${stop.yearLabel}: ${stop.title}`}
+                        className={`px-2 sm:px-2.5 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold tabular-nums whitespace-nowrap transition-colors ${
+                          isActive
+                            ? "bg-[#D4AF37] text-[#1D050B]"
+                            : isPast
+                              ? "text-[#F5C542]/85 hover:bg-white/10"
+                              : "text-rose-100/65 hover:text-white hover:bg-white/10"
+                        }`}
+                      >
+                        {stop.shortYear}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Hairline Golden Silk Progress Rail */}
+              <div className="mt-2.5 h-[2px] w-full rounded-full bg-white/10 overflow-hidden">
+                <div
+                  ref={progressBarRef}
+                  className="h-full w-full origin-left bg-gradient-to-r from-[#D4AF37] via-[#F5C542] to-[#960E23]"
+                  style={{ transform: "scaleX(0.02)" }}
+                />
+              </div>
+            </div>
+
+            {/* FLOATING EDITORIAL STORY CARD (Alternates Left/Right Opposite the 3D Sculpture) */}
+            <div className="absolute inset-x-0 bottom-0 top-[76px] sm:top-[84px] z-20 pointer-events-none flex flex-col justify-end lg:justify-center px-3.5 sm:px-6 lg:px-10 pb-4 sm:pb-6 lg:pb-8">
+              <div
+                className={`w-full flex ${
+                  activeStop.isFinale
+                    ? "justify-center"
+                    : isLeftDesktop
+                      ? "lg:justify-start"
+                      : isRightDesktop
+                        ? "lg:justify-end"
+                        : "justify-center"
+                }`}
+              >
+                <article
+                  ref={storyCardRef}
+                  className={`pointer-events-auto w-full max-w-lg lg:max-w-[465px] rounded-2xl p-4 sm:p-6 backdrop-blur-md transition-colors ${
+                    activeStop.isClimax
+                      ? "bg-[#22070F]/88 border border-[#F5C542]/60 shadow-[0_18px_48px_rgba(0,0,0,0.5)]"
+                      : activeStop.isFinale
+                        ? "bg-[#22070F]/90 border border-[#D4AF37]/55 shadow-[0_18px_48px_rgba(0,0,0,0.5)] text-center"
+                        : "bg-[#1C050C]/84 border border-white/15 shadow-[0_18px_48px_rgba(0,0,0,0.45)]"
+                  }`}
+                >
+                  {/* Top Antique Gold Accent Bar on Climax & Finale */}
+                  {(activeStop.isClimax || activeStop.isFinale) && (
+                    <div
+                      aria-hidden="true"
+                      className="mb-3 h-[2px] w-full rounded-full bg-gradient-to-r from-transparent via-[#F5C542] to-transparent"
+                    />
+                  )}
+
+                  <div
+                    className={`flex flex-wrap items-baseline gap-x-2.5 gap-y-1 ${
+                      activeStop.isFinale ? "justify-center" : "justify-between"
+                    }`}
+                  >
+                    <div className="flex items-baseline gap-2.5">
+                      <span className="font-serif text-2xl sm:text-3xl font-extrabold text-[#F5C542] tabular-nums leading-none">
+                        {activeStop.yearLabel}
+                      </span>
+                      <span className="text-[10.5px] font-bold uppercase tracking-[0.18em] text-rose-200/90">
+                        • {activeStop.scope}
+                      </span>
+                    </div>
+                    {!activeStop.isFinale && (
+                      <span className="text-[11px] font-medium text-rose-200/70">
+                        {activeStop.locationTag}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 className="mt-2.5 text-base sm:text-xl font-extrabold text-white leading-snug">
+                    {activeStop.title}
+                  </h3>
+
+                  <p className="mt-1.5 text-xs sm:text-[13px] italic text-[#F5DFB0]/90 leading-relaxed">
+                    {activeStop.storyLead}
+                  </p>
+
+                  {/* Scroll-safe list container for multi-milestone years (like 2019's 6 items) */}
+                  <ul
+                    className={`mt-3.5 space-y-2 max-h-[168px] sm:max-h-[225px] lg:max-h-[260px] overflow-y-auto overscroll-contain pr-1 ${
+                      activeStop.isFinale ? "text-left" : ""
+                    }`}
+                  >
+                    {activeStop.items.map((item) => (
+                      <li
+                        key={item}
+                        data-story-line=""
+                        className="flex items-start gap-2 text-[11.5px] sm:text-xs text-rose-50/90 leading-relaxed"
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="mt-1.5 w-1.5 h-1.5 rotate-45 shrink-0 bg-[#F5C542]"
+                        />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  {/* Prev / Next Chapter Flight Controls */}
+                  <div className="mt-4 pt-3 border-t border-white/10 flex items-center justify-between gap-2 text-[11px]">
+                    <button
+                      type="button"
+                      disabled={activeIndex <= 0}
+                      onClick={() => flyToStop(activeIndex - 1)}
+                      className="px-2.5 py-1 rounded-lg border border-white/15 text-rose-100 hover:border-[#F5C542] hover:text-[#F5C542] disabled:opacity-35 transition-colors font-semibold"
+                    >
+                      ← Liku Sebelumnya
+                    </button>
+                    <span className="text-[10.5px] text-rose-200/65 tabular-nums">
+                      {activeIndex + 1} / {stops.length}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={activeIndex >= stops.length - 1}
+                      onClick={() => flyToStop(activeIndex + 1)}
+                      className="px-2.5 py-1 rounded-lg border border-[#D4AF37]/40 bg-[#D4AF37]/15 text-[#F5C542] hover:bg-[#D4AF37] hover:text-[#1A040A] disabled:opacity-35 transition-colors font-bold"
+                    >
+                      Liku Berikutnya →
+                    </button>
+                  </div>
+                </article>
+              </div>
+            </div>
+
+            {/* Subtle Bottom Scroll Cue (Fades once scrolling begins) */}
+            <div
+              aria-hidden="true"
+              className={`pointer-events-none hidden lg:flex absolute bottom-4 left-1/2 -translate-x-1/2 z-20 items-center gap-2 text-[11px] font-semibold tracking-wider text-rose-100/75 transition-opacity duration-500 ${
+                hasScrolledIn ? "opacity-0" : "opacity-100"
+              }`}
+            >
+              <span>Gulir pelan untuk menggerakkan kamera 3D mengikuti benang sutra</span>
+              <span className="text-[#F5C542]">↓</span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        /* ===================================================================
+           MODE 2: CLEAN STATIC EDITORIAL LIST (Accessible / Reduced-Motion / Fallback)
+           =================================================================== */
+        <div className="mt-8 sm:mt-10 rounded-3xl border border-[#E7DBC8] bg-[#FBF8F3] p-5 sm:p-8 lg:p-10 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {chapters.map((chapter) => (
+              <article
+                key={chapter.id}
+                className={`rounded-2xl p-5 sm:p-6 ${
+                  chapter.isClimax
+                    ? "bg-gradient-to-br from-[#FFFDF7] to-[#FAF0D7] border border-[#D4AF37]/70"
+                    : "bg-white border border-[#E7DDD0]"
+                }`}
+              >
+                <div className="flex items-baseline justify-between gap-2 pb-2.5 border-b border-[#EFE6D8]">
+                  <span className="font-serif text-xl font-extrabold text-[#7F101D]">
+                    {chapter.yearLabel}
+                  </span>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6512]">
+                    Liku {chapter.bendNumber} • {chapter.scope}
+                  </span>
+                </div>
+                <h3 className="mt-3 text-base font-extrabold text-slate-900">
+                  {chapter.title}
+                </h3>
+                <p className="mt-1.5 text-xs italic text-[#6B4E2E] leading-relaxed">
+                  {chapter.storyLead}
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {chapter.items.map((item) => (
+                    <li
+                      key={item}
+                      className="flex items-start gap-2 text-xs text-slate-700 leading-relaxed"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="mt-1.5 w-1.5 h-1.5 rotate-45 shrink-0 bg-[#960E23]"
+                      />
+                      <span>{item}</span>
+                    </li>
+                  ))}
+                </ul>
+              </article>
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
