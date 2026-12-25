@@ -1,6 +1,48 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 
+function buildCompactSubGeometry(
+  source: THREE.BufferGeometry,
+  triIndices: readonly number[]
+): THREE.BufferGeometry {
+  const remap = new Map<number, number>();
+  const oldIndices: number[] = [];
+  const newIndices = new Uint32Array(triIndices.length);
+
+  for (let i = 0; i < triIndices.length; i++) {
+    const oldIdx = triIndices[i]!;
+    let mapped = remap.get(oldIdx);
+    if (mapped === undefined) {
+      mapped = oldIndices.length;
+      remap.set(oldIdx, mapped);
+      oldIndices.push(oldIdx);
+    }
+    newIndices[i] = mapped;
+  }
+
+  const out = new THREE.BufferGeometry();
+  const vCount = oldIndices.length;
+  for (const attrName of Object.keys(source.attributes)) {
+    const srcAttr = source.getAttribute(attrName);
+    if (!srcAttr) continue;
+    const itemSize = srcAttr.itemSize;
+    const dstArray = new Float32Array(vCount * itemSize);
+    for (let i = 0; i < vCount; i++) {
+      const oi = oldIndices[i]!;
+      const base = i * itemSize;
+      dstArray[base] = srcAttr.getX(oi);
+      if (itemSize > 1) dstArray[base + 1] = srcAttr.getY(oi);
+      if (itemSize > 2) dstArray[base + 2] = srcAttr.getZ(oi);
+      if (itemSize > 3) dstArray[base + 3] = srcAttr.getW(oi);
+    }
+    out.setAttribute(attrName, new THREE.BufferAttribute(dstArray, itemSize));
+  }
+  out.setIndex(new THREE.BufferAttribute(newIndices, 1));
+  out.computeBoundingBox();
+  out.computeBoundingSphere();
+  return out;
+}
+
 function disposeObjectResources(root: THREE.Object3D): void {
   root.traverse((obj) => {
     if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {
@@ -944,73 +986,62 @@ function buildMonumentByChapter(
 
     hero.add(stageGroup);
   } else if (index === 6) {
-    // 2022–2023: Candi Prambanan & Busur Rama Emas (Ramayana Purawisata Yogyakarta)
+    // 2022–2023: Custom 3D PBR Ramayana Crown surrounded by orbiting Bows & Arrows (split from GLB)
+    const stageGroup = new THREE.Group();
+
+    const fallbackGroup = new THREE.Group();
+    fallbackGroup.name = "pos6-fallback";
+
     const plinth = buildFloatingLotusPlinth(mats, 0.68);
     plinth.position.y = -0.8;
-    hero.add(plinth);
+    fallbackGroup.add(plinth);
 
-    // Sculpted Multi-Tiered Candi Prambanan Temple Spire (Lathe + Vertical Fluted Ribs)
     const candiProfile = [
       new THREE.Vector2(0.01, -0.72),
       new THREE.Vector2(0.46, -0.68),
       new THREE.Vector2(0.44, -0.44),
       new THREE.Vector2(0.36, -0.38),
-      new THREE.Vector2(0.38, -0.14),
       new THREE.Vector2(0.28, -0.06),
-      new THREE.Vector2(0.3, 0.16),
       new THREE.Vector2(0.2, 0.26),
-      new THREE.Vector2(0.22, 0.44),
-      new THREE.Vector2(0.12, 0.56),
       new THREE.Vector2(0.08, 0.72),
       new THREE.Vector2(0.01, 0.92)
     ];
-    const candi = new THREE.Mesh(new THREE.LatheGeometry(candiProfile, 8), mats.obsidianStone);
-    hero.add(candi);
+    fallbackGroup.add(new THREE.Mesh(new THREE.LatheGeometry(candiProfile, 8), mats.obsidianStone));
+    stageGroup.add(fallbackGroup);
 
-    // Golden Ratna pinnacle + glowing sanctuary doorway
-    const ratna = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 1), mats.brightGold);
-    ratna.position.y = 0.94;
-    ratna.scale.set(0.8, 1.4, 0.8);
-    hero.add(ratna);
+    // Center slot for the Royal Mahkota (Crown)
+    const crownSlot = new THREE.Group();
+    crownSlot.name = "pos6-crown-slot";
+    crownSlot.position.y = 0.06;
+    stageGroup.add(crownSlot);
 
-    const templeGlow = new THREE.Mesh(
-      new THREE.BoxGeometry(0.16, 0.28, 0.08),
-      makeLanternCoreMat(0xffeec2, 0xffa732, 1.35)
+    // Tilted 3D celestial orbit carrying 4 golden Bows & Arrows encircling the Crown
+    const orbitTilt = new THREE.Group();
+    orbitTilt.position.y = 0.04;
+    orbitTilt.rotation.x = 0.28;
+    orbitTilt.rotation.z = -0.1;
+
+    const orbitSpinner = new THREE.Group();
+    orbitSpinner.name = "pos6-orbit-spinner";
+    const orbitGuideRing = new THREE.Mesh(
+      new THREE.TorusGeometry(1.16, 0.011, 10, 84),
+      mats.antiqueGold
     );
-    templeGlow.position.set(0, -0.44, 0.39);
-    hero.add(templeGlow);
+    orbitGuideRing.rotation.x = Math.PI / 2;
+    orbitSpinner.add(orbitGuideRing);
+    orbitTilt.add(orbitSpinner);
+    accentSpinners.push(orbitSpinner);
+    stageGroup.add(orbitTilt);
 
-    // Graceful Gilded Archery Bow (Busur Rama) sweeping behind the Candi
-    const bowGroup = new THREE.Group();
-    const bowCurve = new THREE.CatmullRomCurve3([
-      new THREE.Vector3(-0.74, 0.78, -0.16),
-      new THREE.Vector3(-0.62, 0.36, -0.1),
-      new THREE.Vector3(-0.82, 0.0, -0.06),
-      new THREE.Vector3(-0.62, -0.36, -0.1),
-      new THREE.Vector3(-0.74, -0.78, -0.16)
-    ]);
-    bowGroup.add(new THREE.Mesh(new THREE.TubeGeometry(bowCurve, 34, 0.024, 10, false), mats.brightGold));
+    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.8, 15, 1.35);
+    keySpotlight.position.set(0.6, 1.0, 2.45);
+    stageGroup.add(keySpotlight);
 
-    // Taut silver bowstring & luminous golden arrow pointing gracefully upward
-    const bowString = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.005, 0.005, 1.56, 6),
-      mats.silverSteel
-    );
-    bowString.position.set(-0.74, 0, -0.16);
-    bowGroup.add(bowString);
+    const rimSpotlight = new THREE.PointLight(0xd92646, 2.3, 12, 1.5);
+    rimSpotlight.position.set(-1.3, 0.45, -1.6);
+    stageGroup.add(rimSpotlight);
 
-    const arrowShaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.01, 0.01, 1.48, 8),
-      mats.brightGold
-    );
-    arrowShaft.rotation.z = -Math.PI * 0.34;
-    arrowShaft.position.set(0.05, 0.24, 0.28);
-    const arrowTip = new THREE.Mesh(new THREE.ConeGeometry(0.046, 0.14, 6), mats.silverSteel);
-    arrowTip.rotation.z = -Math.PI * 0.34;
-    arrowTip.position.set(0.68, 0.59, 0.28);
-    bowGroup.add(arrowShaft, arrowTip);
-
-    hero.add(bowGroup);
+    hero.add(stageGroup);
   } else if (index === 7) {
     // 2024–2025: Custom 3D PBR Dance Sculpture (loaded asynchronously with Astrolabe fallback)
     const stageGroup = new THREE.Group();
@@ -1436,14 +1467,14 @@ export function createSilkJourney3DScene(
       accentSpinners,
       haloSprite,
       basePos: pt.clone(),
-      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 || idx === 4 || idx === 3 || idx === 2 ? 1.02 : 0.94,
+      baseScale: isClimax ? 1.06 : isFinale ? 1.04 : idx === 7 || idx === 6 || idx === 4 || idx === 3 || idx === 2 ? 1.02 : 0.94,
       isClimax,
       isFinale,
-      isFrontShowcase: isFinale || idx === 7 || idx === 5 || idx === 4 || idx === 3 || idx === 2
+      isFrontShowcase: isFinale || idx === 7 || idx === 6 || idx === 5 || idx === 4 || idx === 3 || idx === 2
     };
   });
 
-  // Load custom web-optimized 3D PBR GLB hero models into Pos 03 (2018), Pos 04 (2019), Pos 05 (2020), Pos 06 (2021), Pos 08 (2024–2025) & Pos 09 (2026)
+  // Load custom web-optimized 3D PBR GLB hero models into Pos 03..09 (2018–2026)
   const gltfLoader = new GLTFLoader();
   const loadedCustomModels: THREE.Object3D[] = [];
 
@@ -1557,6 +1588,138 @@ export function createSilkJourney3DScene(
     targetMaxSpan: 2.18,
     rotationY: -Math.PI / 2
   });
+
+  // Pos 07 (2022–2023): Split user's combined GLB into central Royal Mahkota + 4 orbiting Busur & Panah
+  const pos6Node = nodes[6];
+  const pos6CrownSlot = pos6Node?.heroPivot.getObjectByName("pos6-crown-slot");
+  const pos6OrbitSpinner = pos6Node?.heroPivot.getObjectByName("pos6-orbit-spinner");
+  const pos6Fallback = pos6Node?.heroPivot.getObjectByName("pos6-fallback");
+  if (pos6CrownSlot && pos6OrbitSpinner) {
+    gltfLoader.load(
+      "/models/nirwana-2022-3d.glb",
+      (gltf) => {
+        if (isDisposed) {
+          disposeObjectResources(gltf.scene);
+          return;
+        }
+
+        let sourceMesh: THREE.Mesh | null = null;
+        gltf.scene.traverse((child) => {
+          if (!sourceMesh && child instanceof THREE.Mesh) {
+            sourceMesh = child;
+          }
+        });
+        if (!sourceMesh) {
+          disposeObjectResources(gltf.scene);
+          return;
+        }
+
+        const meshRef: THREE.Mesh = sourceMesh;
+        const srcGeom = meshRef.geometry;
+        const posAttr = srcGeom.getAttribute("position");
+        const indexAttr = srcGeom.index;
+        if (!posAttr || !indexAttr) {
+          disposeObjectResources(gltf.scene);
+          return;
+        }
+
+        const crownIndices: number[] = [];
+        const bowIndices: number[] = [];
+        for (let i = 0; i < indexAttr.count; i += 3) {
+          const i0 = indexAttr.getX(i);
+          const i1 = indexAttr.getX(i + 1);
+          const i2 = indexAttr.getX(i + 2);
+          const avgZ = (posAttr.getZ(i0) + posAttr.getZ(i1) + posAttr.getZ(i2)) / 3;
+          if (avgZ > -0.04) {
+            crownIndices.push(i0, i1, i2);
+          } else {
+            bowIndices.push(i0, i1, i2);
+          }
+        }
+
+        const sharedMat = meshRef.material;
+        const matList = Array.isArray(sharedMat) ? sharedMat : [sharedMat];
+        for (const m of matList) {
+          if (m instanceof THREE.MeshStandardMaterial) {
+            m.envMapIntensity = 1.45;
+            m.needsUpdate = true;
+          }
+        }
+
+        // 1. Central Royal Mahkota (Crown)
+        if (crownIndices.length > 0) {
+          const crownGeom = buildCompactSubGeometry(srcGeom, crownIndices);
+          const crownBox = crownGeom.boundingBox ?? new THREE.Box3();
+          const crownSize = crownBox.getSize(new THREE.Vector3());
+          const crownCenter = crownBox.getCenter(new THREE.Vector3());
+          const crownScale = crownSize.y > 0.001 ? 1.38 / crownSize.y : 2.2;
+
+          const crownWrapper = new THREE.Group();
+          crownWrapper.rotation.y = -Math.PI / 2;
+          const crownMesh = new THREE.Mesh(crownGeom, sharedMat);
+          crownMesh.scale.setScalar(crownScale);
+          crownMesh.position.set(
+            -crownCenter.x * crownScale,
+            -crownCenter.y * crownScale,
+            -crownCenter.z * crownScale
+          );
+          crownWrapper.add(crownMesh);
+          pos6CrownSlot.add(crownWrapper);
+          loadedCustomModels.push(crownWrapper);
+        }
+
+        // 2. Four Orbiting Busur & Panah (Bows & Arrows) encircling the Crown
+        if (bowIndices.length > 0) {
+          const bowGeom = buildCompactSubGeometry(srcGeom, bowIndices);
+          const bowBox = bowGeom.boundingBox ?? new THREE.Box3();
+          const bowSize = bowBox.getSize(new THREE.Vector3());
+          const bowCenter = bowBox.getCenter(new THREE.Vector3());
+          const bowScale = bowSize.y > 0.001 ? 0.92 / bowSize.y : 1.35;
+          const orbitRadius = 1.16;
+          const arrowCount = 4;
+
+          for (let k = 0; k < arrowCount; k++) {
+            const angle = (k / arrowCount) * Math.PI * 2;
+            const holder = new THREE.Group();
+            holder.position.set(Math.cos(angle) * orbitRadius, 0, Math.sin(angle) * orbitRadius);
+            // Point each arrow radially outward with broadside bow silhouette visible on left/right flanks
+            holder.rotation.y = -angle - Math.PI / 2;
+
+            const bowMesh = new THREE.Mesh(bowGeom, sharedMat);
+            bowMesh.scale.setScalar(bowScale);
+            bowMesh.position.set(
+              -bowCenter.x * bowScale,
+              -bowCenter.y * bowScale,
+              -bowCenter.z * bowScale
+            );
+            holder.add(bowMesh);
+            pos6OrbitSpinner.add(holder);
+            loadedCustomModels.push(holder);
+          }
+        }
+
+        // Release original combined geometry (shared material & textures stay alive on split meshes)
+        srcGeom.dispose();
+
+        if (pos6Fallback && pos6Fallback.parent) {
+          pos6Fallback.parent.remove(pos6Fallback);
+          pos6Fallback.traverse((child) => {
+            if (child instanceof THREE.Mesh) {
+              child.geometry.dispose();
+            }
+          });
+        }
+
+        if (!isRunning) {
+          renderer.render(scene, camera);
+        }
+      },
+      undefined,
+      () => {
+        // Keep procedural fallback intact if model download fails
+      }
+    );
+  }
 
   mountCustomPbrModel({
     node: nodes[7],
