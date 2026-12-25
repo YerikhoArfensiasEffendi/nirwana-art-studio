@@ -9,7 +9,7 @@ const scriptSrc = isDev
   ? "script-src 'self' 'unsafe-inline' 'unsafe-eval'"
   : "script-src 'self' 'unsafe-inline'";
 
-const connectSrc = isDev ? "connect-src 'self' ws: wss:" : "connect-src 'self'";
+const connectSrc = isDev ? "connect-src 'self' blob: ws: wss:" : "connect-src 'self' blob:";
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -29,7 +29,7 @@ const securityHeaders = [
       "default-src 'self'",
       scriptSrc,
       "style-src 'self' 'unsafe-inline'",
-      "img-src 'self' data: https://i.ytimg.com",
+      "img-src 'self' data: blob: https://i.ytimg.com",
       "media-src 'self'",
       "font-src 'self' data:",
       "object-src 'none'",
@@ -82,6 +82,10 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/audio/:path*",
+        headers: staticAssetCacheHeaders
+      },
+      {
+        source: "/models/:path*",
         headers: staticAssetCacheHeaders
       },
       {

@@ -1,4 +1,27 @@
 import * as THREE from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+
+function disposeObjectResources(root: THREE.Object3D): void {
+  root.traverse((obj) => {
+    if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {
+      obj.geometry.dispose();
+      const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+      for (const mat of materials) {
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          mat.map?.dispose();
+          mat.normalMap?.dispose();
+          mat.roughnessMap?.dispose();
+          mat.metalnessMap?.dispose();
+          mat.aoMap?.dispose();
+          mat.emissiveMap?.dispose();
+        }
+        mat.dispose();
+      }
+    } else if (obj instanceof THREE.Sprite) {
+      obj.material.dispose();
+    }
+  });
+}
 
 export interface SilkJourney3DController {
   readonly setProgress: (progress: number) => void;
@@ -1134,15 +1157,18 @@ function buildMonumentByChapter(
 
     hero.add(astrolabe);
   } else {
-    // 2026 FINALE: Gunungan Kayon Agung Nirwana Art Studio Wonosobo
-    const plinth = buildFloatingLotusPlinth(mats, 0.82);
-    plinth.position.y = -0.88;
+    // 2026 FINALE: Custom 3D PBR Emblem Nirwana Art Studio Wonosobo (loaded asynchronously with Gunungan fallback)
+    const plinth = buildFloatingLotusPlinth(mats, 0.86);
+    plinth.position.y = -0.9;
     hero.add(plinth);
 
     const sanctuary = new THREE.Group();
-    sanctuary.position.y = -0.78;
+    sanctuary.position.y = -0.8;
 
-    // Authentic Javanese Gunungan / Kayon leaf-arch silhouette via ExtrudeGeometry
+    // Temporary lightweight fallback shown only until /models/nirwana-finale-3d.glb finishes loading
+    const fallbackGroup = new THREE.Group();
+    fallbackGroup.name = "finale-fallback";
+
     const kayonShape = new THREE.Shape();
     kayonShape.moveTo(0, 0);
     kayonShape.lineTo(0.56, 0);
@@ -1152,7 +1178,6 @@ function buildMonumentByChapter(
     kayonShape.bezierCurveTo(-0.56, 0.94, -0.68, 0.42, -0.56, 0);
     kayonShape.closePath();
 
-    // Outer hammered gold beveled frame
     const outerKayonGeom = new THREE.ExtrudeGeometry(kayonShape, {
       depth: 0.075,
       bevelEnabled: true,
@@ -1162,15 +1187,12 @@ function buildMonumentByChapter(
       bevelThickness: 0.024
     });
     outerKayonGeom.translate(0, 0, -0.0375);
-    const outerKayon = new THREE.Mesh(outerKayonGeom, mats.brightGold);
-    sanctuary.add(outerKayon);
+    fallbackGroup.add(new THREE.Mesh(outerKayonGeom, mats.brightGold));
 
-    // Recessed lacquered crimson inner relief panel painted with Tree-of-Life Kalpataru
     const innerPlane = new THREE.Mesh(
       new THREE.ShapeGeometry(kayonShape, 24),
       mats.gununganFace
     );
-    // Normalize UVs of inner ShapeGeometry cleanly to [0..1] for the Kalpataru texture
     const uvAttr = innerPlane.geometry.attributes.uv;
     if (uvAttr) {
       for (let i = 0; i < uvAttr.count; i++) {
@@ -1182,25 +1204,36 @@ function buildMonumentByChapter(
     }
     innerPlane.scale.set(0.88, 0.9, 1);
     innerPlane.position.set(0, 0.08, 0.064);
-    sanctuary.add(innerPlane);
+    fallbackGroup.add(innerPlane);
 
     const innerBack = innerPlane.clone();
     innerBack.rotation.y = Math.PI;
     innerBack.position.z = -0.064;
-    sanctuary.add(innerBack);
+    fallbackGroup.add(innerBack);
+    sanctuary.add(fallbackGroup);
 
-    // Radiant halo ring framing the Gunungan sanctuary
+    // Mount point for the real PBR GLB hero model
+    const glbSlot = new THREE.Group();
+    glbSlot.name = "finale-glb-slot";
+    glbSlot.position.y = 0.14;
+    sanctuary.add(glbSlot);
+
+    // Radiant golden halo ring framing the 3D finale monument
     const haloRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.16, 0.02, 12, 72),
+      new THREE.TorusGeometry(1.28, 0.02, 12, 72),
       mats.antiqueGold
     );
-    haloRing.position.y = 0.88;
+    haloRing.position.set(0, 1.12, -0.18);
     sanctuary.add(haloRing);
     accentSpinners.push(haloRing);
 
-    const finaleLight = new THREE.PointLight(0xffd778, 3.4, 12, 1.5);
-    finaleLight.position.set(0, 0.95, 0.65);
-    sanctuary.add(finaleLight);
+    const finaleKeyLight = new THREE.PointLight(0xffe6a8, 4.4, 14, 1.4);
+    finaleKeyLight.position.set(0.5, 1.35, 2.2);
+    sanctuary.add(finaleKeyLight);
+
+    const finaleRimLight = new THREE.PointLight(0xd92646, 2.2, 11, 1.5);
+    finaleRimLight.position.set(-1.3, 1.0, -1.6);
+    sanctuary.add(finaleRimLight);
 
     hero.add(sanctuary);
   }
@@ -1510,6 +1543,77 @@ export function createSilkJourney3DScene(
     };
   });
 
+  // Load the custom 3D PBR GLB hero model into the final stop (Pos 09 / 2026)
+  const finaleNode = nodes[nodes.length - 1];
+  const finaleGlbSlot = finaleNode?.heroPivot.getObjectByName("finale-glb-slot");
+  const finaleFallback = finaleNode?.heroPivot.getObjectByName("finale-fallback");
+  let loadedFinaleModel: THREE.Object3D | null = null;
+
+  if (finaleGlbSlot) {
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.load(
+      "/models/nirwana-finale-3d.glb",
+      (gltf) => {
+        const model = gltf.scene;
+        if (isDisposed) {
+          disposeObjectResources(model);
+          return;
+        }
+
+        // Orient front carved relief toward the camera (+Z) and normalize height cleanly above lotus plinth
+        model.rotation.y = -Math.PI / 2;
+        model.updateMatrixWorld(true);
+
+        const rawBox = new THREE.Box3().setFromObject(model);
+        const rawSize = rawBox.getSize(new THREE.Vector3());
+        const targetHeight = 2.08;
+        const uniformScale = rawSize.y > 0.001 ? targetHeight / rawSize.y : 2.05;
+        model.scale.setScalar(uniformScale);
+        model.updateMatrixWorld(true);
+
+        const scaledBox = new THREE.Box3().setFromObject(model);
+        const scaledCenter = scaledBox.getCenter(new THREE.Vector3());
+        model.position.x -= scaledCenter.x;
+        model.position.z -= scaledCenter.z;
+        model.position.y -= scaledBox.min.y;
+
+        model.traverse((child) => {
+          if (child instanceof THREE.Mesh) {
+            const matList = Array.isArray(child.material)
+              ? child.material
+              : [child.material];
+            for (const mat of matList) {
+              if (mat instanceof THREE.MeshStandardMaterial) {
+                mat.envMapIntensity = 1.4;
+                mat.needsUpdate = true;
+              }
+            }
+          }
+        });
+
+        if (finaleFallback && finaleFallback.parent) {
+          finaleFallback.parent.remove(finaleFallback);
+          // Dispose only fallback's private geometries; keep shared PBR materials intact for other monuments
+          finaleFallback.traverse((child) => {
+            if (child instanceof THREE.Mesh) {
+              child.geometry.dispose();
+            }
+          });
+        }
+
+        loadedFinaleModel = model;
+        finaleGlbSlot.add(model);
+        if (!isRunning) {
+          renderer.render(scene, camera);
+        }
+      },
+      undefined,
+      () => {
+        // Keep procedural fallback intact if model download fails
+      }
+    );
+  }
+
   // G. Atmospheric Sanctuary Firefly Embers + Fine Silk-Trail Stardust Motes
   const totalParticles = 340;
   const particlePositions = new Float32Array(totalParticles * 3);
@@ -1685,8 +1789,12 @@ export function createSilkJourney3DScene(
       node.group.position.y =
         node.basePos.y + Math.sin(elapsed * 1.05 + i * 1.2) * (0.08 + proximity * 0.045);
 
-      // Gentle dignified exhibition turn (slower & realistic, not chaotic spinning)
-      node.heroPivot.rotation.y = Math.sin(elapsed * 0.38 + i * 0.9) * 0.42 + elapsed * 0.14;
+      // Gentle dignified exhibition turn (finale gently sways front-facing so the carved PBR face stays clearly visible)
+      if (node.isFinale) {
+        node.heroPivot.rotation.y = Math.sin(elapsed * 0.48) * 0.34;
+      } else {
+        node.heroPivot.rotation.y = Math.sin(elapsed * 0.38 + i * 0.9) * 0.42 + elapsed * 0.14;
+      }
 
       for (const gm of node.glowMaterials) {
         gm.emissiveIntensity = 0.85 + proximity * 0.85 + Math.sin(elapsed * 3.2 + i) * 0.12;
@@ -1745,18 +1853,11 @@ export function createSilkJourney3DScene(
         window.cancelAnimationFrame(rafId);
         rafId = null;
       }
-      scene.traverse((obj) => {
-        if (obj instanceof THREE.Mesh || obj instanceof THREE.Line || obj instanceof THREE.Points) {
-          obj.geometry.dispose();
-          if (Array.isArray(obj.material)) {
-            obj.material.forEach((m) => m.dispose());
-          } else {
-            obj.material.dispose();
-          }
-        } else if (obj instanceof THREE.Sprite) {
-          obj.material.dispose();
-        }
-      });
+      if (loadedFinaleModel) {
+        disposeObjectResources(loadedFinaleModel);
+        loadedFinaleModel = null;
+      }
+      disposeObjectResources(scene);
       textures.silkColor?.dispose();
       textures.silkBump?.dispose();
       textures.hammeredBump?.dispose();
