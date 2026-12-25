@@ -75,17 +75,16 @@ export function SilkJourneyScrollytelling({
   const trackRef = useRef<HTMLDivElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
-  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const storyOverlayRef = useRef<HTMLElement | null>(null);
   const sceneRef = useRef<SilkJourney3DController | null>(null);
   const lenisRef = useRef<Lenis | null>(null);
 
   const [activeIndex, setActiveIndex] = useState(0);
   const [hasScrolledIn, setHasScrolledIn] = useState(false);
-  const [viewMode, setViewMode] = useState<"3d" | "list">("3d");
+  const [reducedMotion, setReducedMotion] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
 
-  const is3DActive = viewMode === "3d" && !webglUnavailable;
+  const is3DActive = !reducedMotion && !webglUnavailable;
 
   // 1. Mount Lenis smooth scroll synchronized with GSAP ScrollTrigger while in 3D mode
   useEffect(() => {
@@ -96,7 +95,7 @@ export function SilkJourneyScrollytelling({
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     if (prefersReducedMotion) {
-      setViewMode("list");
+      setReducedMotion(true);
       return;
     }
 
@@ -189,9 +188,6 @@ export function SilkJourneyScrollytelling({
           const p = Math.min(1, Math.max(0, self.progress));
           sceneRef.current?.setProgress(p);
 
-          if (progressBarRef.current) {
-            gsap.set(progressBarRef.current, { scaleX: Math.max(0.02, p) });
-          }
           if (p > 0.02) {
             setHasScrolledIn(true);
           }
@@ -296,39 +292,6 @@ export function SilkJourneyScrollytelling({
           <p className="mt-3 text-sm sm:text-base text-rose-100/75 leading-relaxed">
             {summary}
           </p>
-
-          {!webglUnavailable && (
-            <div className="mt-6 flex items-center justify-center">
-              <div
-                role="group"
-                aria-label="Mode tampilan rekam jejak"
-                className="inline-flex items-center rounded-xl border border-[#D4AF37]/30 bg-[#22060F]/85 p-1 text-xs font-bold"
-              >
-                <button
-                  type="button"
-                  onClick={() => setViewMode("3d")}
-                  className={`px-3.5 py-1.5 rounded-lg transition-colors ${
-                    viewMode === "3d"
-                      ? "bg-[#D4AF37] text-[#1A040A]"
-                      : "text-rose-100/75 hover:text-white"
-                  }`}
-                >
-                  Jelajah 3D Interaktif
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  className={`px-3.5 py-1.5 rounded-lg transition-colors ${
-                    viewMode === "list"
-                      ? "bg-[#D4AF37] text-[#1A040A]"
-                      : "text-rose-100/75 hover:text-white"
-                  }`}
-                >
-                  Ringkasan Daftar (22)
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -383,63 +346,8 @@ export function SilkJourneyScrollytelling({
               />
             )}
 
-            {/* Top HUD (Clears fixed SiteHeader cleanly without boxing the canvas) */}
-            <div className="absolute inset-x-0 top-0 z-20 pt-[76px] sm:pt-[86px] px-4 sm:px-8 lg:px-14">
-              <div className="flex flex-wrap items-center justify-between gap-2.5">
-                <div className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#F5C542]">
-                  <span>
-                    Liku {activeStop.bendNumber} / {String(stops.length).padStart(2, "0")}
-                  </span>
-                  <span className="hidden sm:inline text-rose-200/45">•</span>
-                  <span className="hidden sm:inline text-rose-100/80 font-medium tracking-normal normal-case">
-                    {activeStop.locationTag}
-                  </span>
-                </div>
-
-                {/* Clickable Year Navigation Rail (Zero visible scrollbar) */}
-                <div
-                  role="tablist"
-                  aria-label="Navigasi babak 3D 2016 hingga 2026"
-                  className="no-scrollbar inline-flex max-w-full items-center gap-1 rounded-xl bg-[#1D050C]/75 backdrop-blur-md border border-[#D4AF37]/25 p-1 overflow-x-auto"
-                >
-                  {stops.map((stop, idx) => {
-                    const isActive = idx === activeIndex;
-                    const isPast = idx < activeIndex;
-                    return (
-                      <button
-                        key={stop.id}
-                        type="button"
-                        role="tab"
-                        aria-selected={isActive}
-                        onClick={() => flyToStop(idx)}
-                        title={`Terbang ke ${stop.yearLabel}: ${stop.title}`}
-                        className={`px-2 sm:px-2.5 py-1 rounded-lg text-[10.5px] sm:text-[11px] font-bold tabular-nums whitespace-nowrap transition-colors ${
-                          isActive
-                            ? "bg-[#D4AF37] text-[#1A040A]"
-                            : isPast
-                              ? "text-[#F5C542]/85 hover:bg-white/10"
-                              : "text-rose-100/65 hover:text-white hover:bg-white/10"
-                        }`}
-                      >
-                        {stop.shortYear}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Hairline Golden Silk Progress Rail */}
-              <div className="mt-2.5 h-[2px] w-full bg-white/10 overflow-hidden">
-                <div
-                  ref={progressBarRef}
-                  className="h-full w-full origin-left bg-gradient-to-r from-[#D4AF37] via-[#F5C542] to-[#C81E3A]"
-                  style={{ transform: "scaleX(0.02)" }}
-                />
-              </div>
-            </div>
-
             {/* OPEN EDITORIAL STORY OVERLAY (Integrated directly into full-screen canvas, ZERO scrollbar) */}
-            <div className="absolute inset-x-0 bottom-0 top-[134px] sm:top-[148px] z-20 pointer-events-none flex flex-col justify-end lg:justify-center px-5 sm:px-8 lg:px-14 xl:px-20 pb-20 sm:pb-10 lg:pb-10">
+            <div className="absolute inset-x-0 bottom-0 top-[74px] sm:top-[84px] z-20 pointer-events-none flex flex-col justify-end lg:justify-center px-5 sm:px-8 lg:px-14 xl:px-20 pb-20 sm:pb-10 lg:pb-10">
               <div
                 className={`w-full flex ${
                   activeStop.isFinale
