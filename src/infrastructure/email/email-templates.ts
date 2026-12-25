@@ -12,11 +12,7 @@ export interface EmailDetailRow {
   readonly label: string;
   readonly value: string;
   readonly href?: string;
-  readonly badge?: {
-    readonly bg: string;
-    readonly color: string;
-    readonly border: string;
-  };
+  readonly emphasisColor?: string;
   readonly mono?: boolean;
 }
 
@@ -82,14 +78,17 @@ function renderDetailTable(title: string, rows: readonly EmailDetailRow[]): stri
       const borderTop = idx === 0 ? "none" : "1px solid #EFEAE2";
       const safeLabel = escapeHtml(row.label);
       const safeValue = escapeHtml(row.value);
+      const fontStack = row.mono
+        ? "font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;letter-spacing:0.03em;"
+        : "";
 
       let valueHtml: string;
-      if (row.badge) {
-        valueHtml = `<span style="display:inline-block;padding:4px 10px;border-radius:999px;background-color:${row.badge.bg};color:${row.badge.color};border:1px solid ${row.badge.border};font-size:12px;font-weight:700;letter-spacing:0.02em;${row.mono ? "font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;" : ""}">${safeValue}</span>`;
-      } else if (row.href) {
-        valueHtml = `<a href="${escapeHtml(row.href)}" target="_blank" rel="noopener noreferrer" style="color:#0B3B66;font-weight:600;text-decoration:underline;">${safeValue}</a>`;
+      if (row.href) {
+        valueHtml = `<a href="${escapeHtml(row.href)}" target="_blank" rel="noopener noreferrer" style="color:${row.emphasisColor ?? "#0B3B66"};font-weight:600;text-decoration:underline;${fontStack}">${safeValue}</a>`;
       } else {
-        valueHtml = `<span style="color:#231F1D;font-weight:600;${row.mono ? "font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;" : ""}">${safeValue}</span>`;
+        const textColor = row.emphasisColor ?? "#231F1D";
+        const weight = row.emphasisColor || row.mono ? "700" : "600";
+        valueHtml = `<span style="color:${textColor};font-weight:${weight};${fontStack}">${safeValue}</span>`;
       }
 
       return `
@@ -113,7 +112,7 @@ function renderDetailTable(title: string, rows: readonly EmailDetailRow[]): stri
       </tr>
       <tr>
         <td>
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;border-spacing:0;background-color:#FFFFFF;border:1px solid #E6DFD5;border-radius:12px;overflow:hidden;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#FFFFFF;border-top:1px solid #DFD7CC;border-bottom:1px solid #DFD7CC;">
             ${bodyRows}
           </table>
         </td>
@@ -147,7 +146,7 @@ function renderFeeTable(title: string, rows: readonly EmailFeeRow[]): string {
       </tr>
       <tr>
         <td>
-          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:separate;border-spacing:0;background-color:#FFFFFF;border:1px solid #E6DFD5;border-radius:12px;overflow:hidden;">
+          <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;border-collapse:collapse;background-color:#FFFFFF;border-top:1px solid #DFD7CC;border-bottom:1px solid #DFD7CC;">
             <tr style="background-color:#F5F0E8;">
               <th align="left" style="padding:10px 16px;font-size:11px;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;color:#665B52;">
                 Komponen Biaya
@@ -169,8 +168,8 @@ function renderButtons(buttons: readonly EmailCtaButton[]): string {
     .map((btn) => {
       const style =
         btn.variant === "primary"
-          ? "display:inline-block;padding:12px 22px;border-radius:999px;background-color:#8D0E22;color:#FFFFFF;font-size:13.5px;font-weight:700;text-decoration:none;letter-spacing:0.01em;"
-          : "display:inline-block;padding:11px 20px;border-radius:999px;background-color:#FFFFFF;color:#0B3B66;border:1px solid #C8D4E2;font-size:13px;font-weight:700;text-decoration:none;";
+          ? "display:inline-block;padding:12px 22px;border-radius:6px;background-color:#8D0E22;color:#FFFFFF;font-size:13.5px;font-weight:700;text-decoration:none;letter-spacing:0.01em;"
+          : "display:inline-block;padding:11px 20px;border-radius:6px;background-color:transparent;color:#0B3B66;border:1px solid #BFCBD8;font-size:13px;font-weight:700;text-decoration:none;";
       return `<td style="padding:0 10px 10px 0;"><a href="${escapeHtml(btn.href)}" target="_blank" rel="noopener noreferrer" style="${style}">${escapeHtml(btn.label)}</a></td>`;
     })
     .join("");
@@ -201,6 +200,7 @@ interface EditorialShellOptions {
 
 function renderEditorialShell(opts: EditorialShellOptions): string {
   const heroUrl = `${opts.baseUrl}/images/email/${opts.heroImageFile}`;
+  const safeHeroUrl = escapeHtml(heroUrl);
   const paragraphsHtml = opts.leadParagraphs
     .map(
       (p) =>
@@ -209,13 +209,9 @@ function renderEditorialShell(opts: EditorialShellOptions): string {
     .join("");
 
   const noteHtml = opts.noteBox
-    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 0 0;">
-         <tr>
-           <td style="padding:14px 16px;background-color:#F4EFE6;border-left:3px solid #D4AF37;border-radius:0 10px 10px 0;font-size:13px;line-height:1.6;color:#544A42;">
-             ${escapeHtml(opts.noteBox)}
-           </td>
-         </tr>
-       </table>`
+    ? `<p style="margin:22px 0 0 0;padding:14px 0 0 0;border-top:1px solid #E4DDD3;font-size:13px;line-height:1.65;color:#6A6058;">
+         ${escapeHtml(opts.noteBox)}
+       </p>`
     : "";
 
   const eyebrowHtml = opts.eyebrow
@@ -232,7 +228,8 @@ function renderEditorialShell(opts: EditorialShellOptions): string {
   <style>
     @media only screen and (max-width: 620px) {
       .email-shell { width: 100% !important; }
-      .email-body { padding: 8px 22px 30px 22px !important; }
+      .email-hero-td, .email-hero-spacer { height: 215px !important; line-height: 215px !important; }
+      .email-body { padding: 10px 22px 30px 22px !important; }
       .email-footer { padding: 20px 22px 28px 22px !important; }
       .email-h1 { font-size: 23px !important; line-height: 1.3 !important; }
     }
@@ -245,17 +242,35 @@ function renderEditorialShell(opts: EditorialShellOptions): string {
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#E4E9F0;padding:24px 12px;">
     <tr>
       <td align="center">
-        <table role="presentation" class="email-shell" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#FAF8F4;border-radius:14px;overflow:hidden;box-shadow:0 12px 34px rgba(15,23,42,0.08);">
-          <!-- Full-Bleed Editorial Hero Banner with Seamless Cream Fade -->
+        <table role="presentation" class="email-shell" width="600" cellpadding="0" cellspacing="0" border="0" style="width:600px;max-width:600px;background-color:#FAF8F4;overflow:hidden;box-shadow:0 12px 34px rgba(15,23,42,0.08);">
+          <!-- Full-Bleed Hosted Background Hero (visible across devices without Gmail img download overlay) -->
           <tr>
-            <td style="padding:0;background-color:#70091A;line-height:0;font-size:0;">
-              <img src="${escapeHtml(heroUrl)}" alt="${escapeHtml(opts.heroAlt)}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;outline:none;text-decoration:none;" />
+            <td
+              class="email-hero-td"
+              role="img"
+              aria-label="${escapeHtml(opts.heroAlt)}"
+              width="600"
+              height="340"
+              background="${safeHeroUrl}"
+              valign="top"
+              style="width:100%;height:340px;background-color:#70091A;background-image:url('${safeHeroUrl}');background-size:cover;background-position:center bottom;background-repeat:no-repeat;pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;padding:0;margin:0;line-height:1px;font-size:1px;"
+            >
+              <!--[if gte mso 9]>
+              <v:rect xmlns:v="urn:schemas-microsoft-com:vml" fill="true" stroke="false" style="width:600px;height:340px;">
+                <v:fill type="frame" src="${safeHeroUrl}" color="#70091A" />
+                <v:textbox inset="0,0,0,0">
+              <![endif]-->
+              <div class="email-hero-spacer" style="height:340px;line-height:340px;font-size:1px;width:100%;pointer-events:none;user-select:none;">&nbsp;</div>
+              <!--[if gte mso 9]>
+                </v:textbox>
+              </v:rect>
+              <![endif]-->
             </td>
           </tr>
 
           <!-- Editorial Body Content -->
           <tr>
-            <td class="email-body" style="padding:10px 42px 36px 42px;background-color:#FAF8F4;">
+            <td class="email-body" style="padding:12px 42px 36px 42px;background-color:#FAF8F4;">
               ${eyebrowHtml}
               <h1 class="email-h1" style="margin:0 0 18px 0;font-size:27px;line-height:1.28;font-weight:700;letter-spacing:-0.015em;color:#2A2421;">
                 ${escapeHtml(opts.heading)}
@@ -263,7 +278,7 @@ function renderEditorialShell(opts: EditorialShellOptions): string {
 
               ${paragraphsHtml}
 
-              <!-- Subtle Editorial Hairline Divider (Vesper style) -->
+              <!-- Subtle Editorial Hairline Divider -->
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:22px 0 4px 0;">
                 <tr>
                   <td style="height:1px;background-color:#E4DDD3;line-height:1px;font-size:1px;">&nbsp;</td>
@@ -323,7 +338,7 @@ export function buildApplicantConfirmationEmail(params: {
       label: "Nomor Pendaftaran",
       value: params.registrationNo,
       mono: true,
-      badge: { bg: "#FDF2F3", color: "#8D0E22", border: "#F4C7CE" }
+      emphasisColor: "#8D0E22"
     },
     { label: "Nama Calon Siswa", value: params.fullName },
     { label: "Kelas Pilihan", value: params.programName },
@@ -375,7 +390,7 @@ export function buildApplicantConfirmationEmail(params: {
       renderDetailTable("Rincian Pendaftaran Anda", detailRows) +
       renderFeeTable("Rincian Biaya Resmi Sanggar", feeRows),
     noteBox:
-      "Ingin langsung konfirmasi jadwal latihan hari Sabtu ini? Anda dapat menghubungi Admin 1 (Waket) atau Admin 2 (Dinta) melalui tombol WhatsApp di bawah atau langsung membalas email ini.",
+      "Ingin langsung konfirmasi jadwal latihan hari Sabtu ini? Anda dapat menghubungi Admin 1 (Waket) atau Admin 2 (Dinta) melalui tautan WhatsApp di bawah atau langsung membalas email ini.",
     buttons: [
       {
         label: `WhatsApp ${SITE_CONFIG.contacts.admin1.shortName}`,
@@ -439,13 +454,13 @@ export function buildApplicantAcceptedEmail(params: {
     {
       label: "Status Pendaftaran",
       value: "Resmi Diterima — Siswa Aktif",
-      badge: { bg: "#ECFDF5", color: "#047857", border: "#A7F3D0" }
+      emphasisColor: "#047857"
     },
     {
       label: "Kode Siswa Resmi",
       value: params.studentCode,
       mono: true,
-      badge: { bg: "#EEF4FA", color: "#0B3B66", border: "#C8DAEC" }
+      emphasisColor: "#0B3B66"
     },
     { label: "Nomor Pendaftaran", value: params.registrationNo, mono: true },
     { label: "Nama Lengkap", value: params.fullName },
@@ -488,7 +503,7 @@ export function buildApplicantAcceptedEmail(params: {
       "Data keanggotaan Anda telah aktif di buku induk sanggar. Simpan kode siswa resmi di bawah ini sebagai identitas administrasi selama mengikuti latihan dan kegiatan pementasan."
     ],
     sectionsHtml:
-      renderDetailTable("Kartu Identitas & Penempatan Siswa", studentRows) +
+      renderDetailTable("Identitas & Penempatan Siswa", studentRows) +
       renderDetailTable("Langkah Persiapan Latihan Perdana", onboardingRows),
     noteBox:
       "Sampai jumpa di ruang latihan! Jika ada pertanyaan seputar jadwal, kostum, atau penyesuaian kelas, silakan balas email ini atau hubungi pengurus lewat WhatsApp.",
@@ -553,7 +568,7 @@ export function buildAdminNewRegistrationEmail(params: {
       label: "Nomor Pendaftaran",
       value: params.registrationNo,
       mono: true,
-      badge: { bg: "#FDF2F3", color: "#8D0E22", border: "#F4C7CE" }
+      emphasisColor: "#8D0E22"
     },
     { label: "Nama Lengkap", value: params.fullName },
     { label: "Program / Kelas", value: params.programName },
@@ -653,13 +668,13 @@ export function buildAdminEnrollmentAcceptedEmail(params: {
     {
       label: "Status Konversi",
       value: "Masuk Daftar Semua Siswa & SPP",
-      badge: { bg: "#ECFDF5", color: "#047857", border: "#A7F3D0" }
+      emphasisColor: "#047857"
     },
     {
       label: "Kode Siswa Resmi",
       value: params.studentCode,
       mono: true,
-      badge: { bg: "#EEF4FA", color: "#0B3B66", border: "#C8DAEC" }
+      emphasisColor: "#0B3B66"
     },
     { label: "Nomor Pendaftaran", value: params.registrationNo, mono: true },
     { label: "Nama Siswa", value: params.fullName },
@@ -728,7 +743,7 @@ export function buildAdminTestEmail(params: {
     {
       label: "Status Layanan",
       value: "Gmail SMTP Aktif & Terverifikasi",
-      badge: { bg: "#ECFDF5", color: "#047857", border: "#A7F3D0" }
+      emphasisColor: "#047857"
     },
     { label: "Pengirim Sistem", value: params.senderEmail, mono: true },
     { label: "Dijalankan Oleh", value: params.triggeredBy },

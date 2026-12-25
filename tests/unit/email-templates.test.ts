@@ -23,7 +23,7 @@ describe("Editorial HTML Email Templates", () => {
     );
   });
 
-  it("builds applicant confirmation email with structured detail & fee tables and escapes HTML", () => {
+  it("uses non-downloadable CSS background hero and pure typography without pill cards", () => {
     const email = buildApplicantConfirmationEmail({
       baseUrl,
       registrationNo: "NASW-20261225-ABC123",
@@ -33,7 +33,11 @@ describe("Editorial HTML Email Templates", () => {
     });
 
     expect(email.subject).toContain("NASW-20261225-ABC123");
-    expect(email.html).toContain("/images/email/hero-pendaftaran.jpg");
+    expect(email.html).toContain(
+      "background-image:url('https://nirwana-art-studio.vercel.app/images/email/hero-pendaftaran.jpg')"
+    );
+    expect(email.html).not.toContain("<img ");
+    expect(email.html).not.toContain("border-radius:999px");
     expect(email.html).toContain("Rincian Pendaftaran Anda");
     expect(email.html).toContain("Rincian Biaya Resmi Sanggar");
     expect(email.html).toContain("Rp 50.000");
@@ -43,7 +47,7 @@ describe("Editorial HTML Email Templates", () => {
     expect(email.text).toContain("NASW-20261225-ABC123");
   });
 
-  it("builds applicant acceptance email with student code, class placement, and onboarding table", () => {
+  it("builds applicant acceptance email with pure-font student code, class placement, and onboarding table", () => {
     const email = buildApplicantAcceptedEmail({
       baseUrl,
       registrationNo: "NASW-20261225-ABC123",
@@ -53,13 +57,15 @@ describe("Editorial HTML Email Templates", () => {
     });
 
     expect(email.subject).toContain("NASW-2026-001");
-    expect(email.html).toContain("/images/email/hero-diterima.jpg");
-    expect(email.html).toContain("Kartu Identitas &amp; Penempatan Siswa");
+    expect(email.html).toContain("hero-diterima.jpg");
+    expect(email.html).not.toContain("<img ");
+    expect(email.html).not.toContain("border-radius:999px");
+    expect(email.html).toContain("Identitas &amp; Penempatan Siswa");
     expect(email.html).toContain("Langkah Persiapan Latihan Perdana");
     expect(email.html).toContain("NASW-2026-001");
   });
 
-  it("builds admin registration, admin enrollment copy, and SMTP test emails with structured tables", () => {
+  it("builds admin registration, admin enrollment copy, and SMTP test emails cleanly", () => {
     const adminNew = buildAdminNewRegistrationEmail({
       baseUrl,
       registrationNo: "NASW-20261225-XYZ999",
@@ -72,7 +78,8 @@ describe("Editorial HTML Email Templates", () => {
       message: "Siap latihan Sabtu",
       createdAt: new Date("2026-12-25T11:30:00Z")
     });
-    expect(adminNew.html).toContain("/images/email/hero-admin.jpg");
+    expect(adminNew.html).toContain("hero-admin.jpg");
+    expect(adminNew.html).not.toContain("<img ");
     expect(adminNew.html).toContain("Data Lengkap Calon Siswa");
     expect(adminNew.html).toContain("https://wa.me/6281234567890");
 
@@ -94,7 +101,8 @@ describe("Editorial HTML Email Templates", () => {
       recipients: ["nirwanasistem@gmail.com"],
       sentAt: new Date("2026-12-25T11:30:00Z")
     });
-    expect(testMail.html).toContain("/images/email/hero-sistem.jpg");
+    expect(testMail.html).toContain("hero-sistem.jpg");
+    expect(testMail.html).not.toContain("<img ");
     expect(testMail.html).toContain("Ringkasan Pengiriman Uji Coba");
     expect(testMail.html).toContain("nirwanasistem@gmail.com");
   });
