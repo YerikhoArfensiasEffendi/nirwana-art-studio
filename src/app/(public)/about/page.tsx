@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SITE_CONFIG } from "@/config/site";
 import { getStudioProfile } from "@/modules/profile";
+import { SilkJourneyScrollytelling } from "@/modules/profile/presentation/SilkJourneyScrollytelling";
 import { PageBanner } from "@/shared/components/PageBanner";
 import { MorphingBlob } from "@/shared/components/KineticMotion";
 
@@ -171,12 +172,13 @@ export default function AboutPage() {
         </div>
       </section>
 
-      {/* Profil Pendiri (Editorial Seamless — Tanpa Card) */}
+      {/* Profil Pendiri & Scrollytelling Benang Sutra Rekam Jejak (2016–2025) */}
       <section id="pendiri" className="w-full py-12 sm:py-16 lg:py-24 bg-slate-50/70 border-y border-slate-200">
-        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start">
-            <div data-reveal="left" data-blur-reveal="true" className="lg:col-span-4 space-y-5">
-              <div className="overflow-hidden aspect-[4/3] bg-slate-900 rounded-xl">
+        <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 space-y-16 sm:space-y-20">
+          {/* Founder Portrait & Identity Band */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            <div data-reveal="left" data-blur-reveal="true" className="lg:col-span-5">
+              <div className="overflow-hidden aspect-[4/3] bg-slate-900 rounded-2xl shadow-[0_12px_32px_rgba(15,23,42,0.12)]">
                 <img
                   src={profile.founder.image}
                   alt={profile.founder.name}
@@ -186,75 +188,65 @@ export default function AboutPage() {
                   className="w-full h-full object-cover transition-transform duration-700 ease-out hover:scale-105"
                 />
               </div>
+            </div>
+
+            <div className="lg:col-span-7 space-y-4">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8B0000]">
+                PENDIRI &amp; PIMPINAN
+              </p>
+              <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-slate-900 leading-tight">
+                {profile.founder.name}
+              </h2>
+              <p className="text-sm sm:text-base font-semibold text-[#0E3A5D]">
+                {profile.founder.role}
+              </p>
+              <p className="text-sm sm:text-base text-slate-700 leading-relaxed">
+                {profile.founder.summary}
+              </p>
               <div className="pt-2">
-                <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8B0000]">
-                  PENDIRI &amp; PIMPINAN
-                </p>
-                <h2 className="mt-1.5 text-2xl font-extrabold text-slate-900">
-                  {profile.founder.name}
-                </h2>
-                <p className="mt-1 text-sm text-slate-600 leading-relaxed">
-                  {profile.founder.role}
-                </p>
                 <a
                   href={profile.founder.instagramUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-bold text-[#0E3A5D] hover:text-[#8B0000] hover:underline"
+                  className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0E3A5D] hover:text-[#8B0000] hover:underline"
                 >
                   <span>Instagram: {profile.founder.instagram}</span>
                   <span aria-hidden="true">↗</span>
                 </a>
               </div>
             </div>
+          </div>
 
-            <div className="lg:col-span-8 space-y-10">
-              <div>
-                <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#0E3A5D]">
-                  PENGALAMAN DALAM BIDANG SENI &amp; BUDAYA
-                </p>
-                <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">
-                  Rekam Jejak Nasional &amp; Internasional (2016–2025)
-                </h2>
-                <p className="mt-3 text-base text-slate-700 leading-relaxed">
-                  {profile.founder.summary}
-                </p>
-                <ol className="mt-6 divide-y divide-slate-200 border-t border-b border-slate-200">
-                  {profile.founder.credentials.map((cred, idx) => (
-                    <li
-                      key={cred}
-                      className="py-3.5 text-sm text-slate-700 flex items-start gap-3"
-                    >
-                      <span className="mt-0.5 text-xs font-extrabold text-[#960E23] tabular-nums w-6 shrink-0">
-                        {String(idx + 1).padStart(2, "0")}.
-                      </span>
-                      <span className="leading-relaxed">{cred}</span>
-                    </li>
-                  ))}
-                </ol>
-              </div>
+          {/* Interactive GSAP Scrollytelling: Benang Sutra Rekam Jejak (2016–2025) */}
+          <div className="pt-12 border-t border-slate-200/90">
+            <SilkJourneyScrollytelling
+              credentials={profile.founder.credentials}
+              summary="Sepuluh tahun perjalanan merangkai panggung daerah, nasional, hingga kancah Eropa dalam 22 tonggak pencapaian yang saling bertautan."
+            />
+          </div>
 
-              <div>
-                <h3 className="text-xl font-bold text-slate-900 mb-5">
-                  Karya Besar &amp; Penghargaan Pementasan
-                </h3>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-10 gap-y-6">
-                  {profile.founder.majorWorks.map((work) => (
-                    <div
-                      key={work.title}
-                      data-reveal="true"
-                      className="border-t border-slate-300 pt-4"
-                    >
-                      <span className="text-xs font-extrabold tracking-widest uppercase text-[#8B0000]">
-                        {work.year}
-                      </span>
-                      <h4 className="mt-1.5 text-base font-bold text-slate-900">{work.title}</h4>
-                      <p className="mt-1 text-sm text-slate-600 leading-relaxed">{work.detail}</p>
-                    </div>
-                  ))}
+          {/* Karya Besar & Penghargaan Pementasan */}
+          <div className="pt-12 border-t border-slate-200/90">
+            <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
+              REPERTOAR &amp; KARYA UTAMA
+            </p>
+            <h3 className="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900 mb-6">
+              Karya Besar &amp; Penghargaan Pementasan
+            </h3>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-7">
+              {profile.founder.majorWorks.map((work) => (
+                <div
+                  key={work.title}
+                  data-reveal="true"
+                  className="border-t border-slate-300 pt-4"
+                >
+                  <span className="text-xs font-extrabold tracking-widest uppercase text-[#8B0000]">
+                    {work.year}
+                  </span>
+                  <h4 className="mt-1.5 text-base font-bold text-slate-900">{work.title}</h4>
+                  <p className="mt-1 text-sm text-slate-600 leading-relaxed">{work.detail}</p>
                 </div>
-              </div>
-
+              ))}
             </div>
           </div>
         </div>
