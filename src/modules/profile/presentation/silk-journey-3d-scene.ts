@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { mapScrollToSilkJourney } from "@/modules/profile/silk-journey";
 
 function buildCompactSubGeometry(
   source: THREE.BufferGeometry,
@@ -1332,19 +1333,37 @@ export function createSilkJourney3DScene(
     silkWaypoints.push(new THREE.Vector3(x + silkOffsetX, y - (isLast ? 0.92 : 0.58), z + 0.62));
   }
 
+  // Start completely off-screen at the empty bottom-left edge so the needle enters only once scroll begins
   const curveControlPoints: THREE.Vector3[] = [
-    new THREE.Vector3(-0.35, 0.35, 3.6),
+    new THREE.Vector3(-5.2, -1.65, 5.2),
+    new THREE.Vector3(-2.35, -1.05, 2.75),
     ...silkWaypoints,
     new THREE.Vector3(1.85, -1.05, -(totalStops - 1) * stopSpacing - 2.4)
   ];
   const silkCurve = new THREE.CatmullRomCurve3(curveControlPoints, false, "catmullrom", 0.55);
 
-  // A. Whisper-faint destiny trace showing the path ahead in the twilight mist
+  // Precompute exact arc-length parameter t along silkCurve for every milestone waypoint
+  const curveProbeSteps = 500;
+  const curveProbePts = silkCurve.getPoints(curveProbeSteps);
+  const waypointCurveT: number[] = silkWaypoints.map((wp) => {
+    let bestT = 0.1;
+    let bestDistSq = Infinity;
+    for (let s = 0; s <= curveProbeSteps; s++) {
+      const dSq = curveProbePts[s]!.distanceToSquared(wp);
+      if (dSq < bestDistSq) {
+        bestDistSq = dSq;
+        bestT = s / curveProbeSteps;
+      }
+    }
+    return bestT;
+  });
+
+  // A. Whisper-faint destiny trace (starts invisible at scroll=0, fades in as silk enters)
   const guideGeom = new THREE.BufferGeometry().setFromPoints(silkCurve.getPoints(280));
   const guideMat = new THREE.LineBasicMaterial({
     color: 0xf0cc6e,
     transparent: true,
-    opacity: 0.13
+    opacity: 0
   });
   scene.add(new THREE.Line(guideGeom, guideMat));
 
@@ -1419,9 +1438,10 @@ export function createSilkJourney3DScene(
   const auraShaderMat = createSilkAuraMaterial();
   scene.add(new THREE.Mesh(auraGeom, auraShaderMat));
 
-  // E. Realistic 3D Silver-Platinum & Gold Silk Needle ("Jarum Sutra")
+  // E. Realistic 3D Silver-Platinum & Gold Silk Needle ("Jarum Sutra", starts hidden off-screen at scroll=0)
   const needle = buildSilkNeedle(mats, textures);
   needle.group.scale.setScalar(1.28);
+  needle.group.visible = false;
   scene.add(needle.group);
 
   // F. Build all 9 Realistic Cultural-Fantasy Monuments
@@ -1861,35 +1881,55 @@ export function createSilkJourney3DScene(
     rafId = window.requestAnimationFrame(renderFrame);
 
     const elapsed = clock.getElapsedTime();
-    smoothProgress += (targetProgress - smoothProgress) * 0.085;
+    smoothProgress += (targetProgress - smoothProgress) * 0.075;
     smoothPtrX += (targetPtrX - smoothPtrX) * 0.07;
     smoothPtrY += (targetPtrY - smoothPtrY) * 0.07;
 
-    const stopFloat = smoothProgress * (totalStops - 1);
-    const curveT = Math.min(0.985, Math.max(0.025, 0.055 + smoothProgress * 0.885));
+    // Map scroll progress with off-screen needle entry + smooth slow-down dwell at every milestone
+    const mapped = mapScrollToSilkJourney(smoothProgress, totalStops);
+    const stopFloat = mapped.stopFloat;
 
-    // Unspool ultra-thin silk core, braided micro-filaments, and thin fantasy aura right into the needle eye
-    mainSilkGeom.setDrawRange(0, Math.floor(curveT * mainSilkIndexCount));
-    goldFilamentGeom.setDrawRange(0, Math.floor(curveT * goldFilamentCount));
-    wispFilamentGeom.setDrawRange(0, Math.floor(curveT * wispFilamentCount));
-    auraGeom.setDrawRange(0, Math.floor(curveT * auraCount));
-    auraShaderMat.uniforms.uTime!.value = elapsed;
-    auraShaderMat.uniforms.uHeadT!.value = curveT;
-
-    // Position & align the 3D Sewing Needle precisely along the silk curve tangent
-    const tipPt = silkCurve.getPointAt(curveT);
-    const tangent = silkCurve.getTangentAt(curveT).normalize();
-    needle.group.position.copy(tipPt);
-    needle.group.quaternion.setFromUnitVectors(zForward, tangent);
-    needle.spinBody.rotation.z = elapsed * 0.85;
-    const glintPulse = 0.4 + Math.sin(elapsed * 4.2) * 0.08;
-    needle.tipFlare.scale.setScalar(glintPulse);
-
-    // Smooth camera interpolation across monuments
     const idxLow = Math.min(totalStops - 1, Math.floor(stopFloat));
     const idxHigh = Math.min(totalStops - 1, idxLow + 1);
     const frac = stopFloat - idxLow;
     const smoothFrac = frac * frac * (3 - 2 * frac);
+
+    const t0 = waypointCurveT[0] ?? 0.1;
+    let curveT = 0;
+    if (mapped.entryProgress < 1) {
+      // Smoothly stitch in from completely empty off-screen left edge (0 -> Pos 01)
+      curveT = mapped.entryProgress * t0;
+    } else {
+      const tLow = waypointCurveT[idxLow] ?? t0;
+      const tHigh = waypointCurveT[idxHigh] ?? tLow;
+      curveT = tLow + (tHigh - tLow) * smoothFrac;
+    }
+
+    // Fade in subtle destiny guide line only after user starts scrolling
+    guideMat.opacity = Math.min(0.12, mapped.entryProgress * 0.12);
+
+    // Unspool ultra-thin silk core, braided micro-filaments, and thin fantasy aura right into the needle eye
+    const hasSilkEntered = curveT > 0.002;
+    mainSilkGeom.setDrawRange(0, hasSilkEntered ? Math.floor(curveT * mainSilkIndexCount) : 0);
+    goldFilamentGeom.setDrawRange(0, hasSilkEntered ? Math.floor(curveT * goldFilamentCount) : 0);
+    wispFilamentGeom.setDrawRange(0, hasSilkEntered ? Math.floor(curveT * wispFilamentCount) : 0);
+    auraGeom.setDrawRange(0, hasSilkEntered ? Math.floor(curveT * auraCount) : 0);
+    auraShaderMat.uniforms.uTime!.value = elapsed;
+    auraShaderMat.uniforms.uHeadT!.value = curveT;
+
+    // Position & align the 3D Sewing Needle precisely along the silk curve tangent
+    needle.group.visible = hasSilkEntered;
+    if (hasSilkEntered) {
+      const tipPt = silkCurve.getPointAt(Math.min(0.995, curveT));
+      const tangent = silkCurve.getTangentAt(Math.min(0.995, curveT)).normalize();
+      needle.group.position.copy(tipPt);
+      needle.group.quaternion.setFromUnitVectors(zForward, tangent);
+      const entryScale = Math.min(1, mapped.entryProgress * 3.2);
+      needle.group.scale.setScalar(1.28 * entryScale);
+      needle.spinBody.rotation.z = elapsed * 0.85;
+      const glintPulse = (0.4 + Math.sin(elapsed * 4.2) * 0.08) * entryScale;
+      needle.tipFlare.scale.setScalar(glintPulse);
+    }
 
     const focusPt = monumentPoints[idxLow]!.clone().lerp(monumentPoints[idxHigh]!, smoothFrac);
     const finaleRaw = Math.max(0, Math.min(1, stopFloat - (totalStops - 2)));

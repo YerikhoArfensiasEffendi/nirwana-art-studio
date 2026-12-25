@@ -173,3 +173,64 @@ export function buildSilkJourneyChapters(
 
   return chapters;
 }
+
+/** First 6.5% of the 3D scroll track draws the silk needle smoothly in from the empty left edge. */
+export const SILK_ENTRY_FRACTION = 0.065;
+
+/**
+ * C2-continuous periodic dwell warp that smoothly slows scroll progression near every milestone
+ * stop (derivative = 1 - dwellStrength at each stop, 1 + dwellStrength between stops) while
+ * preserving exact fixed points at every stop index and strict monotonicity (0 < dwellStrength < 1).
+ */
+export function warpProgressWithMilestoneDwell(
+  linearProgress: number,
+  totalStops: number,
+  dwellStrength = 0.72
+): number {
+  const clamped = Math.min(1, Math.max(0, linearProgress));
+  if (totalStops <= 1) return clamped;
+  const safeStrength = Math.min(0.88, Math.max(0, dwellStrength));
+  const segments = totalStops - 1;
+  const u = clamped * segments;
+  const warpedU = u - (safeStrength / (2 * Math.PI)) * Math.sin(2 * Math.PI * u);
+  return Math.min(1, Math.max(0, warpedU / segments));
+}
+
+export interface SilkJourneyScrollSample {
+  /** 0 at scroll start (empty edge off-screen) -> 1 once silk needle reaches Pos 01. */
+  readonly entryProgress: number;
+  /** Continuous milestone coordinate 0..(totalStops - 1) with smooth slow-down dwell at every stop. */
+  readonly stopFloat: number;
+  /** Active integer milestone index 0..(totalStops - 1). */
+  readonly activeStopIndex: number;
+}
+
+export function mapScrollToSilkJourney(
+  rawProgress: number,
+  totalStops: number,
+  dwellStrength = 0.72
+): SilkJourneyScrollSample {
+  const p = Math.min(1, Math.max(0, rawProgress));
+  if (totalStops <= 1) {
+    return { entryProgress: p > 0 ? 1 : 0, stopFloat: 0, activeStopIndex: 0 };
+  }
+
+  if (p <= SILK_ENTRY_FRACTION) {
+    const t = p / SILK_ENTRY_FRACTION;
+    // Smooth quadratic ease-out so the needle glides in gently from off-screen
+    const entryProgress = 1 - (1 - t) * (1 - t);
+    return { entryProgress, stopFloat: 0, activeStopIndex: 0 };
+  }
+
+  const journeyLinear = (p - SILK_ENTRY_FRACTION) / (1 - SILK_ENTRY_FRACTION);
+  const warped = warpProgressWithMilestoneDwell(journeyLinear, totalStops, dwellStrength);
+  const stopFloat = warped * (totalStops - 1);
+  const activeStopIndex = Math.min(totalStops - 1, Math.max(0, Math.round(stopFloat)));
+  return { entryProgress: 1, stopFloat, activeStopIndex };
+}
+
+export function getScrollProgressForStop(stopIndex: number, totalStops: number): number {
+  if (totalStops <= 1) return SILK_ENTRY_FRACTION;
+  const clamped = Math.min(totalStops - 1, Math.max(0, stopIndex));
+  return SILK_ENTRY_FRACTION + (1 - SILK_ENTRY_FRACTION) * (clamped / (totalStops - 1));
+}

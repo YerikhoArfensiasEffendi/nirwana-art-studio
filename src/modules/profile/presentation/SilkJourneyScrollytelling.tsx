@@ -6,6 +6,8 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import {
   buildSilkJourneyChapters,
+  getScrollProgressForStop,
+  mapScrollToSilkJourney,
   type SilkJourneyChapter
 } from "@/modules/profile/silk-journey";
 import {
@@ -105,10 +107,11 @@ export function SilkJourneyScrollytelling({
     htmlEl.style.scrollBehavior = "auto";
 
     const lenis = new Lenis({
-      duration: 1.15,
+      duration: 1.35,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
       smoothWheel: true,
-      touchMultiplier: 1.35
+      wheelMultiplier: 0.72,
+      touchMultiplier: 1.15
     });
     lenisRef.current = lenis;
 
@@ -205,17 +208,14 @@ export function SilkJourneyScrollytelling({
           const p = Math.min(1, Math.max(0, self.progress));
           sceneRef.current?.setProgress(p);
 
-          if (p > 0.02) {
+          if (p > 0.015) {
             setHasScrolledIn(true);
           }
 
-          const nextStop = Math.min(
-            stops.length - 1,
-            Math.max(0, Math.round(p * (stops.length - 1)))
-          );
-          if (nextStop !== lastStopIdx) {
-            lastStopIdx = nextStop;
-            setActiveIndex(nextStop);
+          const { activeStopIndex } = mapScrollToSilkJourney(p, stops.length);
+          if (activeStopIndex !== lastStopIdx) {
+            lastStopIdx = activeStopIndex;
+            setActiveIndex(activeStopIndex);
           }
         }
       });
@@ -268,7 +268,7 @@ export function SilkJourneyScrollytelling({
 
       const trackTop = trackEl.getBoundingClientRect().top + window.scrollY;
       const scrollableSpan = Math.max(1, trackEl.offsetHeight - window.innerHeight);
-      const targetProgress = stops.length > 1 ? clamped / (stops.length - 1) : 0;
+      const targetProgress = getScrollProgressForStop(clamped, stops.length);
       const targetY = trackTop + scrollableSpan * targetProgress;
 
       if (lenisRef.current) {
@@ -334,7 +334,7 @@ export function SilkJourneyScrollytelling({
       {is3DActive ? (
         <div
           ref={trackRef}
-          className="relative w-full h-[420vh] sm:h-[500vh] lg:h-[580vh] overflow-x-clip bg-[#120308]"
+          className="relative w-full h-[480vh] sm:h-[580vh] lg:h-[680vh] overflow-x-clip bg-[#120308]"
         >
           {/* Sticky Full-Viewport 100vw x 100dvh Stage (No Box, No Card Frame) */}
           <div
