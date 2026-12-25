@@ -140,7 +140,7 @@ export function ServicesGalleryGrid({ services }: ServicesGalleryGridProps) {
                 type="button"
                 onClick={() => setActiveService(null)}
                 aria-label="Tutup galeri layanan"
-                className="shrink-0 min-w-[44px] min-h-[44px] rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-base transition-colors"
+                className="shrink-0 w-11 h-11 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center text-base transition-colors"
               >
                 ✕
               </button>
@@ -156,22 +156,26 @@ export function ServicesGalleryGrid({ services }: ServicesGalleryGridProps) {
 
               {activePhotos.length > 1 && (
                 <>
-                  <button
-                    type="button"
-                    onClick={handlePrev}
-                    aria-label="Foto sebelumnya"
-                    className="absolute left-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-slate-950/70 hover:bg-[#960E23] text-white border border-white/25 flex items-center justify-center text-lg transition-colors"
-                  >
-                    ←
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleNext}
-                    aria-label="Foto berikutnya"
-                    className="absolute right-3 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] rounded-full bg-slate-950/70 hover:bg-[#960E23] text-white border border-white/25 flex items-center justify-center text-lg transition-colors"
-                  >
-                    →
-                  </button>
+                  <div className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 z-10">
+                    <button
+                      type="button"
+                      onClick={handlePrev}
+                      aria-label="Foto sebelumnya"
+                      className="w-11 h-11 rounded-full bg-slate-950/75 hover:bg-[#960E23] text-white border border-white/30 shadow-lg flex items-center justify-center text-lg transition-colors"
+                    >
+                      ←
+                    </button>
+                  </div>
+                  <div className="absolute right-3 sm:right-4 top-1/2 -translate-y-1/2 z-10">
+                    <button
+                      type="button"
+                      onClick={handleNext}
+                      aria-label="Foto berikutnya"
+                      className="w-11 h-11 rounded-full bg-slate-950/75 hover:bg-[#960E23] text-white border border-white/30 shadow-lg flex items-center justify-center text-lg transition-colors"
+                    >
+                      →
+                    </button>
+                  </div>
                 </>
               )}
             </div>

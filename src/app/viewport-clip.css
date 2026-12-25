@@ -19,3 +19,13 @@ body {
 .group\/marquee {
   overflow: clip;
 }
+
+/* Preserve Tailwind absolute/fixed positioning on rounded-full controls
+   against legacy global pill-sheen rules in globals.css */
+:is(header, main, footer) :is(a.rounded-full, button.rounded-full).absolute {
+  position: absolute;
+}
+
+:is(header, main, footer) :is(a.rounded-full, button.rounded-full).fixed {
+  position: fixed;
+}
