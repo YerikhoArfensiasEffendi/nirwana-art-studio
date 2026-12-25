@@ -12,7 +12,11 @@ export type AuditAction =
   | "USER_CREATE"
   | "USER_UPDATE"
   | "USER_DELETE"
-  | "PASSWORD_CHANGE";
+  | "PASSWORD_CHANGE"
+  | "EMAIL_RECIPIENT_CREATE"
+  | "EMAIL_RECIPIENT_UPDATE"
+  | "EMAIL_RECIPIENT_DELETE"
+  | "EMAIL_TEST";
 
 export interface AuditLogRecord {
   readonly id: string;

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { getStorageMode, isUsingDefaultAdminSecurity } from "@/config/env";
+import { getEmailProviderStatus } from "@/infrastructure/email/registration-notifier";
 import {
   getAdminSession,
   getSessionDisplayName,
@@ -12,6 +13,7 @@ import {
 } from "@/modules/admin-users/domain/admin-user";
 import { createAdminUserRepository } from "@/modules/admin-users/infrastructure/admin-user-repository";
 import { createAuditLogRepository } from "@/modules/audit/infrastructure/audit-log-repository";
+import { createEmailRecipientRepository } from "@/modules/notifications/infrastructure/email-recipient-repository";
 import { getActivePrograms } from "@/modules/programs";
 import { listRegistrationsUseCase } from "@/modules/registration/application/use-cases/manage-registrations";
 import { createRegistrationRepository } from "@/modules/registration/infrastructure/repositories/create-registration-repository";
@@ -42,13 +44,15 @@ export default async function AdminDashboardPage() {
   const sppRepo = createSppRepository();
   const auditRepo = createAuditLogRepository();
   const userRepo = createAdminUserRepository();
+  const emailRecipientRepo = createEmailRecipientRepository();
 
   const [
     { students },
     { registrations },
     sppRecords,
     auditLogs,
-    adminUsers
+    adminUsers,
+    emailRecipients
   ] = await Promise.all([
     listStudentsUseCase(studentRepo),
     listRegistrationsUseCase(registrationRepo),
@@ -56,12 +60,14 @@ export default async function AdminDashboardPage() {
     canViewAudit(role) ? auditRepo.listRecent(100) : Promise.resolve([]),
     canManageUsers(role)
       ? userRepo.listAll().then((rows) => rows.map(toPublicAdminUser))
-      : Promise.resolve([])
+      : Promise.resolve([]),
+    emailRecipientRepo.listAll()
   ]);
 
   const initialSppLedger = buildMonthlySppLedger(students, sppRecords, currentPeriod);
   const programs = getActivePrograms();
   const storageMode = getStorageMode();
+  const emailProviderStatus = getEmailProviderStatus();
 
   return (
     <AdminDashboardClient
@@ -78,6 +84,8 @@ export default async function AdminDashboardPage() {
       initialSppSummary={initialSppLedger.summary}
       initialAuditLogs={auditLogs}
       initialAdminUsers={adminUsers}
+      initialEmailRecipients={emailRecipients}
+      emailProviderStatus={emailProviderStatus}
       programs={programs}
       storageMode={storageMode}
       usingDefaultSecurity={isUsingDefaultAdminSecurity()}

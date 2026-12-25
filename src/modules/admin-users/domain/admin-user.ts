@@ -108,3 +108,7 @@ export function canDeleteRecords(role: AdminRole): boolean {
 export function canViewAudit(role: AdminRole): boolean {
   return role === "SUPER_ADMIN" || role === "TREASURER" || role === "SECRETARY";
 }
+
+export function canManageEmailRecipients(role: AdminRole): boolean {
+  return role === "SUPER_ADMIN" || role === "TREASURER" || role === "SECRETARY";
+}

@@ -22,6 +22,8 @@ import {
 import { BlobAdminUserRepository } from "@/modules/admin-users/infrastructure/admin-user-repository";
 import type { AuditLogRecord } from "@/modules/audit/domain/audit-log";
 import { BlobAuditLogRepository } from "@/modules/audit/infrastructure/audit-log-repository";
+import type { EmailRecipientRecord } from "@/modules/notifications/domain/email-recipient";
+import { BlobEmailRecipientRepository } from "@/modules/notifications/infrastructure/email-recipient-repository";
 import {
   buildMonthlySppLedger,
   buildStudentYearSppMatrix,
@@ -381,5 +383,31 @@ describe("Enterprise Monthly SPP Ledger & Audit Log", () => {
     expect(logs.length).toBe(2);
     expect(logs[0]?.action).toBe("USER_CREATE");
     expect(logs[1]?.action).toBe("SPP_RECORD");
+  });
+
+  it("supports dynamic email recipient CRUD and category filtering in BlobEmailRecipientRepository", async () => {
+    const repo = new BlobEmailRecipientRepository({
+      pathname: "test/email-recipients.json",
+      adapter: createMemoryAdapter<EmailRecipientRecord[]>()
+    });
+
+    const added = await repo.create({
+      name: "Dinta (Bendahara)",
+      roleLabel: "Bendahara & SPP",
+      email: "Dinta.NASW@gmail.com",
+      categories: ["NEW_REGISTRATION", "BILLING_FINANCE"]
+    });
+    expect(added.email).toBe("dinta.nasw@gmail.com");
+    expect(added.categories).toEqual(["NEW_REGISTRATION", "BILLING_FINANCE"]);
+
+    const updated = await repo.update(added.id, {
+      categories: ["ENROLLMENT_ACCEPTED", "BILLING_FINANCE"],
+      active: false
+    });
+    expect(updated?.active).toBe(false);
+    expect(updated?.categories).toEqual(["ENROLLMENT_ACCEPTED", "BILLING_FINANCE"]);
+
+    expect(await repo.remove(added.id)).toBe(true);
+    expect(await repo.findById(added.id)).toBeNull();
   });
 });

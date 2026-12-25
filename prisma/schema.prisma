@@ -154,3 +154,16 @@ model AuditLog {
   @@index([createdAt])
   @@index([entityType, entityId])
 }
+
+model NotificationRecipient {
+  id         String   @id @default(uuid())
+  name       String
+  roleLabel  String
+  email      String   @unique
+  categories String[]
+  active     Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([active])
+}

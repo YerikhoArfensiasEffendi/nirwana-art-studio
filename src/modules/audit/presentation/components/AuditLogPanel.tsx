@@ -22,6 +22,10 @@ const ACTION_BADGE_MAP: Record<string, { label: string; className: string }> = {
   USER_UPDATE: { label: "Edit Akun", className: "bg-indigo-50 text-indigo-700 border-indigo-200" },
   USER_DELETE: { label: "Hapus Akun", className: "bg-red-50 text-red-700 border-red-200" },
   PASSWORD_CHANGE: { label: "Ganti Password", className: "bg-amber-50 text-amber-800 border-amber-200" },
+  EMAIL_RECIPIENT_CREATE: { label: "Tambah Email", className: "bg-teal-50 text-teal-700 border-teal-200" },
+  EMAIL_RECIPIENT_UPDATE: { label: "Edit Email", className: "bg-teal-50 text-teal-700 border-teal-200" },
+  EMAIL_RECIPIENT_DELETE: { label: "Hapus Email", className: "bg-red-50 text-red-700 border-red-200" },
+  EMAIL_TEST: { label: "Tes Email", className: "bg-emerald-50 text-emerald-700 border-emerald-200" },
   LOGIN: { label: "Login", className: "bg-slate-100 text-slate-700 border-slate-200" },
   LOGOUT: { label: "Logout", className: "bg-slate-100 text-slate-600 border-slate-200" }
 };

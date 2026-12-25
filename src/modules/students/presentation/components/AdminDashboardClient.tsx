@@ -6,6 +6,7 @@ import { SITE_CONFIG } from "@/config/site";
 import {
   ADMIN_ROLE_LABELS,
   canDeleteRecords,
+  canManageEmailRecipients,
   canManageFinance,
   canManageStudents,
   canManageUsers,
@@ -16,6 +17,8 @@ import {
 import { AdminAccountSecurityPanel } from "@/modules/admin-users/presentation/components/AdminAccountSecurityPanel";
 import type { AuditLogRecord } from "@/modules/audit/domain/audit-log";
 import { AuditLogPanel } from "@/modules/audit/presentation/components/AuditLogPanel";
+import type { EmailRecipientRecord } from "@/modules/notifications/domain/email-recipient";
+import { EmailRecipientsPanel } from "@/modules/notifications/presentation/components/EmailRecipientsPanel";
 import type { DanceProgram } from "@/modules/programs";
 import type { SerializedRegistration } from "@/modules/registration/application/use-cases/manage-registrations";
 import type { RegistrationStatus } from "@/modules/registration/domain/entities/registration";
@@ -66,6 +69,12 @@ interface AdminDashboardClientProps {
   readonly initialSppSummary: MonthlySppSummary;
   readonly initialAuditLogs: readonly AuditLogRecord[];
   readonly initialAdminUsers: readonly PublicAdminUser[];
+  readonly initialEmailRecipients: readonly EmailRecipientRecord[];
+  readonly emailProviderStatus: {
+    readonly configured: boolean;
+    readonly provider: "smtp" | "resend" | "none";
+    readonly senderEmail: string | null;
+  };
   readonly programs: readonly DanceProgram[];
   readonly storageMode: "postgresql" | "vercel-blob" | "json-file";
   readonly usingDefaultSecurity: boolean;
@@ -79,6 +88,7 @@ type NavSection =
   | "cards"
   | "scholarship"
   | "unpaid"
+  | "email"
   | "audit"
   | "users";
 
@@ -203,6 +213,8 @@ export function AdminDashboardClient({
   initialSppSummary,
   initialAuditLogs,
   initialAdminUsers,
+  initialEmailRecipients,
+  emailProviderStatus,
   programs,
   storageMode,
   usingDefaultSecurity
@@ -213,6 +225,7 @@ export function AdminDashboardClient({
   const allowDelete = canDeleteRecords(currentUser.role);
   const allowViewAudit = canViewAudit(currentUser.role);
   const allowManageUsers = canManageUsers(currentUser.role);
+  const allowManageEmails = canManageEmailRecipients(currentUser.role);
 
   const [students, setStudents] = useState<StudentRecord[]>([...initialStudents]);
   const [registrations, setRegistrations] = useState<SerializedRegistration[]>([
@@ -988,6 +1001,7 @@ export function AdminDashboardClient({
     cards: "Kartu Identitas per Kelas",
     scholarship: "Penerima Beasiswa",
     unpaid: "Tagihan Belum Lunas",
+    email: "Notifikasi Email Admin",
     audit: "Log Aktivitas & Audit Pembayaran",
     users: "Akun Pengurus & Keamanan"
   };
@@ -1019,6 +1033,11 @@ export function AdminDashboardClient({
     { id: "cards", label: "Kartu per Kelas", count: programs.length },
     { id: "scholarship", label: "Beasiswa", count: summary.scholarshipCount },
     { id: "unpaid", label: "Belum Bayar", count: unpaidAttentionCount },
+    {
+      id: "email",
+      label: "Notifikasi Email",
+      count: initialEmailRecipients.filter((r) => r.active).length
+    },
     ...(allowViewAudit ? [{ id: "audit" as const, label: "Log Aktivitas" }] : []),
     { id: "users", label: allowManageUsers ? "Akun & Keamanan" : "Keamanan Akun" }
   ];
@@ -2427,6 +2446,18 @@ export function AdminDashboardClient({
               onOpenReceipt={setActiveReceipt}
               onSelectStudent={(student) => setDrawerStudentId(student.id)}
               onSummaryChange={setSppSummary}
+              onAuditMutated={() => void handleRefreshAudit()}
+            />
+          )}
+
+          {/* VIEW 4C: NOTIFIKASI EMAIL ADMIN */}
+          {activeNav === "email" && (
+            <EmailRecipientsPanel
+              initialRecipients={initialEmailRecipients}
+              providerStatus={emailProviderStatus}
+              canManage={allowManageEmails}
+              onUnauthorized={() => router.replace("/admin/login")}
+              onToast={showToast}
               onAuditMutated={() => void handleRefreshAudit()}
             />
           )}
