@@ -145,26 +145,26 @@ export default function EventsPage() {
             Prestasi Murid &amp; Sekolah Binaan
           </h2>
 
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
             {achievements.map((item) => (
               <article
                 key={item.id}
-                className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm flex flex-col"
+                className="rounded-2xl overflow-hidden bg-white border border-slate-200 shadow-sm hover:shadow-md transition-shadow flex flex-col group"
               >
-                <div className="relative aspect-[16/10] bg-slate-900 overflow-hidden">
+                <div className="relative aspect-[3/4] bg-slate-900 overflow-hidden">
                   <img
                     src={item.image}
-                    alt={item.event}
+                    alt={`${item.award} — ${item.event}`}
                     loading="lazy"
                     decoding="async"
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
                   />
                 </div>
-                <div className="p-5 flex flex-col flex-1 gap-1.5">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#8B0000]">
+                <div className="p-4 flex flex-col flex-1 gap-1.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#8B0000]">
                     {item.award}
                   </p>
-                  <h3 className="text-base font-bold text-slate-900 leading-snug">{item.event}</h3>
+                  <h3 className="text-sm font-bold text-slate-900 leading-snug">{item.event}</h3>
                   <p className="text-xs text-slate-600 mt-auto pt-2 border-t border-slate-100">
                     {item.recipient}
                   </p>

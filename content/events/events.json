@@ -85,31 +85,39 @@
       "event": "Gebyar Budaya Tahun 2026",
       "recipient": "Kelas XII.4 SMA N 1 Kertek (Binaan / Kolaborasi NASW)",
       "year": "2026",
-      "image": "/images/gallery/teaser-utama.jpg"
+      "image": "/images/sanggar/prestasi/prestasi-smaker-gebyar-2026.jpg"
     },
     {
-      "id": "ach-perbasama-2026",
+      "id": "ach-perbasama-putra-2026",
       "award": "Juara 1 Lomba Tari Kreasi Nusantara",
       "event": "Perbasama III Tingkat Kabupaten Wonosobo 2026",
-      "recipient": "Regu Putra MI Ma'arif",
+      "recipient": "Perbasama Tim Regu Putra — MI Ma'arif Kejiwan",
       "year": "2026",
-      "image": "/images/gallery/siswa-latihan.jpg"
+      "image": "/images/sanggar/prestasi/prestasi-perbasama-putra-2026.jpg"
     },
     {
-      "id": "ach-lomba-tari-2026",
-      "award": "Juara 2 Lomba Tari",
-      "event": "Kompetisi Tari Tradisional & Kreasi (Dokumentasi Resmi NASW)",
-      "recipient": "Kontingen Binaan Nirwana Art Studio Wonosobo",
-      "year": "Nov/Des 2026",
-      "image": "/images/gallery/teaser-dua.jpg"
+      "id": "ach-perbasama-putri-2026",
+      "award": "Juara 2 Lomba Tari Kreasi Nusantara",
+      "event": "Perbasama III Tingkat Kabupaten Wonosobo 2026",
+      "recipient": "Perbasama Tim Regu Putri — MI Ma'arif Kejiwan",
+      "year": "2026",
+      "image": "/images/sanggar/prestasi/prestasi-perbasama-putri-2026.jpg"
     },
     {
       "id": "ach-sulthan-2026",
-      "award": "Prestasi Individu Murid",
-      "event": "Dokumentasi Prestasi Murid NASW",
-      "recipient": "Sulthan Maulana G.A.",
-      "year": "November 2026",
-      "image": "/images/gallery/testimoni-2.jpg"
+      "award": "Juara 2 Lomba Tari Kategori B",
+      "event": "Piala / Piagam Bupati Wonosobo",
+      "recipient": "Sulthan Maulana G.A. (Siswa Nirwana Art Studio)",
+      "year": "29 November 2026",
+      "image": "/images/sanggar/prestasi/prestasi-sulthan-bupati-2026.jpg"
+    },
+    {
+      "id": "ach-azka-mendongeng-2026",
+      "award": "Juara 1 Kategori Kuntum Nusantara (SMA/SMK/MA)",
+      "event": "Festival Mendongeng Cerita Rakyat Suara Nusantara Jawa Tengah 2026",
+      "recipient": "Ahmad Azka Rijal",
+      "year": "2026",
+      "image": "/images/sanggar/prestasi/prestasi-azka-mendongeng-2026.jpg"
     }
   ]
 }

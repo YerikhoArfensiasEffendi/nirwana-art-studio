@@ -185,6 +185,11 @@ export function ProgramsAndServicesTabs({
                   alt={service.title}
                   loading="lazy"
                   decoding="async"
+                  style={
+                    service.imagePosition
+                      ? { objectPosition: service.imagePosition }
+                      : undefined
+                  }
                   className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
                 />
                 <div

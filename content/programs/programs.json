@@ -173,43 +173,95 @@
       "id": "svc-kelas",
       "title": "Kelas Tari Reguler & Privat",
       "subtitle": "Dengan pembelajaran reguler di kelas atau pembelajaran privat mandiri.",
-      "image": "/images/gallery/siswa-latihan.jpg",
-      "href": "/programs"
+      "image": "/images/sanggar/layanan/kelas-01.jpg",
+      "gallery": [
+        "/images/sanggar/layanan/kelas-01.jpg",
+        "/images/sanggar/layanan/kelas-02.jpg",
+        "/images/sanggar/layanan/kelas-03.jpg",
+        "/images/sanggar/layanan/kelas-04.jpg",
+        "/images/sanggar/layanan/kelas-05.jpg",
+        "/images/sanggar/layanan/kelas-06.jpg",
+        "/images/sanggar/layanan/kelas-07.jpg"
+      ],
+      "href": "/programs?layanan=svc-kelas#layanan"
     },
     {
       "id": "svc-pelatih",
       "title": "Pelatih Tari & Koreografer",
       "subtitle": "Pendampingan ekstrakurikuler sekolah, garap karya untuk FLS2N dan Gebyar Budaya, hingga pementasan kolosal.",
-      "image": "/images/gallery/instruktur-1.jpg",
-      "href": "/registration?program=kelas-privat-tari"
+      "image": "/images/sanggar/layanan/pelatih-01.jpg",
+      "gallery": [
+        "/images/sanggar/layanan/pelatih-01.jpg",
+        "/images/sanggar/layanan/pelatih-02.jpg",
+        "/images/sanggar/layanan/pelatih-03.jpg",
+        "/images/sanggar/layanan/pelatih-04.jpg",
+        "/images/sanggar/layanan/pelatih-05.jpg",
+        "/images/sanggar/layanan/pelatih-06.jpg",
+        "/images/sanggar/layanan/pelatih-07.jpg"
+      ],
+      "href": "/programs?layanan=svc-pelatih#layanan"
     },
     {
       "id": "svc-juri",
       "title": "Juri, Kurator & Narasumber",
       "subtitle": "Dewan juri lomba tari tradisi, kurator kesenian rakyat, serta narasumber sarasehan dan lokakarya seni.",
-      "image": "/images/gallery/kolaborasi.jpg",
-      "href": "/about#pendiri"
+      "image": "/images/sanggar/layanan/juri-01.jpg",
+      "gallery": [
+        "/images/sanggar/layanan/juri-01.jpg",
+        "/images/sanggar/layanan/juri-02.jpg",
+        "/images/sanggar/layanan/juri-03.jpg",
+        "/images/sanggar/layanan/juri-04.jpg",
+        "/images/sanggar/layanan/juri-05.jpg",
+        "/images/sanggar/layanan/juri-06.jpg",
+        "/images/sanggar/layanan/juri-07.jpg",
+        "/images/sanggar/layanan/juri-08.jpg",
+        "/images/sanggar/layanan/juri-09.jpg",
+        "/images/sanggar/layanan/juri-10.jpg"
+      ],
+      "href": "/programs?layanan=svc-juri#layanan"
     },
     {
       "id": "svc-kostum",
       "title": "Sewa Kostum Tari & Daerah",
       "subtitle": "Koleksi busana tari tradisi dan kreasi Nusantara untuk penari putra maupun putri (@nirwana_art_costum).",
-      "image": "/images/sanggar/poster-pendaftaran-baru.jpg",
-      "href": "/programs#layanan"
+      "image": "/images/sanggar/layanan/sewa-kostum-01.jpg",
+      "gallery": [
+        "/images/sanggar/layanan/sewa-kostum-01.jpg",
+        "/images/sanggar/layanan/sewa-kostum-02.jpg",
+        "/images/sanggar/layanan/sewa-kostum-03.jpg",
+        "/images/sanggar/layanan/sewa-kostum-04.jpg",
+        "/images/sanggar/layanan/sewa-kostum-05.jpg",
+        "/images/sanggar/layanan/sewa-kostum-06.jpg",
+        "/images/sanggar/layanan/sewa-kostum-07.jpg"
+      ],
+      "href": "/programs?layanan=svc-kostum#layanan"
     },
     {
       "id": "svc-mua",
       "title": "Wardrobe & Make Up Artist (MUA)",
       "subtitle": "Tata rias karakter dan tata busana panggung untuk pentas tari tradisi, kreasi, hingga sendratari.",
-      "image": "/images/gallery/instruktur-2.jpg",
-      "href": "/programs#layanan"
+      "image": "/images/sanggar/layanan/makeup-01.jpg",
+      "imagePosition": "50% 20%",
+      "gallery": [
+        "/images/sanggar/layanan/makeup-01.jpg",
+        "/images/sanggar/layanan/makeup-02.jpg",
+        "/images/sanggar/layanan/makeup-03.jpg",
+        "/images/sanggar/layanan/makeup-04.jpg",
+        "/images/sanggar/layanan/makeup-05.jpg"
+      ],
+      "href": "/programs?layanan=svc-mua#layanan"
     },
     {
       "id": "svc-entertainment",
       "title": "Event Tari",
       "subtitle": "Sajian tari untuk penyambutan tamu, cucuk lampah, pengisi hiburan seni, serta berbagai acara budaya dan seremonial.",
-      "image": "/images/gallery/peresmian-allure.jpg",
-      "href": "/events"
+      "image": "/images/sanggar/layanan/event-tari-01.jpg",
+      "gallery": [
+        "/images/sanggar/layanan/event-tari-01.jpg",
+        "/images/sanggar/layanan/event-tari-02.jpg",
+        "/images/sanggar/layanan/event-tari-03.jpg"
+      ],
+      "href": "/programs?layanan=svc-entertainment#layanan"
     }
   ]
 }

@@ -5,6 +5,7 @@ import {
   getDisciplines,
   getStudioServices
 } from "@/modules/programs";
+import { ServicesGalleryGrid } from "@/modules/programs/presentation/ServicesGalleryGrid";
 import { PageBanner } from "@/shared/components/PageBanner";
 
 export const metadata: Metadata = {
@@ -131,7 +132,7 @@ export default function ProgramsPage() {
         </div>
       </section>
 
-      {/* 6 Layanan Profesional Studio (Full-Bleed Edge-to-Edge Kotak Besar — Tanpa Card Mengambang) */}
+      {/* 6 Layanan Profesional Studio (Full-Bleed Edge-to-Edge Kotak Besar + Galeri Dokumentasi Interaktif) */}
       <section id="layanan" className="w-full pt-12 sm:pt-16 lg:pt-20 bg-white">
         <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 mb-8 sm:mb-10">
           <p className="text-xs font-bold tracking-[0.18em] uppercase text-[#8B0000]">
@@ -140,38 +141,12 @@ export default function ProgramsPage() {
           <h2 className="mt-1.5 text-2xl sm:text-3xl font-bold text-slate-900">
             Layanan Sanggar Nirwana Art Studio
           </h2>
+          <p className="mt-2 text-sm text-slate-600">
+            Klik setiap layanan untuk melihat album foto dokumentasi kegiatan dan koleksi sanggar.
+          </p>
         </div>
 
-        <div className="w-full grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-0.5 bg-white">
-          {services.map((service) => (
-            <div
-              key={service.id}
-              className="group relative aspect-[5/4] overflow-hidden bg-[#960E23]"
-            >
-              <img
-                src={service.image}
-                alt={service.title}
-                loading="lazy"
-                decoding="async"
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    "linear-gradient(to top, rgba(112, 9, 26, 0.93) 0%, rgba(150, 14, 35, 0.44) 55%, rgba(112, 9, 26, 0.10) 100%)"
-                }}
-              />
-              <div className="relative z-10 h-full p-6 sm:p-8 flex flex-col justify-end text-white transition-transform duration-500 ease-out group-hover:-translate-y-1.5">
-                <span className="h-[3px] w-8 origin-left group-hover:scale-x-[2] bg-[#D4AF37] rounded-full mb-3 transition-transform duration-500 ease-out" />
-                <h3 className="text-xl font-bold leading-snug">{service.title}</h3>
-                <p className="mt-2 text-xs sm:text-sm text-slate-200 leading-relaxed max-w-md">
-                  {service.subtitle}
-                </p>
-              </div>
-            </div>
-          ))}
-        </div>
+        <ServicesGalleryGrid services={services} />
       </section>
     </div>
   );

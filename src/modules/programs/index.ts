@@ -27,6 +27,8 @@ export interface StudioService {
   readonly title: string;
   readonly subtitle: string;
   readonly image: string;
+  readonly imagePosition?: string;
+  readonly gallery?: readonly string[];
   readonly href: string;
 }
 

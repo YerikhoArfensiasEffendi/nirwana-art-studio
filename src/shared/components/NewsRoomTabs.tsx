@@ -248,26 +248,26 @@ export function NewsRoomTabs({
             )}
 
             {activeTab === "prestasi" && (
-              <div key="panel-prestasi" className="tab-panel-enter grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              <div key="panel-prestasi" className="tab-panel-enter grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-5">
                 {achievements.map((item) => (
                   <article key={item.id} className="flex flex-col group">
-                    <div className="relative aspect-[16/10] bg-slate-900 overflow-hidden">
+                    <div className="relative aspect-[3/4] rounded-xl bg-slate-900 overflow-hidden shadow-sm border border-slate-200/80">
                       <img
                         src={item.image}
-                        alt={item.event}
+                        alt={`${item.award} — ${item.event}`}
                         loading="lazy"
                         decoding="async"
-                        className="w-full h-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                        className="w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
                       />
                     </div>
-                    <div className="pt-4 flex flex-col gap-1.5 flex-1 border-b border-slate-200 pb-4">
-                      <p className="text-xs font-bold uppercase tracking-wider text-[#960E23]">
+                    <div className="pt-3.5 flex flex-col gap-1.5 flex-1 border-b border-slate-200 pb-4">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-[#960E23]">
                         {item.award} • {item.year}
                       </p>
                       <h3 className="text-sm font-bold text-slate-900 leading-snug">
                         {item.event}
                       </h3>
-                      <p className="text-xs text-slate-600 mt-auto pt-2">
+                      <p className="text-xs text-slate-600 mt-auto pt-1.5">
                         {item.recipient}
                       </p>
                     </div>
