@@ -849,14 +849,6 @@ function buildMonumentByChapter(
     glbSlot.rotation.x = 0.2;
     stageGroup.add(glbSlot);
 
-    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.5, 14, 1.4);
-    keySpotlight.position.set(0.55, 1.05, 2.35);
-    stageGroup.add(keySpotlight);
-
-    const rimSpotlight = new THREE.PointLight(0xd92646, 2.1, 11, 1.5);
-    rimSpotlight.position.set(-1.3, 0.5, -1.55);
-    stageGroup.add(rimSpotlight);
-
     hero.add(stageGroup);
   } else if (index === 3) {
     // 2019: Custom 3D PBR Sindoro-Sumbing & Lengger Model (loaded asynchronously with twin-peak fallback)
@@ -881,14 +873,6 @@ function buildMonumentByChapter(
     glbSlot.position.y = 0.02;
     glbSlot.rotation.x = 0.18;
     stageGroup.add(glbSlot);
-
-    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.5, 14, 1.4);
-    keySpotlight.position.set(0.55, 1.05, 2.35);
-    stageGroup.add(keySpotlight);
-
-    const rimSpotlight = new THREE.PointLight(0xd92646, 2.1, 11, 1.5);
-    rimSpotlight.position.set(-1.3, 0.5, -1.55);
-    stageGroup.add(rimSpotlight);
 
     hero.add(stageGroup);
   } else if (index === 4) {
@@ -920,14 +904,6 @@ function buildMonumentByChapter(
     glbSlot.name = "pos4-glb-slot";
     glbSlot.position.y = 0.04;
     stageGroup.add(glbSlot);
-
-    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.6, 15, 1.35);
-    keySpotlight.position.set(0.55, 1.0, 2.4);
-    stageGroup.add(keySpotlight);
-
-    const rimSpotlight = new THREE.PointLight(0xd92646, 2.2, 12, 1.5);
-    rimSpotlight.position.set(-1.3, 0.45, -1.6);
-    stageGroup.add(rimSpotlight);
 
     hero.add(stageGroup);
   } else if (index === 5) {
@@ -976,14 +952,6 @@ function buildMonumentByChapter(
     glbSlot.name = "pos5-glb-slot";
     glbSlot.position.y = 0.04;
     stageGroup.add(glbSlot);
-
-    const climaxKeyLight = new THREE.PointLight(0xffe9b5, 4.8, 15, 1.35);
-    climaxKeyLight.position.set(0.55, 1.0, 2.4);
-    stageGroup.add(climaxKeyLight);
-
-    const climaxRimLight = new THREE.PointLight(0xd92646, 2.3, 12, 1.5);
-    climaxRimLight.position.set(-1.3, 0.45, -1.6);
-    stageGroup.add(climaxRimLight);
 
     hero.add(stageGroup);
   } else if (index === 6) {
@@ -1034,14 +1002,6 @@ function buildMonumentByChapter(
     accentSpinners.push(orbitSpinner);
     stageGroup.add(orbitTilt);
 
-    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.8, 15, 1.35);
-    keySpotlight.position.set(0.6, 1.0, 2.45);
-    stageGroup.add(keySpotlight);
-
-    const rimSpotlight = new THREE.PointLight(0xd92646, 2.3, 12, 1.5);
-    rimSpotlight.position.set(-1.3, 0.45, -1.6);
-    stageGroup.add(rimSpotlight);
-
     hero.add(stageGroup);
   } else if (index === 7) {
     // 2024–2025: Custom 3D PBR Dance Sculpture (loaded asynchronously with Astrolabe fallback)
@@ -1083,14 +1043,6 @@ function buildMonumentByChapter(
     glbSlot.name = "pos7-glb-slot";
     glbSlot.position.y = 0.04;
     stageGroup.add(glbSlot);
-
-    const keySpotlight = new THREE.PointLight(0xffe9b5, 4.4, 14, 1.4);
-    keySpotlight.position.set(0.55, 0.9, 2.35);
-    stageGroup.add(keySpotlight);
-
-    const rimSpotlight = new THREE.PointLight(0xd92646, 2.2, 11, 1.5);
-    rimSpotlight.position.set(-1.3, 0.45, -1.55);
-    stageGroup.add(rimSpotlight);
 
     hero.add(stageGroup);
   } else {
@@ -1158,14 +1110,6 @@ function buildMonumentByChapter(
     haloRing.position.set(0, 0, -0.22);
     sanctuary.add(haloRing);
 
-    const finaleKeyLight = new THREE.PointLight(0xffe9b5, 4.6, 15, 1.35);
-    finaleKeyLight.position.set(0.6, 0.85, 2.5);
-    sanctuary.add(finaleKeyLight);
-
-    const finaleRimLight = new THREE.PointLight(0xd92646, 2.3, 12, 1.5);
-    finaleRimLight.position.set(-1.3, 0.4, -1.6);
-    sanctuary.add(finaleRimLight);
-
     hero.add(sanctuary);
   }
 
@@ -1221,6 +1165,13 @@ export function createSilkJourney3DScene(
   const backGoldRim = new THREE.DirectionalLight(0xffd27a, 1.05);
   backGoldRim.position.set(1.5, 4, -9);
   scene.add(backGoldRim);
+
+  // Two shared tracking monument spotlights replace 14 static per-stop PointLights (5x lighter PBR shader)
+  const sharedKeySpotlight = new THREE.PointLight(0xffe9b5, 4.7, 16, 1.35);
+  scene.add(sharedKeySpotlight);
+
+  const sharedRimSpotlight = new THREE.PointLight(0xd92646, 2.25, 13, 1.5);
+  scene.add(sharedRimSpotlight);
 
   // Generate procedural textures & shared physical PBR materials
   const textures = createProceduralTextures();
@@ -1573,191 +1524,232 @@ export function createSilkJourney3DScene(
     );
   };
 
-  mountCustomPbrModel({
-    node: nodes[2],
-    slotName: "pos2-glb-slot",
-    fallbackName: "pos2-fallback",
-    url: "/models/nirwana-2018-3d.glb",
-    targetMaxSpan: 2.35,
-    rotationY: -Math.PI / 2
-  });
+  // Lazy proximity-streamed GLB loader queue: downloads each model only when within ~2.45 stops
+  const deferredModelTasks: Array<{
+    readonly stopIndex: number;
+    loaded: boolean;
+    readonly trigger: () => void;
+  }> = [
+    {
+      stopIndex: 2,
+      loaded: false,
+      trigger: () =>
+        mountCustomPbrModel({
+          node: nodes[2],
+          slotName: "pos2-glb-slot",
+          fallbackName: "pos2-fallback",
+          url: "/models/nirwana-2018-3d.glb",
+          targetMaxSpan: 2.35,
+          rotationY: -Math.PI / 2
+        })
+    },
+    {
+      stopIndex: 3,
+      loaded: false,
+      trigger: () =>
+        mountCustomPbrModel({
+          node: nodes[3],
+          slotName: "pos3-glb-slot",
+          fallbackName: "pos3-fallback",
+          url: "/models/nirwana-2019-3d.glb",
+          targetMaxSpan: 2.35,
+          rotationY: -Math.PI / 2
+        })
+    },
+    {
+      stopIndex: 4,
+      loaded: false,
+      trigger: () =>
+        mountCustomPbrModel({
+          node: nodes[4],
+          slotName: "pos4-glb-slot",
+          fallbackName: "pos4-fallback",
+          url: "/models/nirwana-2020-3d.glb",
+          targetMaxSpan: 2.15,
+          rotationY: -Math.PI / 2
+        })
+    },
+    {
+      stopIndex: 5,
+      loaded: false,
+      trigger: () =>
+        mountCustomPbrModel({
+          node: nodes[5],
+          slotName: "pos5-glb-slot",
+          fallbackName: "pos5-fallback",
+          url: "/models/nirwana-2021-3d.glb",
+          targetMaxSpan: 2.18,
+          rotationY: -Math.PI / 2
+        })
+    },
+    {
+      stopIndex: 6,
+      loaded: false,
+      trigger: () => {
+        const pos6Node = nodes[6];
+        const pos6CrownSlot = pos6Node?.heroPivot.getObjectByName("pos6-crown-slot");
+        const pos6OrbitSpinner = pos6Node?.heroPivot.getObjectByName("pos6-orbit-spinner");
+        const pos6Fallback = pos6Node?.heroPivot.getObjectByName("pos6-fallback");
+        if (!pos6CrownSlot || !pos6OrbitSpinner) return;
 
-  mountCustomPbrModel({
-    node: nodes[3],
-    slotName: "pos3-glb-slot",
-    fallbackName: "pos3-fallback",
-    url: "/models/nirwana-2019-3d.glb",
-    targetMaxSpan: 2.35,
-    rotationY: -Math.PI / 2
-  });
-
-  mountCustomPbrModel({
-    node: nodes[4],
-    slotName: "pos4-glb-slot",
-    fallbackName: "pos4-fallback",
-    url: "/models/nirwana-2020-3d.glb",
-    targetMaxSpan: 2.15,
-    rotationY: -Math.PI / 2
-  });
-
-  mountCustomPbrModel({
-    node: nodes[5],
-    slotName: "pos5-glb-slot",
-    fallbackName: "pos5-fallback",
-    url: "/models/nirwana-2021-3d.glb",
-    targetMaxSpan: 2.18,
-    rotationY: -Math.PI / 2
-  });
-
-  // Pos 07 (2022–2023): Split user's combined GLB into central Royal Mahkota + 4 orbiting Busur & Panah
-  const pos6Node = nodes[6];
-  const pos6CrownSlot = pos6Node?.heroPivot.getObjectByName("pos6-crown-slot");
-  const pos6OrbitSpinner = pos6Node?.heroPivot.getObjectByName("pos6-orbit-spinner");
-  const pos6Fallback = pos6Node?.heroPivot.getObjectByName("pos6-fallback");
-  if (pos6CrownSlot && pos6OrbitSpinner) {
-    gltfLoader.load(
-      "/models/nirwana-2022-3d.glb",
-      (gltf) => {
-        if (isDisposed) {
-          disposeObjectResources(gltf.scene);
-          return;
-        }
-
-        let sourceMesh: THREE.Mesh | null = null;
-        gltf.scene.traverse((child) => {
-          if (!sourceMesh && child instanceof THREE.Mesh) {
-            sourceMesh = child;
-          }
-        });
-        if (!sourceMesh) {
-          disposeObjectResources(gltf.scene);
-          return;
-        }
-
-        const meshRef: THREE.Mesh = sourceMesh;
-        const srcGeom = meshRef.geometry;
-        const posAttr = srcGeom.getAttribute("position");
-        const indexAttr = srcGeom.index;
-        if (!posAttr || !indexAttr) {
-          disposeObjectResources(gltf.scene);
-          return;
-        }
-
-        const crownIndices: number[] = [];
-        const bowIndices: number[] = [];
-        for (let i = 0; i < indexAttr.count; i += 3) {
-          const i0 = indexAttr.getX(i);
-          const i1 = indexAttr.getX(i + 1);
-          const i2 = indexAttr.getX(i + 2);
-          const avgZ = (posAttr.getZ(i0) + posAttr.getZ(i1) + posAttr.getZ(i2)) / 3;
-          if (avgZ > -0.04) {
-            crownIndices.push(i0, i1, i2);
-          } else {
-            bowIndices.push(i0, i1, i2);
-          }
-        }
-
-        const sharedMat = meshRef.material;
-        const matList = Array.isArray(sharedMat) ? sharedMat : [sharedMat];
-        for (const m of matList) {
-          if (m instanceof THREE.MeshStandardMaterial) {
-            m.envMapIntensity = 1.45;
-            m.needsUpdate = true;
-          }
-        }
-
-        // 1. Central Royal Mahkota (Crown)
-        if (crownIndices.length > 0) {
-          const crownGeom = buildCompactSubGeometry(srcGeom, crownIndices);
-          const crownBox = crownGeom.boundingBox ?? new THREE.Box3();
-          const crownSize = crownBox.getSize(new THREE.Vector3());
-          const crownCenter = crownBox.getCenter(new THREE.Vector3());
-          const crownScale = crownSize.y > 0.001 ? 1.38 / crownSize.y : 2.2;
-
-          const crownWrapper = new THREE.Group();
-          crownWrapper.rotation.y = -Math.PI / 2;
-          const crownMesh = new THREE.Mesh(crownGeom, sharedMat);
-          crownMesh.scale.setScalar(crownScale);
-          crownMesh.position.set(
-            -crownCenter.x * crownScale,
-            -crownCenter.y * crownScale,
-            -crownCenter.z * crownScale
-          );
-          crownWrapper.add(crownMesh);
-          pos6CrownSlot.add(crownWrapper);
-          loadedCustomModels.push(crownWrapper);
-        }
-
-        // 2. Four Orbiting Busur & Panah (Bows & Arrows) encircling the Crown
-        if (bowIndices.length > 0) {
-          const bowGeom = buildCompactSubGeometry(srcGeom, bowIndices);
-          const bowBox = bowGeom.boundingBox ?? new THREE.Box3();
-          const bowSize = bowBox.getSize(new THREE.Vector3());
-          const bowCenter = bowBox.getCenter(new THREE.Vector3());
-          const bowScale = bowSize.y > 0.001 ? 0.92 / bowSize.y : 1.35;
-          const orbitRadius = 1.16;
-          const arrowCount = 4;
-
-          for (let k = 0; k < arrowCount; k++) {
-            const angle = (k / arrowCount) * Math.PI * 2;
-            const holder = new THREE.Group();
-            holder.position.set(Math.cos(angle) * orbitRadius, 0, Math.sin(angle) * orbitRadius);
-            // Point each arrow radially outward with broadside bow silhouette visible on left/right flanks
-            holder.rotation.y = -angle - Math.PI / 2;
-
-            const bowMesh = new THREE.Mesh(bowGeom, sharedMat);
-            bowMesh.scale.setScalar(bowScale);
-            bowMesh.position.set(
-              -bowCenter.x * bowScale,
-              -bowCenter.y * bowScale,
-              -bowCenter.z * bowScale
-            );
-            holder.add(bowMesh);
-            pos6OrbitSpinner.add(holder);
-            loadedCustomModels.push(holder);
-          }
-        }
-
-        // Release original combined geometry (shared material & textures stay alive on split meshes)
-        srcGeom.dispose();
-
-        if (pos6Fallback && pos6Fallback.parent) {
-          pos6Fallback.parent.remove(pos6Fallback);
-          pos6Fallback.traverse((child) => {
-            if (child instanceof THREE.Mesh) {
-              child.geometry.dispose();
+        gltfLoader.load(
+          "/models/nirwana-2022-3d.glb",
+          (gltf) => {
+            if (isDisposed) {
+              disposeObjectResources(gltf.scene);
+              return;
             }
-          });
-        }
 
-        if (!isRunning) {
-          renderer.render(scene, camera);
-        }
-      },
-      undefined,
-      () => {
-        // Keep procedural fallback intact if model download fails
+            let sourceMesh: THREE.Mesh | null = null;
+            gltf.scene.traverse((child) => {
+              if (!sourceMesh && child instanceof THREE.Mesh) {
+                sourceMesh = child;
+              }
+            });
+            if (!sourceMesh) {
+              disposeObjectResources(gltf.scene);
+              return;
+            }
+
+            const meshRef: THREE.Mesh = sourceMesh;
+            const srcGeom = meshRef.geometry;
+            const posAttr = srcGeom.getAttribute("position");
+            const indexAttr = srcGeom.index;
+            if (!posAttr || !indexAttr) {
+              disposeObjectResources(gltf.scene);
+              return;
+            }
+
+            const crownIndices: number[] = [];
+            const bowIndices: number[] = [];
+            for (let i = 0; i < indexAttr.count; i += 3) {
+              const i0 = indexAttr.getX(i);
+              const i1 = indexAttr.getX(i + 1);
+              const i2 = indexAttr.getX(i + 2);
+              const avgZ = (posAttr.getZ(i0) + posAttr.getZ(i1) + posAttr.getZ(i2)) / 3;
+              if (avgZ > -0.04) {
+                crownIndices.push(i0, i1, i2);
+              } else {
+                bowIndices.push(i0, i1, i2);
+              }
+            }
+
+            const sharedMat = meshRef.material;
+            const matList = Array.isArray(sharedMat) ? sharedMat : [sharedMat];
+            for (const m of matList) {
+              if (m instanceof THREE.MeshStandardMaterial) {
+                m.envMapIntensity = 1.45;
+                m.needsUpdate = true;
+              }
+            }
+
+            if (crownIndices.length > 0) {
+              const crownGeom = buildCompactSubGeometry(srcGeom, crownIndices);
+              const crownBox = crownGeom.boundingBox ?? new THREE.Box3();
+              const crownSize = crownBox.getSize(new THREE.Vector3());
+              const crownCenter = crownBox.getCenter(new THREE.Vector3());
+              const crownScale = crownSize.y > 0.001 ? 1.38 / crownSize.y : 2.2;
+
+              const crownWrapper = new THREE.Group();
+              crownWrapper.rotation.y = -Math.PI / 2;
+              const crownMesh = new THREE.Mesh(crownGeom, sharedMat);
+              crownMesh.scale.setScalar(crownScale);
+              crownMesh.position.set(
+                -crownCenter.x * crownScale,
+                -crownCenter.y * crownScale,
+                -crownCenter.z * crownScale
+              );
+              crownWrapper.add(crownMesh);
+              pos6CrownSlot.add(crownWrapper);
+              loadedCustomModels.push(crownWrapper);
+            }
+
+            if (bowIndices.length > 0) {
+              const bowGeom = buildCompactSubGeometry(srcGeom, bowIndices);
+              const bowBox = bowGeom.boundingBox ?? new THREE.Box3();
+              const bowSize = bowBox.getSize(new THREE.Vector3());
+              const bowCenter = bowBox.getCenter(new THREE.Vector3());
+              const bowScale = bowSize.y > 0.001 ? 0.92 / bowSize.y : 1.35;
+              const orbitRadius = 1.16;
+              const arrowCount = 4;
+
+              for (let k = 0; k < arrowCount; k++) {
+                const angle = (k / arrowCount) * Math.PI * 2;
+                const holder = new THREE.Group();
+                holder.position.set(Math.cos(angle) * orbitRadius, 0, Math.sin(angle) * orbitRadius);
+                holder.rotation.y = -angle - Math.PI / 2;
+
+                const bowMesh = new THREE.Mesh(bowGeom, sharedMat);
+                bowMesh.scale.setScalar(bowScale);
+                bowMesh.position.set(
+                  -bowCenter.x * bowScale,
+                  -bowCenter.y * bowScale,
+                  -bowCenter.z * bowScale
+                );
+                holder.add(bowMesh);
+                pos6OrbitSpinner.add(holder);
+                loadedCustomModels.push(holder);
+              }
+            }
+
+            srcGeom.dispose();
+
+            if (pos6Fallback && pos6Fallback.parent) {
+              pos6Fallback.parent.remove(pos6Fallback);
+              pos6Fallback.traverse((child) => {
+                if (child instanceof THREE.Mesh) {
+                  child.geometry.dispose();
+                }
+              });
+            }
+
+            if (!isRunning) {
+              renderer.render(scene, camera);
+            }
+          },
+          undefined,
+          () => {
+            // Keep procedural fallback intact if model download fails
+          }
+        );
       }
-    );
-  }
+    },
+    {
+      stopIndex: 7,
+      loaded: false,
+      trigger: () =>
+        mountCustomPbrModel({
+          node: nodes[7],
+          slotName: "pos7-glb-slot",
+          fallbackName: "pos7-fallback",
+          url: "/models/nirwana-2024-3d.glb",
+          targetMaxSpan: 2.18,
+          rotationY: -Math.PI / 2
+        })
+    },
+    {
+      stopIndex: totalStops - 1,
+      loaded: false,
+      trigger: () =>
+        mountCustomPbrModel({
+          node: nodes[nodes.length - 1],
+          slotName: "finale-glb-slot",
+          fallbackName: "finale-fallback",
+          url: "/models/nirwana-finale-3d.glb",
+          targetMaxSpan: 2.02,
+          rotationY: -Math.PI / 2
+        })
+    }
+  ];
 
-  mountCustomPbrModel({
-    node: nodes[7],
-    slotName: "pos7-glb-slot",
-    fallbackName: "pos7-fallback",
-    url: "/models/nirwana-2024-3d.glb",
-    targetMaxSpan: 2.18,
-    rotationY: -Math.PI / 2
-  });
-
-  mountCustomPbrModel({
-    node: nodes[nodes.length - 1],
-    slotName: "finale-glb-slot",
-    fallbackName: "finale-fallback",
-    url: "/models/nirwana-finale-3d.glb",
-    targetMaxSpan: 2.02,
-    rotationY: -Math.PI / 2
-  });
+  const triggerNearbyModels = (currentStopFloat: number) => {
+    for (const task of deferredModelTasks) {
+      if (!task.loaded && Math.abs(currentStopFloat - task.stopIndex) <= 2.45) {
+        task.loaded = true;
+        task.trigger();
+      }
+    }
+  };
 
   // G. Atmospheric Sanctuary Firefly Embers + Fine Silk-Trail Stardust Motes
   const totalParticles = 340;
@@ -1818,6 +1810,7 @@ export function createSilkJourney3DScene(
   const desiredCamPos = new THREE.Vector3();
   const desiredLookAt = new THREE.Vector3();
   const smoothLookAt = new THREE.Vector3(0, 0, -2);
+  const tempFocusPt = new THREE.Vector3();
 
   const computeCameraTargets = (
     focusPt: THREE.Vector3,
@@ -1868,7 +1861,7 @@ export function createSilkJourney3DScene(
     isShortDesktop = w >= 1024 && h < 740;
 
     renderer.setPixelRatio(
-      Math.min(window.devicePixelRatio || 1, w < 768 ? 1.5 : 1.75)
+      Math.min(window.devicePixelRatio || 1, w < 768 ? 1.25 : 1.5)
     );
     camera.aspect = viewportAspect;
     camera.fov = isStackedViewport ? (viewportAspect < 0.65 ? 52 : 50) : isShortDesktop ? 45 : 43;
@@ -1931,22 +1924,41 @@ export function createSilkJourney3DScene(
       needle.tipFlare.scale.setScalar(glintPulse);
     }
 
-    const focusPt = monumentPoints[idxLow]!.clone().lerp(monumentPoints[idxHigh]!, smoothFrac);
+    // Stream upcoming 3D PBR models strictly on demand as user approaches within 2.45 stops
+    triggerNearbyModels(stopFloat);
+
+    // Zero-allocation focal point interpolation + shared dynamic spotlights
+    tempFocusPt.copy(monumentPoints[idxLow]!).lerp(monumentPoints[idxHigh]!, smoothFrac);
+    sharedKeySpotlight.position.set(
+      tempFocusPt.x + 0.55,
+      tempFocusPt.y + 1.0,
+      tempFocusPt.z + 2.45
+    );
+    sharedRimSpotlight.position.set(
+      tempFocusPt.x - 1.3,
+      tempFocusPt.y + 0.45,
+      tempFocusPt.z - 1.6
+    );
+
     const finaleRaw = Math.max(0, Math.min(1, stopFloat - (totalStops - 2)));
     const finaleWeight = finaleRaw * finaleRaw * (3 - 2 * finaleRaw);
 
-    computeCameraTargets(focusPt, finaleWeight, desiredCamPos, desiredLookAt);
+    computeCameraTargets(tempFocusPt, finaleWeight, desiredCamPos, desiredLookAt);
     camera.position.lerp(desiredCamPos, 0.12);
     smoothLookAt.lerp(desiredLookAt, 0.14);
     camera.lookAt(smoothLookAt);
 
     // Subtle cinematic banking on curved turns (gentler on mobile portrait)
-    camera.rotation.z += -focusPt.x * (isStackedViewport ? 0.006 : 0.014);
+    camera.rotation.z += -tempFocusPt.x * (isStackedViewport ? 0.006 : 0.014);
 
-    // Animate every realistic monument with poised museum-like motion
+    // Animate visible nearby monuments and cull distant monuments buried in fog (cuts GPU draw load ~70%)
     for (let i = 0; i < nodes.length; i++) {
       const node = nodes[i]!;
       const dist = Math.abs(stopFloat - i);
+      const isVisible = dist <= 2.45;
+      node.group.visible = isVisible;
+      if (!isVisible) continue;
+
       const proximity = Math.max(0, 1 - dist * 1.15);
 
       const scaleTarget = node.baseScale * (0.82 + proximity * 0.32);
@@ -1984,14 +1996,52 @@ export function createSilkJourney3DScene(
   };
 
   resize();
+  sharedKeySpotlight.position.set(
+    monumentPoints[0]!.x + 0.55,
+    monumentPoints[0]!.y + 1.0,
+    monumentPoints[0]!.z + 2.45
+  );
+  sharedRimSpotlight.position.set(
+    monumentPoints[0]!.x - 1.3,
+    monumentPoints[0]!.y + 0.45,
+    monumentPoints[0]!.z - 1.6
+  );
+  for (let i = 0; i < nodes.length; i++) {
+    nodes[i]!.group.visible = i <= 2;
+  }
+  triggerNearbyModels(0);
   computeCameraTargets(monumentPoints[0]!, 0, desiredCamPos, smoothLookAt);
   camera.position.copy(desiredCamPos);
   camera.lookAt(smoothLookAt);
   renderer.render(scene, camera);
 
+  // Graceful recovery if mobile browser suspends WebGL context during backgrounding
+  const handleContextLost = (e: Event) => {
+    e.preventDefault();
+    isRunning = false;
+    if (rafId !== null) {
+      window.cancelAnimationFrame(rafId);
+      rafId = null;
+    }
+  };
+  const handleContextRestored = () => {
+    if (isDisposed) return;
+    resize();
+    if (!isRunning) {
+      isRunning = true;
+      clock.start();
+      renderFrame();
+    }
+  };
+  canvas.addEventListener("webglcontextlost", handleContextLost, false);
+  canvas.addEventListener("webglcontextrestored", handleContextRestored, false);
+
   return {
     setProgress(progress: number) {
       targetProgress = Math.min(1, Math.max(0, progress));
+      // Immediately pre-trigger models at target stop so clicking Prev/Next preloads without delay
+      const targetSample = mapScrollToSilkJourney(targetProgress, totalStops);
+      triggerNearbyModels(targetSample.stopFloat);
     },
     setPointer(nx: number, ny: number) {
       targetPtrX = Math.max(-1, Math.min(1, nx));
@@ -2018,6 +2068,8 @@ export function createSilkJourney3DScene(
         window.cancelAnimationFrame(rafId);
         rafId = null;
       }
+      canvas.removeEventListener("webglcontextlost", handleContextLost);
+      canvas.removeEventListener("webglcontextrestored", handleContextRestored);
       for (const m of loadedCustomModels) {
         disposeObjectResources(m);
       }

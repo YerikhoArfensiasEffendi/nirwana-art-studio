@@ -10,10 +10,7 @@ import {
   mapScrollToSilkJourney,
   type SilkJourneyChapter
 } from "@/modules/profile/silk-journey";
-import {
-  createSilkJourney3DScene,
-  type SilkJourney3DController
-} from "@/modules/profile/presentation/silk-journey-3d-scene";
+import type { SilkJourney3DController } from "@/modules/profile/presentation/silk-journey-3d-scene";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -135,33 +132,65 @@ export function SilkJourneyScrollytelling({
     };
   }, [is3DActive]);
 
-  // 2. Mount Three.js 3D Silk-Thread & Needle Scene with IntersectionObserver pause/resume
+  // 2. Dynamically code-split & mount Three.js 3D Scene only when #rekam-jejak nears viewport
   useEffect(() => {
     if (!is3DActive) return;
     const canvas = canvasRef.current;
     const trackEl = trackRef.current;
     if (!canvas || !trackEl) return;
 
-    const controller = createSilkJourney3DScene(canvas, stops.length, climaxIndex);
-    if (!controller) {
-      setWebglUnavailable(true);
-      return;
-    }
-    sceneRef.current = controller;
-    controller.start();
-
+    let cancelled = false;
+    let mounted = false;
+    let isNearTrack = false;
     let refreshTimer: number | null = null;
+    let resizeObserver: ResizeObserver | null = null;
+
     const handleResize = () => {
-      controller.resize();
+      sceneRef.current?.resize();
       if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       refreshTimer = window.setTimeout(() => {
         ScrollTrigger.refresh();
       }, 120);
     };
+
+    const syncRunningState = () => {
+      const controller = sceneRef.current;
+      if (!controller) return;
+      if (isNearTrack && !document.hidden) {
+        controller.start();
+      } else {
+        controller.pause();
+      }
+    };
+
+    const mountSceneOnce = () => {
+      if (mounted || cancelled) return;
+      mounted = true;
+      void import("@/modules/profile/presentation/silk-journey-3d-scene")
+        .then(({ createSilkJourney3DScene }) => {
+          if (cancelled) return;
+          const controller = createSilkJourney3DScene(canvas, stops.length, climaxIndex);
+          if (!controller) {
+            setWebglUnavailable(true);
+            return;
+          }
+          sceneRef.current = controller;
+          // Sync current scroll position immediately if user scrolled straight to #rekam-jejak
+          const rect = trackEl.getBoundingClientRect();
+          const span = Math.max(1, trackEl.offsetHeight - window.innerHeight);
+          const initialP = Math.min(1, Math.max(0, -rect.top / span));
+          controller.setProgress(initialP);
+          syncRunningState();
+        })
+        .catch(() => {
+          if (!cancelled) setWebglUnavailable(true);
+        });
+    };
+
     window.addEventListener("resize", handleResize, { passive: true });
     window.addEventListener("orientationchange", handleResize, { passive: true });
+    document.addEventListener("visibilitychange", syncRunningState);
 
-    let resizeObserver: ResizeObserver | null = null;
     if (typeof ResizeObserver !== "undefined" && stageRef.current) {
       resizeObserver = new ResizeObserver(() => {
         handleResize();
@@ -171,21 +200,25 @@ export function SilkJourneyScrollytelling({
 
     const intersectionObserver = new IntersectionObserver(
       (entries) => {
-        const visible = entries.some((entry) => entry.isIntersecting);
-        if (visible) controller.start();
-        else controller.pause();
+        isNearTrack = entries.some((entry) => entry.isIntersecting);
+        if (isNearTrack) {
+          mountSceneOnce();
+        }
+        syncRunningState();
       },
-      { rootMargin: "240px 0px" }
+      { rootMargin: "550px 0px" }
     );
     intersectionObserver.observe(trackEl);
 
     return () => {
+      cancelled = true;
       if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       resizeObserver?.disconnect();
       intersectionObserver.disconnect();
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
-      controller.dispose();
+      document.removeEventListener("visibilitychange", syncRunningState);
+      sceneRef.current?.dispose();
       sceneRef.current = null;
     };
   }, [is3DActive, stops.length, climaxIndex]);
