@@ -6,15 +6,17 @@
 
 <p align="center">
   <strong>Meraih Prestasi, Budaya Lestari</strong><br />
-  Platform web resmi untuk profil sanggar, katalog program seni, struktur kepengurusan, jadwal dan biaya latihan, galeri dokumentasi, agenda prestasi, serta pendaftaran siswa baru secara daring.
+  Platform web resmi dan portal administrasi komersial terpadu untuk profil sanggar, katalog 6 jenjang kelas tari dan layanan budaya, pohon struktur kepengurusan, jadwal dan biaya resmi, galeri dokumentasi, agenda prestasi, pendaftaran siswa daring, buku SPP bulanan pintar, kuitansi digital, hingga otomasi email 3-in-1.
 </p>
 
 <p align="center">
-  <a href="https://nirwana-art-studio.vercel.app"><strong>Buka Website Live</strong></a>
+  <a href="https://nirwana-art-studio.vercel.app"><strong>Website Produksi Live</strong></a>
   &nbsp;&middot;&nbsp;
   <a href="#arsitektur-sistem">Arsitektur Sistem</a>
   &nbsp;&middot;&nbsp;
-  <a href="#peta-halaman-dan-endpoint">Peta Halaman</a>
+  <a href="#portal-admin-dan-sistem-penagihan">Portal Admin &amp; SPP</a>
+  &nbsp;&middot;&nbsp;
+  <a href="#peta-halaman-dan-api-endpoint">Peta Rute &amp; API</a>
   &nbsp;&middot;&nbsp;
   <a href="#panduan-menjalankan-secara-lokal">Instalasi Lokal</a>
   &nbsp;&middot;&nbsp;
@@ -22,92 +24,267 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/Next.js-15.5-0E3A5D?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15.5" />
-  <img src="https://img.shields.io/badge/React-19-0E3A5D?style=flat-square&logo=react&logoColor=white" alt="React 19" />
-  <img src="https://img.shields.io/badge/TypeScript-Strict-0E3A5D?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript Strict" />
-  <img src="https://img.shields.io/badge/Tailwind%20CSS-3.4-0E3A5D?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS" />
-  <img src="https://img.shields.io/badge/Prisma-PostgreSQL-8B0000?style=flat-square&logo=prisma&logoColor=white" alt="Prisma PostgreSQL" />
+  <img src="https://img.shields.io/badge/Next.js-15.5-7F101D?style=flat-square&logo=nextdotjs&logoColor=white" alt="Next.js 15.5" />
+  <img src="https://img.shields.io/badge/React-19-0B3B66?style=flat-square&logo=react&logoColor=white" alt="React 19" />
+  <img src="https://img.shields.io/badge/TypeScript-5.8_Strict-0B3B66?style=flat-square&logo=typescript&logoColor=white" alt="TypeScript 5.8 Strict" />
+  <img src="https://img.shields.io/badge/Tailwind_CSS-3.4-0B3B66?style=flat-square&logo=tailwindcss&logoColor=white" alt="Tailwind CSS 3.4" />
+  <img src="https://img.shields.io/badge/Prisma_6_+_Vercel_Blob-Cloud_Live-7F101D?style=flat-square&logo=prisma&logoColor=white" alt="Prisma 6 and Vercel Blob" />
+  <img src="https://img.shields.io/badge/Tests-43_Passing-15803D?style=flat-square&logo=vitest&logoColor=white" alt="43 Vitest Tests Passing" />
   <img src="https://img.shields.io/badge/License-MIT-D4AF37?style=flat-square" alt="Lisensi MIT" />
 </p>
 
 ---
 
+## Daftar Isi
+
+1. [Gambaran Umum Sistem](#gambaran-umum-sistem)
+2. [Fitur Website Publik](#fitur-website-publik)
+3. [Portal Admin dan Sistem Penagihan](#portal-admin-dan-sistem-penagihan)
+4. [Kontrol Akses Multi-Akun (RBAC)](#kontrol-akses-multi-akun-rbac)
+5. [Otomasi Email 3-in-1 dan WhatsApp](#otomasi-email-3-in-1-dan-whatsapp)
+6. [Arsitektur Sistem dan Penyimpanan 3-Tingkat](#arsitektur-sistem-dan-penyimpanan-3-tingkat)
+7. [Peta Halaman dan API Endpoint](#peta-halaman-dan-api-endpoint)
+8. [Model Basis Data (Prisma Schema)](#model-basis-data-prisma-schema)
+9. [Tumpukan Teknologi](#tumpukan-teknologi)
+10. [Struktur Direktori](#struktur-direktori)
+11. [Standar Keamanan, Performa, dan Responsif](#standar-keamanan-performa-dan-responsif)
+12. [Panduan Menjalankan Secara Lokal](#panduan-menjalankan-secara-lokal)
+13. [Konfigurasi Variabel Lingkungan](#konfigurasi-variabel-lingkungan)
+14. [Pengujian dan Validasi Kualitas](#pengujian-dan-validasi-kualitas)
+15. [Deployment Produksi di Vercel](#deployment-produksi-di-vercel)
+16. [Pengembang dan Lisensi](#pengembang-dan-lisensi)
+
+---
+
 ## Gambaran Umum Sistem
 
-Website **Nirwana Art Studio Wonosobo (NASW)** dibangun sebagai pusat informasi digital yang resmi, cepat, responsif, dan mudah dipelihara bagi calon siswa, orang tua, sekolah mitra, serta masyarakat umum. Sistem ini menggabungkan penyajian konten statis yang dioptimalkan untuk mesin pencari (SEO) dengan layanan pendaftaran siswa baru berbasis validasi ketat dan penyimpanan basis data relasional.
+Platform **Nirwana Art Studio Wonosobo (NASW)** dibangun sebagai ekosistem web komersial penuh yang menyatukan dua sisi operasional dalam satu aplikasi:
 
-Seluruh identitas visual mengusung warna khas Nirwana Art Studio Wonosobo, yaitu Biru Dongker (`#0E3A5D` dan `#0B2D4A`), Merah Marun (`#8B0000`), dan Emas (`#D4AF37`), dilengkapi sistem gerak editorial yang halus, layar muat berbasis logo, serta dukungan penuh terhadap preferensi aksesibilitas gerak rendah (`prefers-reduced-motion`).
+1. **Website Publik Resmi:** Pusat informasi sanggar yang cepat, ramah mesin pencari (SEO), dan responsif penuh di ponsel, tablet, hingga layar lebar bagi calon siswa, orang tua, sekolah mitra, dan masyarakat umum.
+2. **Portal Admin Internal (`/admin`):** Sistem operasional terpadu bagi pengurus sanggar (Pimpinan, Bendahara, Sekretaris, dan Staff) dengan penyimpanan cloud live (PostgreSQL atau Vercel Blob Private Store), sinkronisasi otomatis antar perangkat setiap 15 detik, manajemen pendaftar daring, buku SPP bulanan berbasis kalender, kartu riwayat SPP 12 bulan per siswa, kuitansi digital siap cetak PDF, pengingat WhatsApp 1 klik, serta log audit aktivitas lengkap.
 
-### Kemampuan Utama
-
-1. **Profil Lembaga & Struktur Kepengurusan:** Menyajikan filosofi nama Nirwana, pengesahan resmi Dinas Pariwisata dan Kebudayaan Kabupaten Wonosobo Tahun 2026, profil pendiri, jejaring sekolah mitra, serta bagan hierarki pengurus dan jajaran pengajar.
-2. **Katalog Program Seni & Layanan Studio:** Menampilkan 3 pilar bidang seni (Tari, Karawitan, Drama dan Teater), 5 jenjang kelas reguler (Ngrayung, Tawing, Sindhet, Lumaksono, Nikelwarti), kelas privat, serta 6 layanan profesional (sewa kostum, MUA, koreografi, hiburan tari, workshop, dan kolaborasi pementasan).
-3. **Jadwal & Transparansi Biaya:** Menyajikan jadwal latihan rutin setiap Sabtu pukul 13.30 WIB di Training Center SLB/B Karya Bakti "Don Bosco" Wonosobo, indikator status ketersediaan kelas, rincian biaya resmi, dan tautan langsung Google Maps.
-4. **Galeri Video & Ruang Kabar:** Menampilkan dokumentasi resmi kanal YouTube Nirwana Art Studio, galeri poster pendaftaran, agenda kegiatan, serta catatan prestasi murid dan sekolah binaan.
-5. **Pendaftaran Siswa Daring:** Formulir tervalidasi penuh dengan dukungan persetujuan orang tua/wali otomatis bagi peserta di bawah usia 18 tahun, perlindungan anti spam, pembatasan laju permintaan, dan konfirmasi langsung ke WhatsApp admin sanggar.
+Identitas visual menggunakan palet resmi Nirwana Art Studio Wonosobo: Merah Marun (`#960E23` / `#7F101D`), Biru Dongker (`#0B3B66` / `#0E3A5D`), dan Emas (`#D4AF37` / `#F5C542`), dengan dukungan penuh preferensi aksesibilitas gerak rendah (`prefers-reduced-motion`).
 
 ---
 
-## Peta Halaman dan Endpoint
+## Fitur Website Publik
 
-| Rute | Mode Render | Fungsi Utama |
-| :--- | :--- | :--- |
-| `/` | Static | Beranda utama: hero slider, statistik sanggar, sorotan cepat, carousel akses cepat, program dan layanan, ruang kabar, serta sekolah mitra |
-| `/about` | Static | Profil lengkap sanggar, filosofi Nirwana, sejarah dan legalitas, rekam jejak pendiri, serta jejaring sekolah dan seniman mitra |
-| `/pengurus` | Static | Bagan struktur kepengurusan 3 tingkat dan galeri profil pengurus serta tim instruktur |
-| `/programs` | Static | Ringkasan 3 bidang seni, daftar lengkap 5 kelas reguler, kelas privat, dan 6 layanan profesional studio |
-| `/programs/[slug]` | SSG | Halaman detail kurikulum, materi latihan, sasaran usia, dan tombol pendaftaran per kelas |
-| `/schedule` | Static | Jadwal latihan mingguan, tabel ketersediaan kelas, rincian biaya pendaftaran/SPP/seragam, serta alamat lokasi latihan dan sekretariat |
-| `/gallery` | Static | Galeri interaktif video YouTube resmi dengan filter kategori serta slider poster dan dokumentasi studio |
-| `/events` | Static | Daftar agenda kegiatan terpublikasi dan papan pencapaian prestasi murid serta sekolah binaan |
-| `/events/[slug]` | SSG | Halaman detail liputan kegiatan, tanggal, lokasi, dan dokumentasi masing masing acara |
-| `/registration` | Dynamic | Formulir pendaftaran siswa baru daring dengan validasi waktu nyata dan pilihan jenjang kelas otomatis |
-| `/privacy` | Static | Kebijakan privasi pengelolaan data pendaftar siswa dan wali |
-| `/api/registrations` | Dynamic API | Endpoint `POST` pemrosesan pendaftaran siswa dengan validasi server, rate limiter, dan penyimpanan basis data |
-| `/robots.txt` & `/sitemap.xml` | Static | Peta indeksasi otomatis untuk mesin pencari |
+### 1. Beranda Editorial dan Pengalaman Visual (`/`)
+- **Full-Bleed Hero Slider (`HeroCarousel`):** Pergantian foto full-bleed bertinggi adaptif (`76svh` mobile hingga `100svh` desktop) dengan progress bar 5 tab yang dapat dikendalikan via sentuhan maupun tombol panah keyboard.
+- **Statistik & Ruang Kabar (`MetricsCounterStrip` & `NewsRoomTabs`):** Ringkasan metrik sanggar dengan animasi hitung halus serta tab Agenda & Kegiatan, Prestasi Murid & Binaan, dan Video YouTube Resmi.
+- **Ruang Berkesenian (`SpotlightCardCarousel`):** Carousel kartu akses cepat dengan geser snap-scroll sentuh native pada layar HP dan tampilan tumpang-tindih interaktif di tablet/desktop.
+- **Jenjang Kelas & Layanan Sanggar (`ProgramsAndServicesTabs`):** Katalog visual 6 kelas tari dan 6 layanan sanggar dengan grid 1/2/3 kolom responsif.
+- **Kontrol Musik Latar (`BackgroundAudioPlayer`):** Tombol audio ambient di pojok kanan bawah (`62x44px` ringkas di HP, pill berlabel di layar lebih lebar) menggunakan Web Audio GainNode fade-in/fade-out halus tanpa menutupi tombol atau formulir.
+
+### 2. Profil, Legalitas Resmi, dan Pohon Struktur Pengurus (`/about`, `/pengurus`)
+- Filosofi nama Nirwana, visi dan misi sanggar, rekam jejak pendiri **Waket Prasudi Puger, S.Pd.** (2016–2025), sekolah mitra, dan dukungan tokoh/seniman.
+- Dokumentasi resmi **Surat Pengesahan Dinas Pariwisata dan Kebudayaan (Disparbud) Kabupaten Wonosobo Nomor 400.6.1/094/2026**.
+- **Pohon Struktur Pengurus Terpadu (`/pengurus`):** Bagan hierarki 3 tingkat yang menyatukan langsung 8 potret resmi pengurus (Tingkat 1: Pimpinan & Pendiri, Tingkat 2: Pengurus Harian, Tingkat 3: 5 Divisi & Biro Sanggar) ditambah foto keluarga besar pengajar, dengan tata letak responsif 1-2-2 kolom di ponsel hingga pohon 5 cabang penuh di desktop.
+
+### 3. Katalog Program Seni, 6 Kelas Tari, dan 6 Layanan Sanggar (`/programs`, `/programs/[slug]`)
+- **3 Pilar Bidang Seni:** Seni Tari, Karawitan, serta Drama & Teater.
+- **6 Jenjang Kelas Tari Resmi:**
+  1. `kelas-ngrayung` — Kelas Ngrayung (KB, TK A, TK B)
+  2. `kelas-tawing` — Kelas Tawing (SD Kelas 1 & 2)
+  3. `kelas-sindhet` — Kelas Sindhet (SD Kelas 3 & 4)
+  4. `kelas-lumaksono` — Kelas Lumaksono (SD Kelas 5 & 6)
+  5. `kelas-nikelwarti` — Kelas Nikelwarti (SMP, SMA, Mahasiswa, Umum)
+  6. `kelas-privat-tari` — Kelas Kunthi (Kelas Ibu-Ibu / Privat Tari)
+- **6 Layanan Sanggar:** Sewa Kostum Tari (`@nirwana_art_costum`), Tata Rias Panggung (MUA), Pelatih & Garap Koreografi, Juri Lomba Tari, Sajian Event Tari & Hiburan, serta Workshop & Kolaborasi Seni.
+
+### 4. Jadwal Latihan, Biaya Resmi, Galeri, dan Agenda (`/schedule`, `/gallery`, `/events`)
+- Jadwal latihan rutin setiap **Sabtu pukul 13.30 WIB** di **Training Center SLB/B Karya Bakti "Don Bosco" Wonosobo** beserta peta Google Maps lokasi latihan dan sekretariat sanggar.
+- Pada layar HP (`< 768px`), tabel jadwal otomatis berubah menjadi kartu kelas bertumpuk tanpa gulir menyamping.
+- Transparansi biaya resmi: Pendaftaran **Rp 50.000**, SPP Bulanan **Rp 75.000/bulan**, Seragam Anak **Rp 80.000**, Seragam Dewasa **Rp 100.000**.
+- Galeri 10 video YouTube resmi `@NirwanaStudio-u5y` dengan filter kategori, slider poster dokumentasi, kalender agenda rutin (Pelatihan Rutin, Tengah Cawu, Akhir Cawu, Wisuda), liputan Extravaganza, dan papan prestasi 2026.
+
+### 5. Formulir Pendaftaran Siswa Daring (`/registration`)
+- Validasi skema bersama (React Hook Form + Zod) di sisi klien dan server.
+- Otomatis memunculkan kolom **Nama Orang Tua / Wali** dan **Persetujuan Wali** bila usia peserta di bawah 18 tahun.
+- Normalisasi nomor telepon Indonesia otomatis (`08...` / `62...` / `+62...` menjadi `+62...`), ukuran font input `16px` di mobile (mencegah auto-zoom Safari iOS), honeypot anti-bot, deduplikasi pengiriman 10 menit, dan penerbitan nomor registrasi unik (`NASW-YYYYMMDD-XXXXXX`).
+- Data langsung masuk secara real-time ke **Inbox Pendaftar Online** di Portal Admin.
 
 ---
 
-## Arsitektur Sistem
+## Portal Admin dan Sistem Penagihan
 
-Aplikasi ini menerapkan pola **Modular Monolith** berlapis agar logika bisnis tetap terpisah dari lapisan tampilan maupun detail basis data. Perubahan pada antarmuka tidak akan mengganggu aturan validasi pendaftaran, dan perubahan penyedia basis data cukup dilakukan pada lapisan infrastruktur.
+Portal internal `/admin` dilindungi autentikasi cookie bertanda tangan HMAC-SHA256 dan dirancang untuk operasional harian sanggar secara komersial.
+
+### 1. Alur Pendaftar Online ke Siswa Aktif
+- Setiap pendaftar dari `/registration` tampil pada menu **Pendaftar Online** dengan status `PENDING`, `CONTACTED`, `ACCEPTED`, atau `REJECTED`.
+- Tombol **Terima → Siswa** mengonversi pendaftar langsung menjadi data siswa aktif (dengan `studentCode` otomatis `NASW-YYYY-NNN` dan mekanisme retry saat bentrok kode unik), menandai pendaftaran sebagai `ACCEPTED`, memblokir konversi ganda (HTTP 409), dan mengirim email penerimaan resmi ke pendaftar.
+
+### 2. Pemisahan Tagihan Awal vs SPP Bulanan (Bebas Dobel Hitung)
+- **Tagihan Awal (Sekali di Awal):** Mencakup Biaya Pendaftaran (`Rp 50.000`), Kaos Seragam (`Anak Rp 80.000` / `Dewasa Rp 100.000` / `Tidak Ambil`), dan Biaya Tambahan opsional. Kolom `includeMonthlySpp` default bernilai `false` pada siswa baru maupun hasil konversi pendaftar online agar iuran bulanan tidak terhitung ganda.
+- **Perlindungan Paket Gabungan:** Apabila bendahara secara sengaja mencentang `includeMonthlySpp: true` di tagihan awal dan menandainya `PAID`, mesin SPP otomatis menandai bulan masuk siswa pada Buku SPP Bulanan sebagai `PAID` (`Termasuk di Tagihan Awal`) sehingga mustahil menagih dua kali.
+- **Pelacakan Seragam & Siklus Keaktifan Siswa:** Setiap siswa memiliki atribut `membershipStatus` (`ACTIVE`, `ON_LEAVE`, `INACTIVE`), `sppStartPeriod` (`YYYY-MM`, dilengkapi tombol cepat **Mulai Bulan Depan** untuk pendaftar akhir bulan), `uniformSize`, dan `uniformStatus` (`NOT_ORDERED`, `ORDERED`, `DELIVERED`).
+- **Kalkulator Beasiswa Fleksibel:** Mendukung potongan persentase cepat (`25%`, `50%`, `75%`, `100%`) maupun nominal potongan manual. Beasiswa `100%` otomatis menyetel tagihan awal `Rp 0` (`PAID`) dan SPP bulanan `WAIVED`.
+
+### 3. Buku SPP Bulanan Pintar (`SppLedgerPanel`)
+- **Bebas Tunggakan Fiktif:** Bulan sebelum `sppStartPeriod` siswa tidak pernah dimunculkan sebagai tagihan.
+- **Deteksi Jatuh Tempo Otomatis:** Batas bayar SPP ditetapkan tanggal **10 setiap bulan** (`SPP_DUE_DAY = 10`). Siswa yang belum lunas lewat tanggal 10 otomatis ditandai badge merah **Jatuh Tempo** dan dapat difilter dalam 1 klik.
+- **Jeda Cuti/Nonaktif Tanpa Menghapus Sejarah:** Siswa berstatus `ON_LEAVE` (Cuti Sementara) atau `INACTIVE` (Nonaktif/Alumni) otomatis dihentikan penagihannya pada bulan berjalan dan bulan mendatang, sementara seluruh riwayat pembayaran bulan sebelumnya tetap tersimpan utuh.
+- **Pencatatan Lengkap:** Mendukung aksi **Lunas**, **Cicil (`PARTIAL`)**, dan **Reset**, lengkap dengan nama pencatat (`recordedBy`), stempel waktu bayar (`paidAt`), dan ekspor CSV per periode (`nasw-buku-spp-YYYY-MM.csv`).
+
+### 4. Kartu Siswa 360° & Matriks SPP 12 Bulan (`StudentDetailDrawer`)
+- Klik nama siswa di tabel mana pun atau tombol **Kartu 12 Bln** untuk membuka laci profil 360° siswa.
+- Menampilkan grid interaktif **Januari sampai Desember** dengan navigasi lintas tahun (`GET /api/spp/student/[id]?year=YYYY`) dan 8 status visual jelas: `Belum Masuk`, `Lunas`, `Cicilan`, `Jatuh Tempo`, `Belum Bayar`, `Beasiswa 100%`, `Akan Datang`, serta `Cuti / Nonaktif`.
+- Bendahara dapat melunasi bulan tertentu, mencetak kuitansi bulan itu, atau mengirim pengingat WhatsApp langsung dari kartu bulanan.
+
+### 5. Kuitansi Digital Resmi Siap Cetak PDF (`PaymentReceiptModal`)
+- Setiap pelunasan atau cicilan tagihan awal dan SPP bulanan menerbitkan nomor kuitansi unik:
+  - Tagihan Awal: `KWT-REG-YYYYMM-XXXX`
+  - SPP Bulanan: `KWT-SPP-YYYYMM-XXXX`
+- Modal kuitansi menampilkan kop resmi Nirwana Art Studio Wonosobo, rincian komponen biaya, potongan beasiswa, nominal dibayarkan, sisa tagihan, nama bendahara pencatat, tombol **Cetak / Simpan PDF**, serta tombol **Kirim Bukti via WhatsApp ↗**.
+
+### 6. Ringkasan Keuangan Terpadu & Sinkronisasi Live
+- Panel kanan dashboard menampilkan pemisahan kas secara transparan:
+  - **Total Kas Terkumpul (Gabungan)**
+  - **Kas Registrasi & Seragam** (terkumpul dan sisa tagihan)
+  - **Kas SPP Bulan Ini** (terkumpul, belum masuk, dan jumlah jatuh tempo)
+  - **Siswa & Beasiswa** (jumlah siswa dan total potongan beasiswa)
+- Sinkronisasi latar otomatis berjalan setiap **15 detik** dan saat tab browser kembali aktif sehingga perubahan oleh satu pengurus langsung terlihat di perangkat pengurus lain.
+- Dilengkapi **Log Aktivitas & Audit Trail** (`/api/admin/audit`) yang merekam setiap aksi login, logout, ubah password, pendaftaran, siswa, pembayaran, SPP, dan pengelolaan akun.
+
+---
+
+## Kontrol Akses Multi-Akun (RBAC)
+
+Portal admin menyediakan 4 tingkatan peran (*Role-Based Access Control*) yang ditegakkan langsung di setiap API route server maupun antarmuka:
+
+| Kemampuan / Aksi | `SUPER_ADMIN` (Pimpinan) | `TREASURER` (Bendahara) | `SECRETARY` (Sekretaris) | `STAFF` (Pengajar/Staff) |
+| :--- | :---: | :---: | :---: | :---: |
+| Lihat daftar siswa, kartu kelas, & buku SPP | Ya | Ya | Ya | Ya |
+| Tambah / edit data siswa & terima pendaftar online | Ya | Ya | Ya | Tidak (403) |
+| Catat pembayaran tagihan awal & SPP bulanan | Ya | Ya | Tidak (403) | Tidak (403) |
+| Hapus data siswa atau pendaftaran | Ya | Ya | Tidak (403) | Tidak (403) |
+| Lihat Log Aktivitas & Audit (`/api/admin/audit`) | Ya | Ya | Ya | Tidak (403) |
+| Kelola akun pengurus (`/api/admin/users`) | Ya | Tidak (403) | Tidak (403) | Tidak (403) |
+| Ganti password akun sendiri | Ya | Ya | Ya | Ya |
+
+Catatan keamanan akun:
+- Sistem menyimpan hash password menggunakan **`scrypt` + salt acak 16-byte** (`scrypt$<saltHex>$<64ByteHex>`) dengan perbandingan `crypto.timingSafeEqual`.
+- Sistem melindungi agar `SUPER_ADMIN` aktif terakhir tidak dapat dinonaktifkan, diturunkan perannya, atau dihapus.
+- Pengurus dapat mengganti password masing-masing kapan saja melalui menu **Akun & Keamanan** di dashboard admin.
+
+---
+
+## Otomasi Email 3-in-1 dan WhatsApp
+
+### Otomasi Email 3-in-1 (`SafeRegistrationNotifier`)
+Sistem mendukung dua opsi penyedia email yang dipilih otomatis dari environment variable:
+- **Opsi A — Gmail SMTP via `nodemailer`:** Aktif otomatis saat `SMTP_USER` dan `SMTP_PASS` (16 digit Google App Password) diisi.
+- **Opsi B — Resend HTTP API:** Aktif saat `EMAIL_API_KEY` diisi.
+
+Tiga alur email otomatis yang ditangani:
+1. **Notifikasi ke Admin:** Dikirim ke `EMAIL_TO` saat pendaftar baru mengisi `/registration`, lengkap dengan header `Reply-To` langsung ke alamat email pendaftar dan tautan menuju portal admin.
+2. **Auto-Reply Konfirmasi ke Pendaftar:** Balasan otomatis berisi nomor pendaftaran (`NASW-...`), pilihan kelas, jadwal latihan Sabtu 13.30 WIB, dan rincian biaya resmi.
+3. **Email Penerimaan Resmi Siswa:** Dikirim otomatis ke pendaftar saat admin menekan tombol **Terima → Siswa** di portal admin, memuat kode siswa baru (`NASW-YYYY-NNN`) dan informasi latihan perdana.
+
+### Template WhatsApp 1 Klik (`src/shared/utils/whatsapp-templates.ts`)
+- **Tagih WA (Tagihan Awal):** Pesan sopan terformat rapi dengan kode siswa, kelas, rincian sisa tagihan awal, serta kontak konfirmasi Bendahara.
+- **Tagih WA (SPP Bulanan):** Menyesuaikan redaksi otomatis antara pengingat normal dan pengingat lewat jatuh tempo tanggal 10.
+- **Kirim Bukti Lunas via WA:** Mengirim ringkasan nomor kuitansi (`KWT-REG-...` / `KWT-SPP-...`), nominal lunas, dan nama pencatat langsung ke WhatsApp siswa/wali.
+
+---
+
+## Arsitektur Sistem dan Penyimpanan 3-Tingkat
+
+Aplikasi menerapkan pola **Modular Monolith** berlapis dengan pemisahan domain, use-case aplikasi, dan repositori infrastruktur sehingga pergantian backend penyimpanan tidak mengubah logika bisnis.
 
 ```mermaid
 flowchart LR
-    A[Browser Pengunjung] --> B[Next.js App Router & Security Headers]
-    B --> C[Halaman Publik & Komponen UI]
-    B --> D[API Route /api/registrations]
-    C --> E[Modul Konten: profile, programs, schedule, gallery, events]
-    E --> F[(Berkas JSON Terstruktur /content)]
-    D --> G[Rate Limiter & Validasi Zod]
-    G --> H[Use Case SubmitRegistration]
-    H --> I[Kontrak RegistrationRepository]
-    I --> J[(PostgreSQL via Prisma)]
-    I --> K[(Fallback Lokal JSON)]
+    A["Pengunjung / Pengurus"] --> B["Next.js 15 App Router & Security Headers"]
+    B --> C["Halaman Publik SSG/SSR"]
+    B --> D["Portal Admin /admin (RBAC + HMAC Session)"]
+    B --> E["API Routes (/api/*)"]
+    C --> F["Modul Konten (/content/*.json)"]
+    E --> G["Origin Guard, Rate Limiter & Zod"]
+    G --> H["Use Cases & Smart SPP Engine"]
+    H --> I["Email 3-in-1 (SMTP / Resend)"]
+    H --> J["Repository Factory (3-Tier)"]
+    J --> K[("Prioritas 1: PostgreSQL via Prisma")]
+    J --> L[("Prioritas 2: Vercel Blob Private Store")]
+    J --> M[("Prioritas 3: Atomic JSON Lokal (Dev)")]
 ```
 
-### Pembagian Lapisan
+### Prioritas Backend Penyimpanan Otomatis
+Setiap repositori (`Student`, `Registration`, `AdminUser`, `MonthlySppRecord`, `AuditLog`) secara otomatis memilih penyimpanan berdasarkan environment:
+1. **PostgreSQL via Prisma** — aktif otomatis bila `DATABASE_URL` diisi (`postgresql://...`).
+2. **Vercel Blob Private Store (`@vercel/blob`)** — aktif otomatis bila `BLOB_READ_WRITE_TOKEN` tersedia (mode aktif di produksi Vercel saat ini, menggunakan `useCache: false` dan `allowOverwrite: true` agar konsisten real-time).
+3. **Atomic JSON Lokal (`data/*.json`)** — fallback otomatis untuk pengembangan lokal tanpa konfigurasi database eksternal.
 
-1. **Lapisan Presentasi (`src/app` dan `src/shared`):** Menangani perutean halaman, metadata SEO, tata letak global, animasi antarmuka, serta komponen interaktif seperti navigasi, pencarian cepat, carousel, dan formulir.
-2. **Lapisan Modul Domain (`src/modules`):** Setiap domain bisnis (profil, program, jadwal, galeri, acara, dan pendaftaran) dikelompokkan dalam modul tersendiri dengan kontrak tipe TypeScript yang ketat.
-3. **Lapisan Aplikasi (`submit-registration.ts`):** Mengatur alur pemrosesan pendaftaran, pembersihan nomor telepon, verifikasi honeypot, dan penyimpanan data melalui antarmuka repositori tanpa bergantung langsung pada Prisma maupun Next.js.
-4. **Lapisan Infrastruktur (`src/infrastructure` dan `prisma`):** Menyediakan klien Prisma untuk PostgreSQL, pembatas laju permintaan berbasis IP, pencatat notifikasi aman tanpa membocorkan data pribadi, serta adapter penyimpanan lokal untuk pengujian mandiri.
-5. **Lapisan Konten (`content`):** Menyimpan seluruh data publik sanggar dalam format JSON terstruktur sehingga pembaruan informasi dapat dilakukan secara cepat dan aman.
+Produksi berjalan dengan kebijakan **Zero-Dummy Production**: seeding siswa contoh dinonaktifkan otomatis di lingkungan produksi (`NODE_ENV === "production"` / `VERCEL === "1"`).
+
+---
+
+## Peta Halaman dan API Endpoint
+
+### Halaman Web
+
+| Rute | Mode Render | Deskripsi |
+| :--- | :--- | :--- |
+| `/` | Static | Beranda: hero slider, statistik, ruang kabar & video, sorotan cepat, carousel akses cepat, tab 6 kelas & 6 layanan, mitra sekolah/sanggar |
+| `/about` | Static | Filosofi Nirwana, visi misi, sejarah, Surat Pengesahan Disparbud `400.6.1/094/2026`, rekam jejak pendiri, mitra & dukungan tokoh |
+| `/pengurus` | Static | Pohon Struktur Pengurus Terpadu 3 tingkat dengan 8 potret resmi pengurus dan foto keluarga besar instruktur |
+| `/programs` | Static | 3 bidang seni (Tari, Karawitan, Drama & Teater), 6 jenjang kelas tari, dan 6 layanan sanggar |
+| `/programs/[slug]` | SSG (6 rute) | Detail kurikulum, materi, sasaran peserta, dan tombol daftar langsung per kelas |
+| `/schedule` | Static | Jadwal latihan Sabtu 13.30 WIB (kartu mobile / tabel desktop), biaya resmi, dan peta lokasi latihan & sekretariat |
+| `/events` | Static | Agenda rutin (Pelatihan, Tengah Cawu, Akhir Cawu, Wisuda), Extravaganza pementasan, dan Prestasi 2026 |
+| `/events/[slug]` | SSG (5 rute) | Detail liputan acara, tanggal, lokasi, dan dokumentasi |
+| `/gallery` | Static | 10 video YouTube resmi dengan filter kategori & slider poster/dokumentasi foto |
+| `/registration` | Dynamic | Formulir pendaftaran daring tervalidasi penuh dengan aturan persetujuan wali (< 18 tahun) |
+| `/privacy` | Static | Kebijakan privasi data pendaftar siswa dan orang tua/wali |
+| `/admin/login` | Dynamic | Halaman masuk portal pengurus sanggar |
+| `/admin` | Dynamic | Dashboard operasional: ringkasan keuangan, pendaftar online, semua siswa, buku SPP bulanan, kartu per kelas, beasiswa, belum bayar, log audit, akun & keamanan |
+| `/robots.txt` & `/sitemap.xml` | Static | Konfigurasi perayapan dan peta situs SEO otomatis |
+
+### Endpoint API
+
+| Endpoint | Method | Akses | Fungsi |
+| :--- | :--- | :--- | :--- |
+| `/api/registrations` | `POST` | Publik | Submit pendaftaran daring (CSRF origin check, rate limit, Zod, honeypot, deduplikasi, email 3-in-1) |
+| `/api/registrations` | `GET` | Login Admin | Daftar seluruh pendaftar daring beserta ringkasan status |
+| `/api/registrations/[id]` | `PATCH`, `DELETE` | `SECRETARY+` / `TREASURER+` | Ubah status pendaftar atau hapus data pendaftar |
+| `/api/registrations/[id]/enroll` | `POST` | `SECRETARY+` | Konversi pendaftar menjadi siswa aktif + kirim email penerimaan |
+| `/api/students` | `GET`, `POST` | Login / `SECRETARY+` | Daftar siswa + ringkasan kas awal; tambah siswa baru |
+| `/api/students/[id]` | `PATCH`, `DELETE` | `SECRETARY+` / `TREASURER+` | Perbarui biodata/keaktifan/seragam/pembayaran awal atau hapus siswa (cascade SPP) |
+| `/api/spp` | `GET`, `PUT` | Login / `TREASURER+` | Ambil buku SPP periode `YYYY-MM`; catat status `PAID`/`PARTIAL`/`UNPAID` + nomor kuitansi |
+| `/api/spp/student/[id]` | `GET` | Login Admin | Ambil profil siswa dan matriks 12 bulan SPP (`?year=YYYY`) |
+| `/api/admin/auth/login` | `POST` | Publik (Origin Guard) | Autentikasi pengurus & penerbitan cookie sesi HttpOnly HMAC-SHA256 |
+| `/api/admin/auth/logout` | `POST` | Login Admin | Hapus sesi & catat log audit keluar |
+| `/api/admin/auth/me` | `GET` | Login Admin | Informasi identitas, username, dan role sesi aktif |
+| `/api/admin/auth/change-password` | `POST` | Login Admin | Ganti password akun pengurus aktif (verifikasi password lama) |
+| `/api/admin/users` | `GET`, `POST` | `SUPER_ADMIN` | Daftar dan tambah akun pengurus baru |
+| `/api/admin/users/[id]` | `PATCH`, `DELETE` | `SUPER_ADMIN` | Ubah role/status aktif/reset password atau hapus akun pengurus |
+| `/api/admin/audit` | `GET` | `SECRETARY+` | Ambil riwayat log audit aktivitas terbaru (`?limit=100`) |
+
+---
+
+## Model Basis Data (Prisma Schema)
+
+Skema lengkap pada [prisma/schema.prisma](./prisma/schema.prisma) mendefinisikan **5 model utama** dan **6 enum**:
+
+- **`Registration`** (`RegistrationStatus`: `PENDING`, `CONTACTED`, `ACCEPTED`, `REJECTED`) — data pendaftar daring beserta versi dan waktu persetujuan privasi.
+- **`Student`** (`PaymentStatus`, `MembershipStatus`, `UniformFulfillmentStatus`) — identitas siswa, penempatan kelas, `sppStartPeriod`, ukuran & status seragam, komponen biaya awal, beasiswa, nomor kuitansi `receiptNo`, serta relasi `sppRecords`.
+- **`MonthlySppRecord`** (`SppStatus`: `UNPAID`, `PARTIAL`, `PAID`, `WAIVED`) — catatan iuran per `(studentId, period)` dengan `receiptNo`, `paidAt`, `recordedBy`, dan `onDelete: Cascade`.
+- **`AdminUser`** (`AdminRole`: `SUPER_ADMIN`, `TREASURER`, `SECRETARY`, `STAFF`) — akun pengurus dengan `passwordHash` scrypt, flag `active`, dan `lastLoginAt`.
+- **`AuditLog`** — jejak audit permanen siapa melakukan aksi apa, pada entitas mana, dan kapan.
 
 ---
 
 ## Tumpukan Teknologi
 
-| Kategori | Teknologi | Peran dalam Sistem |
-| :--- | :--- | :--- |
-| Framework Web | Next.js 15 (App Router) & React 19 | Rendering halaman statis (SSG), dinamis (SSR), perutean API, dan optimasi SEO |
-| Bahasa Pemrograman | TypeScript 5.8 (Strict Mode) | Keamanan tipe menyeluruh dari lapisan konten, domain, hingga komponen antarmuka |
-| Styling & Tata Letak | Tailwind CSS 3.4 & CSS Custom Motion | Sistem warna konsisten, tata letak responsif tanpa luapan horizontal, dan animasi GPU halus |
-| Validasi & Formulir | React Hook Form 7 & Zod 3 | Validasi skema bersama di sisi klien maupun server dengan pesan galat berbahasa Indonesia |
-| Basis Data & ORM | Prisma 6 & PostgreSQL | Skema relasional data pendaftaran siswa (`Registration`) beserta status peninjauan |
-| Pengujian Otomatis | Vitest 3 | Pengujian unit (normalisasi nomor telepon, rate limiter) dan integrasi alur pendaftaran |
-| Linting & Kualitas | ESLint 9 & TypeScript Compiler | Menjaga kebersihan sintaksis, konsistensi kode, dan verifikasi tipe sebelum build |
-| Hosting Produksi | Vercel | Deployment otomatis dari branch `main` dengan distribusi jaringan global |
+| Kategori | Teknologi | Versi | Peran |
+| :--- | :--- | :--- | :--- |
+| Framework Web | Next.js (App Router) & React | `15.5.31` / `19.1.0` | Rendering SSG/SSR, API routes, optimasi SEO & aset |
+| Bahasa | TypeScript (Strict Mode) | `5.8.3` | Keamanan tipe lintas domain, API, dan UI |
+| Styling | Tailwind CSS | `3.4.17` | Desain responsif multi-breakpoint & sistem warna terpadu |
+| Validasi & Form | React Hook Form & Zod | `7.56.4` / `3.24.4` | Validasi bersama klien & server berbahasa Indonesia |
+| Penyimpanan Cloud | Prisma ORM & Vercel Blob | `6.8.2` / `3.0.1` | Persistensi cloud PostgreSQL & Private Blob Store (`sin1`) |
+| Email Otomatis | Nodemailer & Resend API | `11.1.0` | Pengiriman email 3-in-1 via Gmail SMTP atau Resend |
+| Pengujian | Vitest | `3.1.3` | 10 suite pengujian unit dan integrasi (43 skenario) |
+| Hosting | Vercel | Production | CI/CD otomatis dari branch `main` |
 
 ---
 
@@ -115,143 +292,147 @@ flowchart LR
 
 ```text
 nirwana-art-studio/
-├── content/                         # Data terstruktur sanggar (JSON)
-│   ├── events/events.json           # Agenda kegiatan & daftar prestasi
-│   ├── gallery/media.json           # Katalog 10 video YouTube resmi & dokumentasi
-│   ├── profile/organization.json    # Bagan struktur organisasi & daftar pengurus
-│   ├── profile/studio.json          # Hero slides, filosofi, pendiri, sekolah mitra
-│   ├── programs/programs.json       # Bidang seni, kelas reguler/privat, layanan studio
-│   └── schedule/schedule.json       # Jadwal rutin, biaya resmi, dan lokasi
+├── content/                               # Data konten publik terstruktur (JSON)
+│   ├── events/events.json                 # Agenda rutin, Extravaganza, & Prestasi 2026
+│   ├── gallery/media.json                 # Katalog 10 video YouTube & dokumentasi foto
+│   ├── profile/organization.json          # Pohon struktur 3 tingkat & 8 pengurus resmi
+│   ├── profile/studio.json                # Hero slides, filosofi, pendiri, sekolah mitra
+│   ├── programs/programs.json             # 3 bidang seni, 6 kelas tari, 6 layanan sanggar
+│   └── schedule/schedule.json             # Jadwal Sabtu 13.30 WIB, biaya resmi, lokasi
 ├── prisma/
-│   └── schema.prisma                # Model database Registration & enum status
+│   └── schema.prisma                      # 5 model relasional + 6 enum PostgreSQL
 ├── public/
-│   ├── fonts/                       # Font lokal Plus Jakarta Sans & Tabler Icons
-│   └── images/                      # Cover banner, logo resmi, poster, thumbnail video
+│   ├── audio/                             # Musik latar ambient sanggar
+│   └── images/sanggar/                    # Logo, Surat Pengesahan Disparbud, 6 foto kelas, 8 potret pengurus, poster & event
 ├── src/
-│   ├── app/                         # Rute publik, endpoint API, error/loading boundary, SEO
-│   ├── config/                      # Validasi environment, identitas situs, aturan keamanan
-│   ├── infrastructure/              # Klien Prisma, rate limiter, notifier aman
-│   ├── modules/                     # Modul bisnis (profile, programs, schedule, gallery, events, registration)
-│   └── shared/components/           # Header, Footer, Hero, Carousel, Tabs, Splash, Motion
+│   ├── app/
+│   │   ├── (public)/                      # Halaman publik (/, about, pengurus, programs, schedule, events, gallery, registration, privacy)
+│   │   ├── admin/                         # Portal admin (/admin & /admin/login)
+│   │   └── api/                           # 14 endpoint REST (registrations, students, spp, spp/student, admin/auth, admin/users, admin/audit)
+│   ├── config/                            # Validasi env, identitas situs, konfigurasi keamanan
+│   ├── infrastructure/
+│   │   ├── database/                      # Prisma client, Vercel Blob JSON adapter, Atomic JSON store
+│   │   ├── email/                         # SafeRegistrationNotifier (3-in-1 Gmail SMTP / Resend)
+│   │   └── security/                      # HMAC session, scrypt hash, rate limiter, CSRF/origin guard
+│   ├── modules/
+│   │   ├── admin-users/                   # Domain RBAC, repo multi-backend, panel Akun & Keamanan
+│   │   ├── audit/                         # Domain audit log, repo multi-backend, panel Log Aktivitas
+│   │   ├── events/                        # Konten agenda & prestasi
+│   │   ├── gallery/                       # Konten galeri & GalleryExplorer
+│   │   ├── profile/                       # Konten profil & struktur pengurus
+│   │   ├── programs/                      # Konten bidang seni, kelas, & layanan
+│   │   ├── registration/                  # Validasi, use-case submit & enroll, repo, formulir
+│   │   ├── schedule/                      # Konten jadwal & rincian biaya
+│   │   ├── spp/                           # Mesin SPP pintar, matriks 12 bulan, repo, SppLedgerPanel, PaymentReceiptModal
+│   │   └── students/                      # Kalkulasi tagihan, use-case CRUD, repo, AdminDashboardClient, StudentFormModal, StudentDetailDrawer
+│   └── shared/
+│       ├── components/                    # SiteHeader, SiteFooter, HeroCarousel, NewsRoomTabs, ProgramsAndServicesTabs, SpotlightCardCarousel, BackgroundAudioPlayer, PageBanner
+│       └── utils/                         # CSV builder & template tautan WhatsApp 1 klik
 ├── tests/
-│   ├── unit/                        # Uji normalisasi telepon & pembatas permintaan
-│   └── integration/                 # Uji menyeluruh alur submit pendaftaran
-├── LICENSE                          # Lisensi MIT
-└── package.json                     # Skrip proyek & daftar dependensi
+│   ├── unit/                              # 8 file uji unit (auth, billing, blob, enterprise RBAC/SPP/WA, file repo, phone, rate-limit, request-guard)
+│   └── integration/                       # 2 file uji integrasi (submit-registration, manage-registrations -> enroll)
+├── .env.example                           # Templat seluruh variabel lingkungan
+├── LICENSE                                # Lisensi MIT
+└── package.json                           # Skrip proyek & dependensi
 ```
 
 ---
 
-## Manajemen Konten Terstruktur
+## Standar Keamanan, Performa, dan Responsif
 
-Seluruh teks, jadwal, biaya, foto, tautan video, dan daftar pengurus dipisahkan ke dalam direktori `content/` agar mudah diperbarui tanpa mengubah struktur kode React:
-
-| Berkas JSON | Isi Data yang Dikelola |
-| :--- | :--- |
-| `content/profile/studio.json` | Slide hero beranda, statistik angka sanggar, filosofi, legalitas, rekam jejak pendiri, daftar sekolah mitra, dan dukungan tokoh |
-| `content/profile/organization.json` | Hierarki struktur organisasi 3 tingkat serta profil dan foto jajaran pengurus dan instruktur |
-| `content/programs/programs.json` | 3 pilar bidang seni, 5 jenjang kelas reguler, kelas privat, kurikulum per kelas, serta 6 layanan profesional studio |
-| `content/schedule/schedule.json` | Hari dan jam latihan rutin, status ketersediaan tiap kelas, serta rincian biaya pendaftaran, SPP, dan seragam |
-| `content/events/events.json` | Daftar acara terpublikasi, liputan pementasan, workshop, serta daftar prestasi siswa dan sekolah binaan |
-| `content/gallery/media.json` | Daftar video YouTube resmi `@NirwanaStudio-u5y` beserta kategori, durasi, dan tautan dokumentasi |
-
----
-
-## Alur Pendaftaran Siswa dan Basis Data
-
-Endpoint `POST /api/registrations` memproses pendaftaran siswa baru melalui tahapan berikut:
-
-1. **Perlindungan Laju Permintaan:** Setiap alamat IP dibatasi maksimal 5 permintaan dalam jendela 15 menit guna mencegah pengiriman massal otomatis.
-2. **Validasi Skema Zod:** Memeriksa nama lengkap, usia, nomor telepon/WhatsApp, pilihan program kelas, persetujuan kebijakan privasi, serta memeriksa kolom umpan (*honeypot*) untuk menyaring bot secara senyap.
-3. **Aturan Perlindungan Peserta di Bawah Umur:** Apabila usia pendaftar kurang dari 18 tahun, sistem mewajibkan pengisian nama orang tua atau wali beserta kotak centang persetujuan wali.
-4. **Normalisasi Telepon:** Nomor telepon lokal (`08...`, `+62...`, atau `62...`) dinormalisasi menjadi format standar internasional Indonesia (`+62...`) sebelum disimpan.
-5. **Strategi Penyimpanan Ganda:** Saat variabel `DATABASE_URL` bertipe PostgreSQL aktif, data disimpan otomatis ke tabel `registrations` melalui `PrismaRegistrationRepository`. Saat dijalankan secara lokal tanpa PostgreSQL, sistem beralih ke `FileRegistrationRepository` (`data/registrations.json`) agar pengujian tetap berjalan lancar.
-
----
-
-## Standar Keamanan dan Performa
-
-1. **Header Keamanan HTTP (`next.config.ts`):** Menerapkan *Content Security Policy* (CSP) ketat pada mode produksi, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, dan `Permissions-Policy`.
-2. **Perlindungan Data Pribadi (PII):** Sistem pencatatan notifikasi menyamarkan data sensitif sehingga nomor telepon dan alamat surel pendaftar tidak pernah tercetak polos ke log server.
-3. **Aset Lokal & Bebas Kebocoran Jaringan:** Font `Plus Jakarta Sans`, ikon, logo, poster, serta seluruh thumbnail video disimpan secara lokal di `public/` untuk mempercepat pemuatan halaman dan mencegah ketergantungan penuh pada server pihak ketiga.
-4. **Aksesibilitas:** Mendukung navigasi papan ketik, tautan lompat langsung ke konten utama (*skip link*), label ARIA pada modal serta tab, dan menonaktifkan animasi berat secara otomatis bagi perangkat dengan pengaturan `prefers-reduced-motion`.
+1. **Keamanan Aplikasi:**
+   - Cookie sesi admin `HttpOnly`, `SameSite=Lax`, `Secure` (di produksi), ditandatangani HMAC-SHA256 dengan validasi panjang secret minimal 32 karakter.
+   - Proteksi CSRF lewat verifikasi `Origin`/`Referer` (`isOriginAllowed`) pada seluruh endpoint mutasi, pembatas ukuran body JSON (`readJsonBodyWithLimit`), rate limiter berbasis IP, dan validasi ID ketat (`isValidRecordId`).
+   - Header HTTP ketat pada `next.config.ts` (CSP produksi, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) dan `Cache-Control: no-store` pada seluruh respons API sensitif.
+   - Tidak ada data PII siswa yang disimpan di `localStorage` browser maupun tercetak polos ke log server.
+2. **Optimasi Aset & Render:**
+   - Gambar berat telah dikompresi di bawah 200 KB (`surat-pengesahan-disparbud-2026.jpg`, `kelas-tawing.jpg`, `kelas-lumaksono.jpg`).
+   - Seluruh halaman statis/SSG diprerender saat build (`25/25` rute statis) dengan shared first-load JS ringkas (~103 kB).
+3. **Desain Responsif Teruji (360px hingga 1440px+):**
+   - Diverifikasi langsung di browser pada viewport HP (`390x844`), Tablet (`768x1024`), dan Desktop (`1280x800`) dengan hasil **0 horizontal overflow**, **0 gambar rusak**, **0 error console**, target sentuh minimal **44x44px**, label tab terbaca penuh di perangkat sentuh, dan bebas tumpukan elemen melayang.
 
 ---
 
 ## Panduan Menjalankan Secara Lokal
 
 ### Prasyarat
-
-Pastikan perangkat sudah memasang **Node.js versi 20 atau lebih baru** dan **npm**. PostgreSQL bersifat opsional untuk pratinjau lokal, namun disarankan untuk lingkungan produksi.
+- **Node.js 20+** dan **npm**
+- PostgreSQL bersifat opsional untuk pengembangan lokal (otomatis menggunakan fallback `data/*.json` bila `DATABASE_URL` dan `BLOB_READ_WRITE_TOKEN` kosong).
 
 ### Langkah Instalasi
-
-1. Kloning repositori ke perangkat lokal:
 
 ```bash
 git clone https://github.com/YerikhoArfensiasEffendi/nirwana-art-studio.git
 cd nirwana-art-studio
-```
-
-2. Pasang seluruh dependensi (skrip `postinstall` otomatis menjalankan `prisma generate`):
-
-```bash
 npm install
-```
-
-3. Salin templat konfigurasi lingkungan apabila ingin menyambungkan PostgreSQL lokal:
-
-```bash
 cp .env.example .env.local
-```
-
-4. Jalankan server pengembangan:
-
-```bash
 npm run dev
 ```
 
-5. Buka peramban dan akses `http://127.0.0.1:3470/`.
+Buka browser ke:
+- Website Publik: `http://127.0.0.1:3470/`
+- Portal Admin: `http://127.0.0.1:3470/admin/login`
 
-### Variabel Lingkungan
+---
 
-| Variabel | Wajib | Keterangan |
-| :--- | :--- | :--- |
-| `APP_URL` | Opsional | URL dasar situs untuk metadata SEO dan OpenGraph (bawaan `http://127.0.0.1:3470`) |
-| `DATABASE_URL` | Wajib di Produksi | String koneksi PostgreSQL untuk menyimpan data pendaftaran siswa via Prisma |
-| `REGISTRATION_NOTIFY_EMAIL` | Opsional | Alamat surel tujuan notifikasi pendaftaran masuk |
+## Konfigurasi Variabel Lingkungan
+
+Salin `.env.example` ke `.env.local` (atau atur di **Vercel Project Settings -> Environment Variables**):
+
+| Variabel | Wajib di Produksi | Keterangan |
+| :--- | :---: | :--- |
+| `APP_URL` | Ya | URL kanonik situs (`https://nirwana-art-studio.vercel.app`) untuk SEO dan validasi `Origin` |
+| `BLOB_READ_WRITE_TOKEN` | Salah satu (Blob / DB) | Token Vercel Blob Private Store untuk penyimpanan cloud live |
+| `DATABASE_URL` | Salah satu (DB / Blob) | String koneksi PostgreSQL Prisma (prioritas tertinggi bila diisi) |
+| `ADMIN_USERNAME` | Ya | Username akun master cadangan admin |
+| `ADMIN_PASSWORD_HASH` | Disarankan | Hash scrypt (`scrypt$<saltHex>$<hashHex>`) pengganti password plaintext |
+| `ADMIN_SESSION_SECRET` | Ya | Kunci rahasia penandatanganan sesi minimal 32 karakter acak |
+| `SMTP_HOST` | Opsional (Email) | Host SMTP (default `smtp.gmail.com`) |
+| `SMTP_PORT` | Opsional (Email) | Port SMTP TLS (default `465`) |
+| `SMTP_USER` | Opsional (Email) | Alamat email Gmail sanggar untuk mengirim email 3-in-1 |
+| `SMTP_PASS` | Opsional (Email) | 16 digit Google App Password (bukan password login akun) |
+| `EMAIL_API_KEY` | Opsional (Email) | Alternatif Resend API key bila tidak memakai Gmail SMTP |
+| `EMAIL_FROM` | Opsional (Email) | Nama & alamat pengirim email (contoh `Nirwana Art Studio <email@gmail.com>`) |
+| `EMAIL_TO` | Opsional (Email) | Alamat email admin penerima notifikasi pendaftar baru |
+| `RATE_LIMIT_STORE_URL` | Opsional | URL shared store untuk rate limiter lintas instance |
 
 ---
 
 ## Pengujian dan Validasi Kualitas
 
-Sebelum melakukan rilis atau penggabungan kode, jalankan seluruh rangkaian verifikasi berikut:
-
-| Perintah | Tujuan Verifikasi |
+| Perintah | Cakupan Verifikasi |
 | :--- | :--- |
-| `npm run typecheck` | Memastikan nol galat tipe TypeScript pada seluruh berkas proyek |
-| `npm run lint` | Memeriksa kepatuhan aturan ESLint dan praktik terbaik Next.js |
-| `npm run test` | Menjalankan 10 skenario uji unit dan integrasi menggunakan Vitest |
-| `npm run build` | Membangun bundel produksi teroptimasi untuk 26 rute statis/SSG dan endpoint API |
-| `npm run start` | Menjalankan hasil build produksi secara lokal pada port `3470` |
+| `npm run typecheck` | Pemeriksaan tipe TypeScript ketat (`tsc --noEmit`) |
+| `npm run lint` | Pemeriksaan ESLint & aturan Next.js (`next lint`) |
+| `npm run test` | Menjalankan 10 suite pengujian Vitest (43 kasus uji unit & integrasi) |
+| `npm run build` | Build produksi Next.js (prarender 25 halaman statis/SSG + kompilasi 14 API route) |
+| `npm run prisma:validate` | Validasi sintaksis dan relasi skema `prisma/schema.prisma` |
+| `npm run db:push` | Sinkronisasi skema Prisma ke database PostgreSQL |
+
+Cakupan 10 file pengujian di direktori `tests/`:
+- `tests/unit/enterprise-admin.test.ts` — RBAC 4 role, multi-akun pengurus, sesi token, mesin SPP pintar (bebas tunggakan pramasuk, jatuh tempo tanggal 10, anti dobel hitung bulan 1, jeda `ON_LEAVE`, matriks 12 bulan), template WhatsApp, dan log audit.
+- `tests/unit/student-billing.test.ts` — kalkulator tagihan awal, beasiswa persentase & cicilan, `receiptNo`, lifecycle CRUD, dan retry bentrok kode siswa `P2002`.
+- `tests/unit/blob-repositories.test.ts` — persistensi repositori Vercel Blob untuk siswa dan pendaftar.
+- `tests/unit/admin-auth.test.ts` — hashing & verifikasi scrypt, tanda tangan & kedaluwarsa cookie HMAC.
+- `tests/unit/request-guard.test.ts` — proteksi CSRF `Origin`, batas ukuran JSON, dan validasi ID.
+- `tests/unit/phone.test.ts` — normalisasi & validasi nomor WhatsApp Indonesia.
+- `tests/unit/rate-limiter.test.ts` — pembatasan permintaan berbasis jendela waktu.
+- `tests/unit/file-registration-repository.test.ts` — penyimpanan atomik JSON lokal.
+- `tests/integration/submit-registration.test.ts` — alur validasi, honeypot, persetujuan wali, dan deduplikasi pendaftaran publik.
+- `tests/integration/manage-registrations.test.ts` — alur end-to-end daftar daring -> inbox admin -> ubah status -> konversi siswa -> blokir konversi ganda -> hapus.
 
 ---
 
-## Deployment Produksi
+## Deployment Produksi di Vercel
 
-Proyek ini terhubung langsung ke **Vercel** melalui integrasi GitHub. Setiap perubahan yang didorong ke branch `main` akan memicu proses build dan deployment otomatis ke:
+Repositori terhubung langsung ke **Vercel** melalui integrasi GitHub. Setiap `push` ke branch `main` otomatis membangun dan merilis versi terbaru ke:
 
 **https://nirwana-art-studio.vercel.app**
 
-Untuk mengaktifkan penyimpanan permanen formulir pendaftaran pada lingkungan produksi:
-
-1. Siapkan layanan basis data PostgreSQL (seperti Neon atau Supabase).
-2. Masukkan variabel `DATABASE_URL` dan `APP_URL=https://nirwana-art-studio.vercel.app` pada pengaturan Environment Variables di dasbor Vercel.
-3. Jalankan migrasi skema Prisma ke basis data produksi:
-
-```bash
-npx prisma migrate deploy
-```
+Ringkasan checklist aktivasi produksi:
+1. Hubungkan **Vercel Blob Private Store** (`BLOB_READ_WRITE_TOKEN`) atau database **PostgreSQL** (`DATABASE_URL` + `npx prisma db push`).
+2. Pastikan `APP_URL`, `ADMIN_USERNAME`, `ADMIN_PASSWORD_HASH`, dan `ADMIN_SESSION_SECRET` sudah terpasang di Environment Variables Vercel.
+3. Opsional: isi `SMTP_USER`, `SMTP_PASS`, `EMAIL_FROM`, dan `EMAIL_TO` untuk mengaktifkan otomasi email 3-in-1 (notifikasi admin, auto-reply pendaftar, dan email penerimaan siswa).
 
 ---
 
@@ -259,6 +440,6 @@ npx prisma migrate deploy
 
 Dirancang dan dikembangkan oleh **[Yerikho Arfensias Effendi](https://github.com/YerikhoArfensiasEffendi)** untuk **Nirwana Art Studio Wonosobo**.
 
-Proyek ini didistribusikan di bawah ketentuan **MIT License**. Informasi lengkap mengenai hak penggunaan, penyalinan, dan modifikasi tersedia pada berkas [LICENSE](./LICENSE).
+Didistribusikan di bawah lisensi **MIT** ([LICENSE](./LICENSE)).
 
 Hak cipta &copy; 2026 **Yerikho Arfensias Effendi**.
