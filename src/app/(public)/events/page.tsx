@@ -47,7 +47,7 @@ export default function EventsPage() {
         title="Agenda Rutin, Extravaganza & Prestasi 2026"
         subtitle="Dari latihan rutin tiap Sabtu, penilaian cawu, wisuda, pentas Extravaganza, hingga prestasi anak-anak sanggar di berbagai panggung seni."
         breadcrumbLabel="Agenda & Prestasi"
-        image="/images/gallery/kolaborasi.jpg"
+        image="/images/sanggar/event-kolaborasi-kuda-kepang.jpg"
       />
 
       {/* 1. Agenda Rutin */}

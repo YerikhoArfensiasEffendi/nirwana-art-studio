@@ -120,7 +120,7 @@ export default function HomePage() {
           className="group relative min-h-[240px] sm:min-h-[320px] lg:min-h-[340px] flex items-end p-6 sm:p-10 lg:p-12 overflow-hidden bg-[#0B3B66]"
         >
           <img
-            src="/images/gallery/peresmian-allure.jpg"
+            src="/images/sanggar/layanan/event-tari-01.jpg"
             alt="Profil Nirwana Art Studio Wonosobo"
             loading="lazy"
             decoding="async"

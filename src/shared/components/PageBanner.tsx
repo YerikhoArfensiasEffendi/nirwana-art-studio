@@ -18,7 +18,7 @@ export function PageBanner({
   title,
   subtitle,
   breadcrumbLabel,
-  image = "/images/gallery/peresmian-allure.jpg"
+  image = "/images/sanggar/layanan/event-tari-01.jpg"
 }: PageBannerProps) {
   return (
     <section className="relative w-full pt-24 pb-10 sm:pt-28 sm:pb-14 lg:pt-36 lg:pb-20 overflow-hidden bg-[#70091A] text-white border-b-[4px] border-[#D4AF37]">

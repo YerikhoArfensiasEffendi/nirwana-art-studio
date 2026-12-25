@@ -5,7 +5,7 @@
       "youtubeId": "BkWLsAJaDQU",
       "title": "Teaser Utama Nirwana Art Studio Wonosobo (4m 25s)",
       "category": "Profil & Teaser",
-      "thumbnail": "/images/gallery/teaser-utama.jpg",
+      "thumbnail": "/images/sanggar/hero-nirwana.jpg",
       "url": "https://www.youtube.com/watch?v=BkWLsAJaDQU",
       "caption": "Profil visual dan cuplikan pementasan resmi Nirwana Art Studio Wonosobo."
     },
@@ -14,7 +14,7 @@
       "youtubeId": "t2CYsC1y2PI",
       "title": "Dokumentasi Peresmian (Grand Launching) Allure Square Wonosobo",
       "category": "Peresmian",
-      "thumbnail": "/images/gallery/peresmian-allure.jpg",
+      "thumbnail": "/images/sanggar/layanan/event-tari-01.jpg",
       "url": "https://www.youtube.com/watch?v=t2CYsC1y2PI",
       "caption": "Momen peresmian resmi Nirwana Art Studio Wonosobo pada 13 November 2026."
     },
@@ -32,7 +32,7 @@
       "youtubeId": "oEyJiXoOoE4",
       "title": "Teaser 2 Nirwana Art Studio (3m 00s)",
       "category": "Profil & Teaser",
-      "thumbnail": "/images/gallery/teaser-dua.jpg",
+      "thumbnail": "/images/sanggar/layanan/kelas-06.jpg",
       "url": "https://www.youtube.com/watch?v=oEyJiXoOoE4",
       "caption": "Cuplikan semangat berkesenian murid dan instruktur NASW."
     },
@@ -41,7 +41,7 @@
       "youtubeId": "buZeql41lO8",
       "title": "Aktivitas Latihan Siswa NASW",
       "category": "Kegiatan Murid",
-      "thumbnail": "/images/gallery/siswa-latihan.jpg",
+      "thumbnail": "/images/sanggar/latihan-rutin-don-bosco.jpg",
       "url": "https://www.youtube.com/watch?v=buZeql41lO8",
       "caption": "Suasana latihan rutin mingguan siswa Nirwana Art Studio Wonosobo."
     },
@@ -50,7 +50,7 @@
       "youtubeId": "NO-SfXUEysk",
       "title": "NASW Instruktur — Eksplorasi Gerak & Repertoar",
       "category": "Instruktur",
-      "thumbnail": "/images/gallery/instruktur-1.jpg",
+      "thumbnail": "/images/sanggar/tim-instruktur-muda.jpg",
       "url": "https://www.youtube.com/watch?v=NO-SfXUEysk",
       "caption": "Penampilan dan gerak repertoar dari tim instruktur muda NASW."
     },
@@ -59,7 +59,7 @@
       "youtubeId": "49LsYPhXZcA",
       "title": "Instruktur NIRWANA — Penampilan & Tata Rias Tari",
       "category": "Instruktur",
-      "thumbnail": "/images/gallery/instruktur-2.jpg",
+      "thumbnail": "/images/sanggar/layanan/makeup-02.jpg",
       "url": "https://www.youtube.com/watch?v=49LsYPhXZcA",
       "caption": "Dokumentasi koreografi dan tata busana tim instruktur Nirwana Art Studio."
     },
@@ -68,7 +68,7 @@
       "youtubeId": "JDmb55zaFUA",
       "title": "Kolaborasi Seni & Jejaring Sanggar",
       "category": "Kolaborasi",
-      "thumbnail": "/images/gallery/kolaborasi.jpg",
+      "thumbnail": "/images/sanggar/event-kolaborasi-kuda-kepang.jpg",
       "url": "https://www.youtube.com/watch?v=JDmb55zaFUA",
       "caption": "Sinergi berkesenian bersama komunitas dan sanggar mitra."
     },
@@ -77,7 +77,7 @@
       "youtubeId": "6BPkm7fNk4A",
       "title": "Kesan & Pesan Belajar di Nirwana Art Studio (Bagian 1)",
       "category": "Testimoni",
-      "thumbnail": "/images/gallery/testimoni-1.jpg",
+      "thumbnail": "/images/sanggar/layanan/kelas-04.jpg",
       "url": "https://www.youtube.com/watch?v=6BPkm7fNk4A",
       "caption": "Cerita dan pengalaman langsung dari murid serta wali murid NASW."
     },
@@ -86,7 +86,7 @@
       "youtubeId": "oWdYogy9yGc",
       "title": "Kesan & Pesan Belajar di Nirwana Art Studio (Bagian 2)",
       "category": "Testimoni",
-      "thumbnail": "/images/gallery/testimoni-2.jpg",
+      "thumbnail": "/images/sanggar/layanan/kelas-05.jpg",
       "url": "https://www.youtube.com/watch?v=oWdYogy9yGc",
       "caption": "Respon positif orang tua dan antusiasme siswa mengikuti kelas tari reguler."
     }
@@ -104,33 +104,33 @@
       "id": "photo-launching",
       "title": "Momen Peresmian Allure Square Wonosobo",
       "category": "Peresmian",
-      "src": "/images/gallery/peresmian-allure.jpg",
+      "src": "/images/sanggar/layanan/event-tari-01.jpg",
       "alt": "Peresmian Nirwana Art Studio Wonosobo di Allure Square",
-      "source": "YouTube Resmi @NirwanaStudio-u5y"
+      "source": "Dokumentasi Resmi Nirwana Art Studio Wonosobo"
     },
     {
       "id": "photo-latihan",
       "title": "Latihan Rutin Siswa di Training Center Don Bosco",
       "category": "Kegiatan Murid",
-      "src": "/images/gallery/siswa-latihan.jpg",
-      "alt": "Latihan rutin siswa Nirwana Art Studio Wonosobo",
-      "source": "YouTube Resmi @NirwanaStudio-u5y"
+      "src": "/images/sanggar/latihan-rutin-don-bosco.jpg",
+      "alt": "Latihan rutin siswa Nirwana Art Studio Wonosobo di Training Center Don Bosco",
+      "source": "Dokumentasi Resmi Nirwana Art Studio Wonosobo"
     },
     {
       "id": "photo-instruktur",
       "title": "Tim Instruktur Muda Nirwana Art Studio",
       "category": "Instruktur",
-      "src": "/images/gallery/instruktur-1.jpg",
+      "src": "/images/sanggar/tim-instruktur-muda.jpg",
       "alt": "Tim instruktur muda Nirwana Art Studio Wonosobo",
-      "source": "YouTube Resmi @NirwanaStudio-u5y"
+      "source": "Dokumentasi Resmi Nirwana Art Studio Wonosobo"
     },
     {
       "id": "photo-kolaborasi",
       "title": "Kolaborasi Seni Budaya Lintas Daerah",
       "category": "Kolaborasi",
-      "src": "/images/gallery/kolaborasi.jpg",
+      "src": "/images/sanggar/event-kolaborasi-kuda-kepang.jpg",
       "alt": "Kolaborasi kesenian Nirwana Art Studio Wonosobo",
-      "source": "YouTube Resmi @NirwanaStudio-u5y"
+      "source": "Dokumentasi Resmi Nirwana Art Studio Wonosobo"
     },
     {
       "id": "photo-jingle",

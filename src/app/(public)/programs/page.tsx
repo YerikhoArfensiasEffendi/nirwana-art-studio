@@ -26,7 +26,7 @@ export default function ProgramsPage() {
         title="Bidang Seni, Jenjang Kelas & Layanan Sanggar"
         subtitle="Belajar tari, karawitan, serta drama dan teater bersama di sanggar. Dari langkah pertama anak usia dini hingga olah rasa dan pementasan dewasa."
         breadcrumbLabel="Program & Kelas"
-        image="/images/gallery/siswa-latihan.jpg"
+        image="/images/sanggar/latihan-rutin-don-bosco.jpg"
       />
 
       {/* 3 Bidang Seni (Editorial Open Columns — Tanpa Card) */}
