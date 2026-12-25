@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { SITE_CONFIG } from "@/config/site";
 import { getEnv } from "@/config/env";
 import "./globals.css";
+import "./viewport-clip.css";
 
 const appUrl = getEnv().APP_URL;
 

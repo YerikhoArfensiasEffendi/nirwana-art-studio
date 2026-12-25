@@ -60,7 +60,7 @@ export function SpotlightCardCarousel({
   };
 
   return (
-    <section className="w-full bg-white py-12 sm:py-16 lg:py-24">
+    <section className="w-full overflow-x-clip bg-white py-12 sm:py-16 lg:py-24">
       <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top split heading */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6 items-start mb-8 sm:mb-12">

@@ -93,7 +93,7 @@ export default function HomePage() {
   ];
 
   return (
-    <div className="w-full overflow-x-hidden">
+    <div className="w-full overflow-x-clip">
       {/* 1. Full-Bleed Hero Slider */}
       <HeroCarousel slides={profile.heroSlides} />
 
@@ -111,7 +111,7 @@ export default function HomePage() {
       <CulturalMarquee items={MARQUEE_ITEMS} />
 
       {/* 4. Two-Column Full-Bleed Highlight Banners */}
-      <section aria-label="Sorotan Cepat" className="w-full grid grid-cols-1 md:grid-cols-2">
+      <section aria-label="Sorotan Cepat" className="w-full grid grid-cols-1 md:grid-cols-2 overflow-x-clip">
         <Link
           href="/about"
           data-reveal="left"

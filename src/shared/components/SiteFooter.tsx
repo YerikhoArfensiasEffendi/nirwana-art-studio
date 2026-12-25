@@ -4,12 +4,12 @@ import { SplitRevealText } from "@/shared/components/KineticMotion";
 
 export function SiteFooter() {
   return (
-    <footer className="relative w-full bg-transparent text-slate-200">
+    <footer className="relative w-full overflow-x-clip bg-transparent text-slate-200">
       {/* Isolated Exact-Pixel 1200px-Period 3-Layer Animated Wave (auto-pauses off-screen) */}
       <div
         aria-hidden="true"
         data-ambient-motion=""
-        className="footer-wave-stage relative w-full h-[92px] sm:h-[116px] overflow-hidden leading-none select-none bg-transparent -mb-[2px]"
+        className="footer-wave-stage relative w-full h-[92px] sm:h-[116px] overflow-clip leading-none select-none bg-transparent -mb-[2px]"
       >
         {/* Back wave — warm translucent gold (Gunungan accent) */}
         <svg

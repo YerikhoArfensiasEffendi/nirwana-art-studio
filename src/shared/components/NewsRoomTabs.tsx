@@ -80,7 +80,7 @@ export function NewsRoomTabs({
   const activeDock = dockTabs.find((t) => t.id === activeTab) ?? dockTabs[0];
 
   return (
-    <section className="w-full bg-gradient-to-b from-white to-slate-50 py-12 sm:py-16 lg:py-24">
+    <section className="w-full overflow-x-clip bg-gradient-to-b from-white to-slate-50 py-12 sm:py-16 lg:py-24">
       <div className="w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Top Header Row */}
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-5 sm:gap-6 mb-7 sm:mb-10">

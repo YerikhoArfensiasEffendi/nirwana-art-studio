@@ -55,7 +55,7 @@ export function HeroCarousel({ slides }: HeroCarouselProps) {
       data-in-view={inView ? "true" : "false"}
       aria-label="Sorotan Utama Nirwana Art Studio Wonosobo"
       style={{ contain: "layout paint" }}
-      className="relative w-full h-[76svh] min-h-[460px] sm:h-[85svh] sm:min-h-[560px] lg:h-[100svh] lg:min-h-[640px] max-h-[940px] overflow-hidden bg-[#0B3B66]"
+      className="relative w-full h-[76svh] min-h-[460px] sm:h-[85svh] sm:min-h-[560px] lg:h-[100svh] lg:min-h-[640px] max-h-[940px] overflow-clip bg-[#0B3B66]"
     >
       <h1 className="sr-only">
         Nirwana Art Studio Wonosobo — Meraih Prestasi, Budaya Lestari

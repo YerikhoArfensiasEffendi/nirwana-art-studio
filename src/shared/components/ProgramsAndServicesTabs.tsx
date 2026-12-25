@@ -55,7 +55,7 @@ export function ProgramsAndServicesTabs({
   ];
 
   return (
-    <section className="relative w-full bg-gradient-to-b from-white to-slate-50 pt-12 sm:pt-16 lg:pt-24 pb-0">
+    <section className="relative w-full overflow-x-clip bg-gradient-to-b from-white to-slate-50 pt-12 sm:pt-16 lg:pt-24 pb-0">
       {/* Header Row with Vertical Hover-Expand Icon Dock Pinned to Far Left beside "Jenjang" */}
       <div className="relative w-full mb-7 sm:mb-10">
         {/* Horizontal readable pills on < lg, vertical hover-expand icon dock on lg+ */}

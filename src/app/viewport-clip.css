@@ -1,0 +1,21 @@
+/* Prevent Safari/WebKit horizontal scroll gaps and nested overflow-y:auto containers
+   without breaking position:sticky elements (e.g., NewsRoomTabs vertical dock). */
+html,
+body {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  overscroll-behavior-x: none;
+}
+
+#main-content {
+  overflow-x: clip;
+}
+
+.footer-wave-stage {
+  overflow: clip;
+}
+
+.group\/marquee {
+  overflow: clip;
+}
