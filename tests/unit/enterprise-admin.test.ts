@@ -82,6 +82,9 @@ describe("Enterprise Multi-Account RBAC & AdminUserRepository", () => {
     expect(dinta?.role).toBe("TREASURER");
     expect(dinta && verifyScryptPasswordHash("DintaNasw#2026", dinta.passwordHash)).toBe(true);
 
+    const damar = await repo.findByUsername("damar");
+    expect(damar?.role).toBe("SUPER_ADMIN");
+
     const created = await repo.create({
       username: "vivi",
       displayName: "Vivi (Pendidikan)",

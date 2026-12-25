@@ -60,7 +60,7 @@ export const DEFAULT_STAFF_ACCOUNTS: readonly {
     id: "adm-damar-nasw",
     username: "damar",
     displayName: "Damar (Media & Operasional)",
-    role: "STAFF",
+    role: "SUPER_ADMIN",
     initialPassword: "DamarNasw#2026"
   }
 ];
