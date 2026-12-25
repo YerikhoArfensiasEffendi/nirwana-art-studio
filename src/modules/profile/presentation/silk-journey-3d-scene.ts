@@ -1,5 +1,18 @@
 import * as THREE from "three";
 
+export interface SpatialAnchorProjection {
+  readonly index: number;
+  readonly visible: boolean;
+  readonly x: number;
+  readonly y: number;
+  readonly scale: number;
+  readonly opacity: number;
+  readonly blurPx: number;
+  readonly zIndex: number;
+  readonly proximity: number;
+  readonly isInteractive: boolean;
+}
+
 export interface SilkJourney3DController {
   readonly setProgress: (progress: number) => void;
   readonly setPointer: (nx: number, ny: number) => void;
@@ -1214,7 +1227,8 @@ function buildMonumentByChapter(
 export function createSilkJourney3DScene(
   canvas: HTMLCanvasElement,
   totalStops: number,
-  climaxIndex: number
+  climaxIndex: number,
+  onProjectAnchors?: (projections: readonly SpatialAnchorProjection[]) => void
 ): SilkJourney3DController | null {
   let renderer: THREE.WebGLRenderer;
   try {
@@ -1351,28 +1365,26 @@ export function createSilkJourney3DScene(
     })
   };
 
-  // Compute graceful sinuous 3D coordinates for every monument along -Z
+  // Compute graceful sinuous 3D coordinates for every monument + paired silk waypoint along -Z
   const stopSpacing = 6.8;
   const monumentPoints: THREE.Vector3[] = [];
   const silkWaypoints: THREE.Vector3[] = [];
 
   for (let i = 0; i < totalStops; i++) {
-    const isLast = i === totalStops - 1;
-    // Frame monuments cleanly opposite desktop editorial text overlays
-    const x = isLast ? 0 : i % 2 === 0 ? 1.85 : -1.85;
-    const y = Math.sin(i * 0.85) * 0.64;
+    // Alternate left/right consistently (including 2026 Gunungan Finale on the right beside its story)
+    const x = i % 2 === 0 ? 1.85 : -1.85;
+    const y = Math.sin(i * 0.85) * 0.52;
     const z = -i * stopSpacing;
     monumentPoints.push(new THREE.Vector3(x, y, z));
 
-    // Thread the fine silk curve gracefully in front & around each monument's base
-    const silkOffsetX = isLast ? 0 : i % 2 === 0 ? -0.45 : 0.45;
-    silkWaypoints.push(new THREE.Vector3(x + silkOffsetX, y - 0.58, z + 0.62));
+    // Thread the fine silk curve right through the corridor between each monument & its waiting description
+    silkWaypoints.push(new THREE.Vector3(x * 0.36, y - 0.56, z + 0.58));
   }
 
   const curveControlPoints: THREE.Vector3[] = [
-    new THREE.Vector3(-0.35, 0.35, 3.6),
+    new THREE.Vector3(-0.35, 0.32, 3.6),
     ...silkWaypoints,
-    new THREE.Vector3(0, -0.82, -(totalStops - 1) * stopSpacing - 2.4)
+    new THREE.Vector3(0.45, -0.78, -(totalStops - 1) * stopSpacing - 2.6)
   ];
   const silkCurve = new THREE.CatmullRomCurve3(curveControlPoints, false, "catmullrom", 0.55);
 
@@ -1561,12 +1573,130 @@ export function createSilkJourney3DScene(
   let isRunning = false;
   let isDisposed = false;
   let isMobileViewport = false;
+  let viewportW = 1440;
+  let viewportH = 900;
   const clock = new THREE.Clock();
 
   const zForward = new THREE.Vector3(0, 0, 1);
   const desiredCamPos = new THREE.Vector3();
   const desiredLookAt = new THREE.Vector3();
   const smoothLookAt = new THREE.Vector3(0, 0, -2);
+  const anchorWorldPos = new THREE.Vector3();
+  const projectedVec = new THREE.Vector3();
+  const camForwardVec = new THREE.Vector3();
+  const relToCamVec = new THREE.Vector3();
+
+  const smoothstep = (edge0: number, edge1: number, val: number) => {
+    const t = Math.max(0, Math.min(1, (val - edge0) / (edge1 - edge0)));
+    return t * t * (3 - 2 * t);
+  };
+
+  // Project every milestone's 3D world anchor into live screen coordinates so descriptions
+  // visibly wait in 3D space beside their monument while the needle catches up to them.
+  const projectAnchors = (stopFloat: number) => {
+    if (!onProjectAnchors) return;
+    camera.updateMatrixWorld();
+    camera.getWorldDirection(camForwardVec);
+
+    const focalDepth = isMobileViewport ? 5.85 : 5.45;
+    const projections: SpatialAnchorProjection[] = [];
+
+    for (let i = 0; i < totalStops; i++) {
+      const mPt = monumentPoints[i]!;
+      const nodeY = nodes[i]?.group.position.y ?? mPt.y;
+      const distStops = Math.abs(stopFloat - i);
+      const proximity = Math.max(0, 1 - distStops * 1.12);
+
+      if (isMobileViewport) {
+        anchorWorldPos.set(mPt.x * 0.55, nodeY - 1.38, mPt.z);
+      } else {
+        // Place description cleanly beside its paired monument in the exact same Z-plane
+        anchorWorldPos.set(i % 2 === 0 ? -1.35 : 1.35, nodeY + 0.04, mPt.z);
+      }
+
+      relToCamVec.copy(anchorWorldPos).sub(camera.position);
+      const depth = relToCamVec.dot(camForwardVec);
+
+      if (depth <= 0.9 || depth > 25.5) {
+        projections.push({
+          index: i,
+          visible: false,
+          x: viewportW * 0.5,
+          y: viewportH * 0.5,
+          scale: 0.25,
+          opacity: 0,
+          blurPx: 2,
+          zIndex: 1,
+          proximity,
+          isInteractive: false
+        });
+        continue;
+      }
+
+      projectedVec.copy(anchorWorldPos).project(camera);
+      let sx = (projectedVec.x * 0.5 + 0.5) * viewportW;
+      let sy = (-projectedVec.y * 0.5 + 0.5) * viewportH;
+
+      // Natural 3D perspective scale (1.0 at focal stop, ~0.45 at next waiting stop, ~0.29 two stops ahead)
+      let scale = Math.min(1.2, Math.max(0.24, focalDepth / depth));
+      if (proximity > 0.85 && Math.abs(scale - 1) < 0.018) {
+        scale = 1;
+      }
+
+      // Gently guide arriving foreground stop into safe reading bounds without affecting waiting distant stops
+      const arriveEase = smoothstep(0.58, 0.98, proximity);
+      if (arriveEase > 0) {
+        if (isMobileViewport) {
+          const targetX = viewportW * 0.5;
+          const minSafeY = Math.max(300, viewportH * 0.52);
+          const maxSafeY = Math.max(minSafeY, viewportH - 210);
+          const targetY = Math.max(minSafeY, Math.min(maxSafeY, sy));
+          sx += (targetX - sx) * arriveEase;
+          sy += (targetY - sy) * arriveEase;
+        } else {
+          const marginX = Math.min(275, viewportW * 0.23);
+          const clampedX = Math.max(marginX, Math.min(viewportW - marginX, sx));
+          const minSafeY = Math.max(310, viewportH * 0.44);
+          const maxSafeY = Math.max(minSafeY, viewportH - 255);
+          const clampedY = Math.max(minSafeY, Math.min(maxSafeY, sy));
+          sx += (clampedX - sx) * arriveEase;
+          sy += (clampedY - sy) * arriveEase;
+        }
+      }
+
+      // Smooth depth-fog visibility matching the velvet sanctuary (NO abrupt pop/fade swaps)
+      const nearPassFade = smoothstep(1.05, 3.05, depth);
+      const farMistFade =
+        depth <= focalDepth
+          ? 1
+          : Math.max(0, 1 - Math.pow((depth - focalDepth) / 18.8, 1.14));
+      const opacity = Math.min(1, nearPassFade * farMistFade);
+
+      // Keep active focal text razor-sharp (0px blur); subtle depth-of-field softness on distant stops
+      const blurPx =
+        depth <= focalDepth + 1.2
+          ? 0
+          : Math.min(1.6, ((depth - focalDepth - 1.2) / 14) * 1.45);
+
+      const zIndex = Math.max(1, Math.round(1000 - depth * 12));
+      const isInteractive = opacity > 0.22 && depth > 2.4;
+
+      projections.push({
+        index: i,
+        visible: opacity > 0.02,
+        x: sx,
+        y: sy,
+        scale,
+        opacity,
+        blurPx,
+        zIndex,
+        proximity,
+        isInteractive
+      });
+    }
+
+    onProjectAnchors(projections);
+  };
 
   const resize = () => {
     if (isDisposed) return;
@@ -1574,11 +1704,14 @@ export function createSilkJourney3DScene(
     const w = parent ? parent.clientWidth : window.innerWidth;
     const h = parent ? parent.clientHeight : window.innerHeight;
     if (w < 10 || h < 10) return;
+    viewportW = w;
+    viewportH = h;
     isMobileViewport = w < 1024;
     camera.aspect = w / h;
     camera.fov = isMobileViewport ? 54 : 43;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    projectAnchors(smoothProgress * (totalStops - 1));
   };
 
   const renderFrame = () => {
@@ -1591,7 +1724,8 @@ export function createSilkJourney3DScene(
     smoothPtrY += (targetPtrY - smoothPtrY) * 0.07;
 
     const stopFloat = smoothProgress * (totalStops - 1);
-    const curveT = Math.min(0.985, Math.max(0.025, 0.055 + smoothProgress * 0.885));
+    // Calibrate needle travel so its razor tip catches up right between each waiting monument & description
+    const curveT = Math.min(0.95, Math.max(0.03, 0.088 + smoothProgress * 0.805));
 
     // Unspool ultra-thin silk core, braided micro-filaments, and thin fantasy aura right into the needle eye
     mainSilkGeom.setDrawRange(0, Math.floor(curveT * mainSilkIndexCount));
@@ -1618,27 +1752,27 @@ export function createSilkJourney3DScene(
 
     const focusPt = monumentPoints[idxLow]!.clone().lerp(monumentPoints[idxHigh]!, smoothFrac);
 
-    const camOffsetX = isMobileViewport ? focusPt.x * 0.2 : focusPt.x * 0.34;
-    const camOffsetY = isMobileViewport ? focusPt.y - 0.38 : focusPt.y + 0.3;
-    const camDistZ = isMobileViewport ? 5.75 : 5.15;
+    const camOffsetX = isMobileViewport ? focusPt.x * 0.22 : focusPt.x * 0.12;
+    const camOffsetY = isMobileViewport ? focusPt.y - 0.35 : focusPt.y + 0.24;
+    const camDistZ = isMobileViewport ? 5.85 : 5.45;
 
     desiredCamPos.set(
-      camOffsetX + smoothPtrX * 0.45,
-      camOffsetY + smoothPtrY * 0.28,
+      camOffsetX + smoothPtrX * 0.42,
+      camOffsetY + smoothPtrY * 0.26,
       focusPt.z + camDistZ
     );
     camera.position.lerp(desiredCamPos, 0.12);
 
     desiredLookAt.set(
-      isMobileViewport ? focusPt.x * 0.85 : focusPt.x * 0.68,
-      isMobileViewport ? focusPt.y - 0.82 : focusPt.y + 0.02,
+      isMobileViewport ? focusPt.x * 0.85 : focusPt.x * 0.18,
+      isMobileViewport ? focusPt.y - 0.85 : focusPt.y + 0.02,
       focusPt.z
     );
     smoothLookAt.lerp(desiredLookAt, 0.14);
     camera.lookAt(smoothLookAt);
 
     // Subtle cinematic banking on curved turns
-    camera.rotation.z += -focusPt.x * 0.014;
+    camera.rotation.z += -focusPt.x * 0.012;
 
     // Animate every realistic monument with poised museum-like motion
     for (let i = 0; i < nodes.length; i++) {
@@ -1646,10 +1780,10 @@ export function createSilkJourney3DScene(
       const dist = Math.abs(stopFloat - i);
       const proximity = Math.max(0, 1 - dist * 1.15);
 
-      const scaleTarget = node.baseScale * (0.82 + proximity * 0.32);
+      const scaleTarget = node.baseScale * (0.86 + proximity * 0.24);
       node.group.scale.setScalar(scaleTarget);
       node.group.position.y =
-        node.basePos.y + Math.sin(elapsed * 1.05 + i * 1.2) * (0.08 + proximity * 0.045);
+        node.basePos.y + Math.sin(elapsed * 1.05 + i * 1.2) * (0.075 + proximity * 0.04);
 
       // Gentle dignified exhibition turn (slower & realistic, not chaotic spinning)
       node.heroPivot.rotation.y = Math.sin(elapsed * 0.38 + i * 0.9) * 0.42 + elapsed * 0.14;
@@ -1674,21 +1808,31 @@ export function createSilkJourney3DScene(
     particles.position.y = Math.sin(elapsed * 0.32) * 0.18;
 
     renderer.render(scene, camera);
+    projectAnchors(stopFloat);
   };
 
   resize();
   camera.position.set(
-    isMobileViewport ? monumentPoints[0]!.x * 0.2 : monumentPoints[0]!.x * 0.34,
-    isMobileViewport ? monumentPoints[0]!.y - 0.38 : monumentPoints[0]!.y + 0.3,
-    monumentPoints[0]!.z + (isMobileViewport ? 5.75 : 5.15)
+    isMobileViewport ? monumentPoints[0]!.x * 0.22 : monumentPoints[0]!.x * 0.12,
+    isMobileViewport ? monumentPoints[0]!.y - 0.35 : monumentPoints[0]!.y + 0.24,
+    monumentPoints[0]!.z + (isMobileViewport ? 5.85 : 5.45)
   );
   smoothLookAt.set(
-    isMobileViewport ? monumentPoints[0]!.x * 0.85 : monumentPoints[0]!.x * 0.68,
-    isMobileViewport ? monumentPoints[0]!.y - 0.82 : monumentPoints[0]!.y + 0.02,
+    isMobileViewport ? monumentPoints[0]!.x * 0.85 : monumentPoints[0]!.x * 0.18,
+    isMobileViewport ? monumentPoints[0]!.y - 0.85 : monumentPoints[0]!.y + 0.02,
     monumentPoints[0]!.z
   );
   camera.lookAt(smoothLookAt);
+  // Draw initial needle + initial silk tail immediately on first frame
+  const initT = 0.088;
+  mainSilkGeom.setDrawRange(0, Math.floor(initT * mainSilkIndexCount));
+  goldFilamentGeom.setDrawRange(0, Math.floor(initT * goldFilamentCount));
+  wispFilamentGeom.setDrawRange(0, Math.floor(initT * wispFilamentCount));
+  auraGeom.setDrawRange(0, Math.floor(initT * auraCount));
+  needle.group.position.copy(silkCurve.getPointAt(initT));
+  needle.group.quaternion.setFromUnitVectors(zForward, silkCurve.getTangentAt(initT).normalize());
   renderer.render(scene, camera);
+  projectAnchors(0);
 
   return {
     setProgress(progress: number) {
