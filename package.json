@@ -16,8 +16,7 @@
     "postinstall": "prisma generate",
     "prisma:generate": "prisma generate",
     "prisma:validate": "prisma validate",
-    "db:push": "prisma db push",
-    "db:migrate-from-blob": "node scripts/migrate-blob-to-postgres.mjs"
+    "db:push": "prisma db push"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.0.1",
