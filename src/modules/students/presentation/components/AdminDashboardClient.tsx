@@ -3548,10 +3548,6 @@ export function AdminDashboardClient({
           className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
         >
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 text-center">
-            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
-              <span className="h-2 w-2 rounded-full bg-amber-500" />
-              Mode Istirahat Otomatis
-            </div>
             <h2
               id="nasw-idle-sleep-title"
               className="text-lg font-extrabold text-slate-900"
