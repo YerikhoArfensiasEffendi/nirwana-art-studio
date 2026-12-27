@@ -625,27 +625,40 @@ export function AdminDashboardClient({
     [initialSppPeriod, router, showToast]
   );
 
-  // Live background sync every 15s + on tab focus/visibility restore
+  // Quota-friendly background sync every 3 minutes + cooldown-guarded focus/visibility sync
+  // (reduces Vercel Blob & Function invocations by ~95% while staying live on mutations & manual sync)
   useEffect(() => {
-    const triggerSilentSync = () => {
+    let lastAutoSyncAt = Date.now();
+    const FOCUS_COOLDOWN_MS = 30_000;
+    const INTERVAL_MS = 180_000;
+
+    const triggerSilentSync = (forceInterval = false) => {
+      const now = Date.now();
+      if (!forceInterval && now - lastAutoSyncAt < FOCUS_COOLDOWN_MS) {
+        return;
+      }
       if (
         document.visibilityState === "visible" &&
         !modalOpen &&
         !submitting &&
         busyRecordId === null
       ) {
+        lastAutoSyncAt = now;
         void handleSyncFromServer({ silent: true });
       }
     };
 
-    const intervalId = window.setInterval(triggerSilentSync, 15000);
-    window.addEventListener("focus", triggerSilentSync);
-    document.addEventListener("visibilitychange", triggerSilentSync);
+    const onInterval = () => triggerSilentSync(true);
+    const onFocusOrVisibility = () => triggerSilentSync(false);
+
+    const intervalId = window.setInterval(onInterval, INTERVAL_MS);
+    window.addEventListener("focus", onFocusOrVisibility);
+    document.addEventListener("visibilitychange", onFocusOrVisibility);
 
     return () => {
       window.clearInterval(intervalId);
-      window.removeEventListener("focus", triggerSilentSync);
-      document.removeEventListener("visibilitychange", triggerSilentSync);
+      window.removeEventListener("focus", onFocusOrVisibility);
+      document.removeEventListener("visibilitychange", onFocusOrVisibility);
     };
   }, [handleSyncFromServer, modalOpen, submitting, busyRecordId]);
 

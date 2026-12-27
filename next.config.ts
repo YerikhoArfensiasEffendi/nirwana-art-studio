@@ -50,7 +50,7 @@ const adminNoCacheHeaders = [
 ];
 
 const staticAssetCacheHeaders = [
-  { key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }
+  { key: "Cache-Control", value: "public, max-age=31536000, stale-while-revalidate=31536000" }
 ];
 
 const nextConfig: NextConfig = {
