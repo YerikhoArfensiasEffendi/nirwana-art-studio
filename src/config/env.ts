@@ -41,10 +41,18 @@ export function getEnv(): AppEnv {
     process.env.APP_URL ||
     (inferredVercelUrl ? `https://${inferredVercelUrl}` : "http://127.0.0.1:3470");
 
+  // Prefer pooled serverless Postgres connection strings automatically (Neon, Prisma Postgres, Supabase)
+  const resolvedDatabaseUrl =
+    process.env.DATABASE_URL_POOLED?.trim() ||
+    process.env.POSTGRES_PRISMA_URL?.trim() ||
+    process.env.DATABASE_URL?.trim() ||
+    process.env.POSTGRES_URL?.trim() ||
+    "";
+
   const parsed = envSchema.safeParse({
     NODE_ENV: process.env.NODE_ENV ?? "development",
     APP_URL: resolvedAppUrl,
-    DATABASE_URL: process.env.DATABASE_URL ?? "",
+    DATABASE_URL: resolvedDatabaseUrl,
     BLOB_READ_WRITE_TOKEN: process.env.BLOB_READ_WRITE_TOKEN ?? "",
     EMAIL_API_KEY: process.env.EMAIL_API_KEY ?? "",
     EMAIL_FROM: process.env.EMAIL_FROM ?? "",
