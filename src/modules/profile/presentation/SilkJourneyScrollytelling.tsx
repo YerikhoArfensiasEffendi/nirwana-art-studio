@@ -144,9 +144,13 @@ export function SilkJourneyScrollytelling({
     let cancelled = false;
     let mounted = false;
     let isNearTrack = false;
+    let isUserIdle = false;
     let refreshTimer: number | null = null;
     let settleTimer: number | null = null;
+    let idleTimer: number | null = null;
+    let lastActivityAt = Date.now();
     let resizeObserver: ResizeObserver | null = null;
+    const WEBGL_IDLE_PAUSE_MS = 120_000;
 
     const handleResize = () => {
       sceneRef.current?.resize();
@@ -159,10 +163,31 @@ export function SilkJourneyScrollytelling({
     const syncRunningState = () => {
       const controller = sceneRef.current;
       if (!controller) return;
-      if (isNearTrack && !document.hidden) {
+      if (isNearTrack && !document.hidden && !isUserIdle) {
         controller.start();
       } else {
         controller.pause();
+      }
+    };
+
+    const scheduleIdlePause = () => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        if (cancelled) return;
+        isUserIdle = true;
+        syncRunningState();
+      }, WEBGL_IDLE_PAUSE_MS);
+    };
+
+    const handleUserActivity = () => {
+      const now = Date.now();
+      if (!isUserIdle && now - lastActivityAt < 1000) return;
+      lastActivityAt = now;
+      const wasIdle = isUserIdle;
+      isUserIdle = false;
+      scheduleIdlePause();
+      if (wasIdle) {
+        syncRunningState();
       }
     };
 
@@ -200,7 +225,14 @@ export function SilkJourneyScrollytelling({
 
     window.addEventListener("resize", handleResize, { passive: true });
     window.addEventListener("orientationchange", handleResize, { passive: true });
+    window.addEventListener("pointermove", handleUserActivity, { passive: true });
+    window.addEventListener("pointerdown", handleUserActivity, { passive: true });
+    window.addEventListener("wheel", handleUserActivity, { passive: true });
+    window.addEventListener("touchstart", handleUserActivity, { passive: true });
+    window.addEventListener("keydown", handleUserActivity, { passive: true });
+    window.addEventListener("scroll", handleUserActivity, { passive: true });
     document.addEventListener("visibilitychange", syncRunningState);
+    scheduleIdlePause();
 
     if (typeof ResizeObserver !== "undefined" && stageRef.current) {
       resizeObserver = new ResizeObserver(() => {
@@ -225,10 +257,17 @@ export function SilkJourneyScrollytelling({
       cancelled = true;
       if (refreshTimer !== null) window.clearTimeout(refreshTimer);
       if (settleTimer !== null) window.clearTimeout(settleTimer);
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
       resizeObserver?.disconnect();
       intersectionObserver.disconnect();
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
+      window.removeEventListener("pointermove", handleUserActivity);
+      window.removeEventListener("pointerdown", handleUserActivity);
+      window.removeEventListener("wheel", handleUserActivity);
+      window.removeEventListener("touchstart", handleUserActivity);
+      window.removeEventListener("keydown", handleUserActivity);
+      window.removeEventListener("scroll", handleUserActivity);
       document.removeEventListener("visibilitychange", syncRunningState);
       sceneRef.current?.dispose();
       sceneRef.current = null;

@@ -272,6 +272,7 @@ export function AdminDashboardClient({
   const [loggingOut, setLoggingOut] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [idleMode, setIdleMode] = useState<"active" | "resting" | "sleeping">("active");
   const [busyRecordId, setBusyRecordId] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState("");
@@ -292,6 +293,8 @@ export function AdminDashboardClient({
 
   const profileMenuRef = useRef<HTMLDivElement | null>(null);
   const syncInFlightRef = useRef(false);
+  const lastActivityAtRef = useRef<number>(Date.now());
+  const idleModeRef = useRef<"active" | "resting" | "sleeping">("active");
 
   const programMap = useMemo(() => {
     const map = new Map<string, DanceProgram>();
@@ -625,15 +628,21 @@ export function AdminDashboardClient({
     [initialSppPeriod, router, showToast]
   );
 
-  // Quota-friendly background sync every 3 minutes + cooldown-guarded focus/visibility sync
-  // (reduces Vercel Blob & Function invocations by ~95% while staying live on mutations & manual sync)
+  // Smart 2-stage Idle Sleep + Quota-Friendly Sync:
+  // - 4 min no user activity -> pause all background polling so Neon Postgres auto-sleeps (0 CU-hours)
+  // - 30 min no user activity -> show gentle Rest Screen until admin clicks resume & sync
   useEffect(() => {
     let lastAutoSyncAt = Date.now();
+    let lastActivityThrottle = Date.now();
     const FOCUS_COOLDOWN_MS = 30_000;
     const INTERVAL_MS = 180_000;
+    const IDLE_REST_MS = 4 * 60_000;
+    const DEEP_SLEEP_MS = 30 * 60_000;
 
     const triggerSilentSync = (forceInterval = false) => {
       const now = Date.now();
+      if (idleModeRef.current !== "active") return;
+      if (now - lastActivityAtRef.current >= IDLE_REST_MS) return;
       if (!forceInterval && now - lastAutoSyncAt < FOCUS_COOLDOWN_MS) {
         return;
       }
@@ -648,19 +657,87 @@ export function AdminDashboardClient({
       }
     };
 
-    const onInterval = () => triggerSilentSync(true);
-    const onFocusOrVisibility = () => triggerSilentSync(false);
+    const markUserActive = () => {
+      const now = Date.now();
+      // Deep sleep overlay requires explicit click on "Aktifkan Kembali" so accidental mouse bumps do not wake DB
+      if (idleModeRef.current === "sleeping") return;
+      if (now - lastActivityThrottle < 1000 && idleModeRef.current === "active") {
+        return;
+      }
+      lastActivityThrottle = now;
+      const wasResting = idleModeRef.current === "resting";
+      lastActivityAtRef.current = now;
+      if (wasResting) {
+        idleModeRef.current = "active";
+        setIdleMode("active");
+        triggerSilentSync(false);
+      }
+    };
 
+    const evaluateIdleState = () => {
+      const elapsed = Date.now() - lastActivityAtRef.current;
+      if (elapsed >= DEEP_SLEEP_MS) {
+        if (idleModeRef.current !== "sleeping") {
+          idleModeRef.current = "sleeping";
+          setIdleMode("sleeping");
+        }
+      } else if (elapsed >= IDLE_REST_MS || document.visibilityState !== "visible") {
+        if (idleModeRef.current === "active") {
+          idleModeRef.current = "resting";
+          setIdleMode("resting");
+        }
+      }
+    };
+
+    const onInterval = () => {
+      evaluateIdleState();
+      triggerSilentSync(true);
+    };
+
+    const onFocusOrVisibility = () => {
+      if (document.visibilityState === "visible") {
+        if (idleModeRef.current === "resting") {
+          lastActivityAtRef.current = Date.now();
+          idleModeRef.current = "active";
+          setIdleMode("active");
+        }
+        triggerSilentSync(false);
+      } else {
+        evaluateIdleState();
+      }
+    };
+
+    const idleCheckId = window.setInterval(evaluateIdleState, 30_000);
     const intervalId = window.setInterval(onInterval, INTERVAL_MS);
+    window.addEventListener("pointerdown", markUserActive, { passive: true });
+    window.addEventListener("mousemove", markUserActive, { passive: true });
+    window.addEventListener("keydown", markUserActive, { passive: true });
+    window.addEventListener("scroll", markUserActive, { passive: true });
+    window.addEventListener("touchstart", markUserActive, { passive: true });
+    window.addEventListener("wheel", markUserActive, { passive: true });
     window.addEventListener("focus", onFocusOrVisibility);
     document.addEventListener("visibilitychange", onFocusOrVisibility);
 
     return () => {
+      window.clearInterval(idleCheckId);
       window.clearInterval(intervalId);
+      window.removeEventListener("pointerdown", markUserActive);
+      window.removeEventListener("mousemove", markUserActive);
+      window.removeEventListener("keydown", markUserActive);
+      window.removeEventListener("scroll", markUserActive);
+      window.removeEventListener("touchstart", markUserActive);
+      window.removeEventListener("wheel", markUserActive);
       window.removeEventListener("focus", onFocusOrVisibility);
       document.removeEventListener("visibilitychange", onFocusOrVisibility);
     };
   }, [handleSyncFromServer, modalOpen, submitting, busyRecordId]);
+
+  const handleResumeFromSleep = useCallback(() => {
+    lastActivityAtRef.current = Date.now();
+    idleModeRef.current = "active";
+    setIdleMode("active");
+    void handleSyncFromServer({ silent: false });
+  }, [handleSyncFromServer]);
 
   const handleLogout = async () => {
     setLoggingOut(true);
@@ -3426,6 +3503,24 @@ export function AdminDashboardClient({
               </span>
             </div>
             <div className="flex items-center justify-between">
+              <span>Status Koneksi</span>
+              {idleMode === "active" ? (
+                <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
+                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                  Aktif
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleResumeFromSleep}
+                  className="inline-flex items-center gap-1.5 font-semibold text-amber-700 hover:underline cursor-pointer"
+                >
+                  <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                  Mode Istirahat (Hemat DB)
+                </button>
+              )}
+            </div>
+            <div className="flex items-center justify-between">
               <span>Portal Internal</span>
               <span className="font-semibold text-slate-600">NASW 2026</span>
             </div>
@@ -3443,6 +3538,43 @@ export function AdminDashboardClient({
           </div>
         </aside>
       </div>
+
+      {/* 30-Minute Deep Sleep Overlay (Keeps Neon Postgres sleeping at 0 CU-hours when tab is forgotten) */}
+      {idleMode === "sleeping" && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="nasw-idle-sleep-title"
+          className="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl space-y-4 text-center">
+            <div className="mx-auto inline-flex items-center gap-2 rounded-full bg-amber-50 border border-amber-200 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-800">
+              <span className="h-2 w-2 rounded-full bg-amber-500" />
+              Mode Istirahat Otomatis
+            </div>
+            <h2
+              id="nasw-idle-sleep-title"
+              className="text-lg font-extrabold text-slate-900"
+            >
+              Portal Admin Sedang Beristirahat
+            </h2>
+            <p className="text-sm text-slate-600 leading-relaxed">
+              Tidak terdeteksi aktivitas selama 30 menit. Sinkronisasi database otomatis dijeda
+              agar server dan database PostgreSQL beristirahat hemat kuota. Data yang sedang
+              dibuka tetap aman.
+            </p>
+            <div className="pt-1 flex flex-col sm:flex-row items-center justify-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleResumeFromSleep}
+                className="w-full sm:w-auto inline-flex items-center justify-center rounded-xl bg-[#7F101D] hover:bg-[#960E23] text-white font-bold text-sm px-5 py-2.5 min-h-[42px] transition-colors cursor-pointer"
+              >
+                Aktifkan Kembali &amp; Sinkronkan
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Input / Edit Modal */}
       <StudentFormModal
